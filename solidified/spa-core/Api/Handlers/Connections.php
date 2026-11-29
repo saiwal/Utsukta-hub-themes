@@ -134,22 +134,14 @@ class Connections
                 . protect_sprintf(dbesc($search)) . "%%') ";
         }
 
-        $sql_order = match ($order_key) {
-            'name_desc'      => 'xchan.xchan_name DESC',
-            'connected'      => 'abook.abook_created ASC',
-            'connected_desc' => 'abook.abook_created DESC',
-            'recent'         => 'xchan.xchan_updated DESC',
-            default          => 'xchan.xchan_name ASC',
-        };
-
         // ?unseen=1: unread top-level posts per connection, counted by
         // owner_xchan like core's Forums widget. Its own query on purpose:
         // alone it rides the (uid, item_unseen) index and touches only unread
         // rows; as a derived-table join MySQL planned it badly enough to time
-        // out on a large hub. Not a sort key: counts change between page
-        // fetches, so offset paging over them repeats/skips rows — the client
-        // sorts the (small) forum list itself.
-        $with_unseen = !empty($_GET['unseen']);
+        // out on a large hub. ?order=unseen sorts by these counts (implies
+        // unseen=1): counts can change between page fetches, so offset paging
+        // may repeat/skip a row — the client dedupes by id.
+        $with_unseen = !empty($_GET['unseen']) || $order_key === 'unseen';
         $unseen = [];
         if ($with_unseen) {
             $counts = q("SELECT owner_xchan, COUNT(*) AS n FROM item
@@ -158,6 +150,16 @@ class Connections
                 intval($uid));
             $unseen = array_map('intval', array_column($counts ?: [], 'n', 'owner_xchan'));
         }
+
+
+        $sql_order = match ($order_key) {
+            'name_desc'      => 'xchan.xchan_name DESC',
+            'connected'      => 'abook.abook_created ASC',
+            'connected_desc' => 'abook.abook_created DESC',
+            'recent'         => 'xchan.xchan_updated DESC',
+            'unseen'         => $this->unseenOrder($unseen) . 'xchan.xchan_name ASC',
+            default          => 'xchan.xchan_name ASC',
+        };
 
         $base_where = "WHERE abook.abook_channel = %d
                          AND abook.abook_self    = 0
@@ -215,6 +217,19 @@ class Connections
             'type'   => $type,
             'order'  => $order_key,
         ]);
+    }
+
+    // ORDER BY prefix putting connections with unread posts first, most
+    // unread first. A CASE over the hashes that have any — few next to the
+    // whole abook — so no join against item.
+    private function unseenOrder(array $unseen): string
+    {
+        if (!$unseen) return '';
+        $cases = '';
+        foreach ($unseen as $hash => $n) {
+            $cases .= " WHEN '" . protect_sprintf(dbesc((string) $hash)) . "' THEN " . intval($n);
+        }
+        return "CASE xchan.xchan_hash$cases ELSE 0 END DESC, ";
     }
 
     // POST /spa/connections/permcats      — create a custom permission role, or
