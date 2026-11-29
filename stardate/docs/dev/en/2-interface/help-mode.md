@@ -28,7 +28,7 @@ export function useHelpMode() {
 
 ## Marking an Element Helpable
 
-The `use:helpable` directive (`packages/spa-core/src/lib/helpable.ts`) wires an element
+The `helpable` ref factory (`packages/spa-core/src/lib/helpable.ts`) wires an element
 up to help mode: while help mode is armed, hovering the element outlines it
 and hovering shows a "help" cursor; clicking it calls `pick(target)` instead
 of the element's normal click behavior (stopped via `preventDefault` /
@@ -36,16 +36,39 @@ of the element's normal click behavior (stopped via `preventDefault` /
 
 ```tsx
 import { helpable } from "@utsukta/spa-core/lib/helpable";
-// Solid strips unused imports for JSX-only directives — this keeps it live:
-void helpable;
 
-<button use:helpable={"channel.connections_widget"}>...</button>
+<button ref={helpable(() => "channel.connections_widget")}>...</button>
+// with another ref too: ref={[myRef, helpable(() => target())]}
 ```
 
-The directive accessor is any string in `"<module>.<section>"` form (section
+Solid 2 has no `use:` directives: a ref directive is a factory called during
+render (where its setup and cleanup run) that returns the element callback.
+The target accessor returns any string in `"<module>.<section>"` form (section
 optional). It's applied throughout the app — nav items, widget headers, and
 composer buttons (`NavUtilities.tsx`, `WidgetArrangementEditor.tsx`,
 `layout/CoverCard.tsx`, `Slot.tsx`, `PostComposer.tsx`, `DMComposer.tsx`, and others).
+
+## Nested Targets
+
+Targets nest: a widget wrapper holds a toolbar that holds a button. The
+**innermost** element with a non-empty target wins, both for the hover
+outline and for the click — `helpable` listens in the capture phase and
+steps aside when a deeper target is under the pointer. An element whose
+target is empty doesn't count, so an unset optional `helpTarget` never
+shadows its parent. While armed it also swallows `mousedown`/`pointerdown`,
+since editor toolbar buttons act on press, before the click arrives.
+
+Shared hooks cover whole areas without per-call-site wiring:
+
+- `SubPageLayout`'s `help={(path) => target}` puts a target on each nav row
+  and on the open section's page (settings → `settings.<path>`, admin →
+  `admin.<path>`, directory → `connections.<path>`, inbox).
+- Settings `Group` takes `help="settings.<slug>"` for its card.
+- `ComposerModal`'s `helpTarget` also adds a help-mode button to the dialog
+  header — the dialog is modal, so the nav's button can't be clicked.
+- `EditorToolbar`'s `Btn` takes `help`; the toolbar itself, `AclPicker`,
+  `ComposerActionBar`, PostCard's action bars and ⋯ menu, the widget
+  edit-mode controls and the stream sort/view switchers carry their own.
 
 ## Resolving a Target to a Doc Section
 
@@ -53,7 +76,7 @@ composer buttons (`NavUtilities.tsx`, `WidgetArrangementEditor.tsx`,
 
 - `NavItemDef.helpTarget` / the default derived from a nav item's path
   (`navItemHelpTarget()` in `useNav.ts`).
-- `WidgetDef.helpTarget`, defaulting to `widgets.<id>` when unset.
+- `WidgetDef.helpTarget`, defaulting to `widgets.<id>` with dots as underscores (`hq.delivery_health` → `widgets.hq_delivery_health`) — a target splits on its first dot only, so a dotted id would otherwise lose its name.
 
 Given a target like `"channel.connections_widget"`:
 
@@ -100,10 +123,16 @@ clears both `helpMode` and `helpTarget`.
 ## Adding Help to a New Widget or Nav Item
 
 Nothing beyond setting `helpTarget` (or relying on the default) and wrapping
-the relevant element with `use:helpable={target}` is required — there's no
+the relevant element with `ref={helpable(() => target)}` is required — there's no
 central registry to update. Make sure the target's module doc
 (`src/docs/user/en/<module>.md`) actually has a heading matching the
 target's section, or the modal falls back to showing the whole document. If
 the doc is translated into other locales, add a matching
 `<!-- section_slug -->` anchor comment above the heading in each
 translation so the section still resolves there.
+
+`node scripts/check-help-targets.mjs` (`npm run check:help`) resolves every
+literal target, every widget's `helpTarget` (or its `widgets.<id>`
+fallback) and every SubPageLayout section against the English docs, and
+fails on any that would fall back to the whole page. Run it after adding a
+target or renaming a heading.

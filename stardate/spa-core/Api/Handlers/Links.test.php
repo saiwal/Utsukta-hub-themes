@@ -69,4 +69,24 @@ check('webpage path needs a page link', Links::refFromUrl('/page/me', null) === 
 check('untitled snippet keeps wikilink text', Links::title(['title' => '', 'body' => 'To do: write [[Fermentation]] and [[card:Brine|the brine]]']) === 'To do: write Fermentation and the brine');
 check('untitled snippet strips bbcode', Links::title(['title' => '', 'body' => '[b]Hello[/b] **world**']) === 'Hello world');
 
+// withoutDrafts: drafts, their edges and the [[missing]] only they wrote go; shared missing stays.
+$g = Links::withoutDrafts(['index' => [], 'nodes' => [
+    ['id' => 'a', 'type' => 'article'], ['id' => 'd', 'type' => 'post', 'draft' => true],
+    ['id' => 'missing:x', 'type' => 'missing'], ['id' => 'missing:y', 'type' => 'missing'],
+], 'edges' => [
+    ['source' => 'd', 'target' => 'a'], ['source' => 'd', 'target' => 'missing:x'],
+    ['source' => 'd', 'target' => 'missing:y'], ['source' => 'a', 'target' => 'missing:y'],
+]]);
+check('drafts stripped', array_column($g['nodes'], 'id') === ['a', 'missing:y'] && count($g['edges']) === 1);
+
+// ...and so do the tags/categories only a draft carried.
+$g = Links::withoutDrafts(['index' => [], 'nodes' => [
+    ['id' => 'a', 'type' => 'article'], ['id' => 'd', 'type' => 'post', 'draft' => true],
+    ['id' => 'tag:x', 'type' => 'tag'], ['id' => 'cat:y', 'type' => 'category'], ['id' => 'tag:z', 'type' => 'tag'],
+], 'edges' => [
+    ['source' => 'd', 'target' => 'tag:x', 'kind' => 'tag'], ['source' => 'd', 'target' => 'cat:y', 'kind' => 'tag'],
+    ['source' => 'a', 'target' => 'tag:z', 'kind' => 'tag'],
+]]);
+check('draft-only terms stripped', array_column($g['nodes'], 'id') === ['a', 'tag:z']);
+
 exit($fail ? 1 : 0);

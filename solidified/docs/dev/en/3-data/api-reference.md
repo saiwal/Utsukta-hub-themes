@@ -55,7 +55,7 @@ All mutation endpoints (POST/DELETE) require CSRF protection (see `csrf` endpoin
 | **profiles** | `GET /profiles[/:id[/contacts]]` | List/get multi-profiles for own channel, or contacts assigned to one | profile(s) |
 | | `POST /profiles[/:id[/set-default\|assign\|unassign]]` | Create/update/delete a profile; assign contacts to it | `{ status, id }` |
 | **xchan** | `GET /xchan?hash=` | Look up a federated actor (xchan) by hash/address | xchan record |
-| **connections** | `GET /connections[?address=][/permcats]` | List connections, exact lookup by address, or permission-role catalog | connections / permcats |
+| **connections** | `GET /connections[?address=][/permcats]` | List connections (`order=name\|name_desc\|connected\|connected_desc\|recent\|unseen`; `unseen=1` adds per-connection unread counts, `order=unseen` sorts most-unread first), exact lookup by address, or permission-role catalog | connections / permcats |
 | | `POST /connections/:id/:action` | Approve/ignore/archive/etc. a connection | updated connection |
 | | `DELETE /connections/:id` | Remove a connection | `{ status }` |
 | **directory** | `GET /directory` | Federated people/hub directory search (delegates to core `/dirsearch`) | directory results |

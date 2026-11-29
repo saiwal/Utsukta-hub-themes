@@ -16,7 +16,26 @@ Sections run down the left on desktop, and appear as a list you tap into on mobi
 
 Messages are grouped by age (Just now, Today, Yesterday, This week, Older), and unread ones are highlighted with a count of unread replies. Click any message to open the full thread. Scrolling to the bottom loads more.
 
-The search box filters by author. It needs a connection — searching runs on the server, not on your saved copy.
+To filter, use the **Inbox filters** panel in the right sidebar (the panel button on mobile). It works like the network's: *Show* flags (Unread, Mentions me, Following, Has attachment) each narrow the list, *Post type* matches any of Events and Polls, *From* is one connection, group or forum at a time, and *Narrow down* adds tag, language and dates. Its search box also takes typed operators — `from:alice`, `is:liked`, `in:"folder 1"`, `after:2026-01-01`. Filtering needs a connection — it runs on the server, not on your saved copy.
+
+## Message Rules
+
+**Rules** (at the bottom of the section list) shows everything that decides
+which posts reach you and where they land, in three groups:
+
+- **Everything I receive** — channel-wide rules that **keep** or **skip** an incoming post. They apply when a post arrives, so a change affects new posts only.
+- **Per connection** — the same kind of rule set on a single connection (in its connection settings). If you see *Connection filtering is off*, these are ignored until you click **Turn on**.
+- **File automatically** — auto-filing rules that move matching mail into one of your folders.
+
+Click **Edit** or **Add rule** to open the rule builder. Choose **Match any of
+these** or **all of these**, then **Add condition** for each test: body text, a
+pattern, a hashtag, a mention, a category, a language, the sender's name or
+address, or a date the rule runs **Only until**. **Edit as text** shows the same
+rule as an expression, for advanced filters.
+
+Auto-filing runs when the inbox loads and applies to mail that arrives from
+then on. **Run on existing mail** files what you already have too — posts you
+took out of a folder by hand may be filed again.
 
 ## What gets saved for offline
 
@@ -34,7 +53,7 @@ Elsewhere in Solidified — HQ and your Network stream — nothing is downloaded
 
 ## Reading offline
 
-When you lose connection, an **Offline** badge appears next to the search box and the message lists keep working from your saved copy.
+When you lose connection, an **Offline** badge appears in the toolbar above the list and the message lists keep working from your saved copy.
 
 What you can do offline:
 
