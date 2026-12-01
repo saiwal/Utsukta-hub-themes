@@ -41,7 +41,7 @@ $solidified_touch_icon = get_config('system', 'sitelogo_192') ?: '/view/theme/so
 	<meta name="mobile-web-app-capable" content="yes" />
 	<meta name="apple-mobile-web-app-capable" content="yes" />
 	<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-	<meta name="apple-mobile-web-app-title" content="Solidified" />
+	<meta name="apple-mobile-web-app-title" content="<?php echo htmlspecialchars(get_config('system', 'sitename') ?: 'Hubzilla') ?>" />
 	<link rel="apple-touch-icon" href="<?php echo $solidified_touch_icon ?>" />
 </head>
 

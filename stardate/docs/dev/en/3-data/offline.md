@@ -1,12 +1,13 @@
 # Offline Support
 
-Reading works without a connection. Three layers cooperate, each covering what the one below it can't:
+Reading works without a connection. Three layers cooperate (plus an outbox for writes), each covering what the one below it can't:
 
 | Layer | File | Storage | Covers |
 |---|---|---|---|
 | Service worker | `build-sw.mjs` | Cache Storage | App shell, static assets, HTTP responses |
-| Fetch fallback | `packages/spa-core/src/lib/offline-fallback.ts` | IndexedDB (`keyval-store`) | Every `/spa/` GET in the app |
+| Fetch fallback | `packages/spa-core/src/lib/offline-fallback.ts` | IndexedDB (`hz-offline`, `hz-offline-t`) | Every `/spa/` GET in the app |
 | Message store | `packages/spa-core/src/lib/message-store.ts` | IndexedDB (`hz-inbox-*`) | Message lists and post bodies |
+| Outbox | `packages/spa-core/src/lib/outbox.ts` | IndexedDB (`hz-outbox`) | New posts and comments written offline |
 
 The layers are deliberately redundant. A service worker can fail to install, be evicted under storage pressure, or simply not be registered yet — and when that happens the HTTP-level cache disappears with it. The two IndexedDB layers belong to the app, never expire, and keep working regardless.
 
@@ -69,6 +70,8 @@ HTTP errors (401, 500, …) pass through untouched
 Bodies over 512 KB are not stored
 ```
 
+Responses live in `hz-offline` (url → body) and their write times in `hz-offline-t` (url → ms). Every distinct URL is its own entry — each `?start=` page, search and album — so the store is **capped at 1000 URLs**: every 50th write, the oldest beyond the cap are dropped. The times are a separate database so a prune reads only small numbers, never hundreds of bodies. (These used to sit uncapped in the shared `keyval-store` as `offline:<url>`; boot deletes any that remain.)
+
 The narrow trigger matters: only a total network failure falls back, so a real server error still looks like a real error rather than silently serving yesterday's data.
 
 This is a single guard beneath all ~54 raw `fetch('/spa/…')` call sites plus `apiFetch`, which is why settings, profiles, widgets and every other endpoint degrade gracefully without per-call-site work. `isCacheableGet` is exported and covered by `offline-fallback.test.ts`:
@@ -77,7 +80,6 @@ This is a single guard beneath all ~54 raw `fetch('/spa/…')` call sites plus `
 node --experimental-strip-types packages/spa-core/src/lib/offline-fallback.test.ts
 ```
 
-`hasOfflineCopy(url)` reports whether a URL already has a stored copy.
 
 ## 3. Message store
 
@@ -126,15 +128,33 @@ Only the first unfiltered page of a list is cacheable. A search or a paged reque
 
 Comments are a second request and are **never** pre-fetched. Both views catch a failed comment fetch and render the root alone — a message without its replies beats an error page.
 
+## 4. Outbox
+
+A new post (`POST /spa/item`) or comment (`POST /spa/item/:id/comment`) made with no network is queued instead of failing. `apiFetch` catches the *thrown* fetch (never an HTTP error), stores `{path, body}` in `hz-outbox` under a time-ordered key, and answers the caller with a synthetic 202 `{queued: true, success: true, data: {post: {iid: 0}}}` — enough for both composers to close and clear their draft. `PostComposer` skips its "published" toast when `queued` is set.
+
+`usePWA` (`src/pwa.ts`) replays the queue at login and on every `REACHABILITY_EVENT` that says the hub is back, through `apiFetch(…, false)` so a replay never re-queues itself. Oldest first; a network failure stops the pass (still offline), an HTTP failure or top-level `error` drops that entry and raises a toast that copies its text on tap. A Web Lock (`hz-outbox`) keeps two tabs from sending the same queue.
+
+Reactions are deliberately **not** queued: they are toggles whose response carries fresh counts the views patch in, and replaying a toggle later can undo a like made meanwhile on another device. Known gap: a fetch that throws *after* the server stored the post replays as a duplicate — an idempotency key on `POST /spa/item` would close it.
+
 ## Logout
 
-`LogoutView` clears `offline:*` keys and the SW's `theme-api`/`api-config`/`api-json` caches (`clearOfflineData()`), and all three `hz-inbox-*` databases (`clearMessageStore()`), whether or not the logout POST succeeded. Otherwise the next offline launch answers `/spa/pconfig` from disk and boots as the previous user. Drafts share `keyval-store` and are deliberately kept; `app-shell` is kept too, since it is what boots the app offline at all.
+`LogoutView` clears the `hz-offline*` databases and the SW's `theme-api`/`api-config`/`api-json` caches (`clearOfflineData()`), all three `hz-inbox-*` databases (`clearMessageStore()`) and the outbox (`clearOutbox()`), whether or not the logout POST succeeded. Otherwise the next offline launch answers `/spa/pconfig` from disk and boots as the previous user — or sends their queued posts as the next one. Drafts share `keyval-store` and are deliberately kept. `app-shell` is kept too, since it is what boots the app offline at all, but its `/hq` entry is refetched logged-out: the shell embeds the signed-in user's address (`var zid`).
+
+## Installed app
+
+- **Manifest** (`Handlers/Manifest.php`): `id` `/hq` pins the install's identity; no `orientation` lock; fallback icons resolve to the theme the API is deployed in (`basename(dirname(__DIR__, 3))`), never a literal slug.
+- **Share target**: text and links shared from another app land on `/hq?share_title=…&share_text=…&share_url=…`; `usePWA` opens the post composer with them once the user is known and strips the params. GET only — files would need a POST target answered by the service worker.
+- **Badge**: `navigator.setAppBadge` follows `notifCount` (Chromium, installed only); logout clears it.
+- **Persistent storage**: `navigator.storage.persist()` is requested once logged in, so the browser doesn't evict the offline archive under pressure (Firefox prompts, and remembers).
+- **`theme-color`** follows the applied scheme's `--color-surface` (`syncThemeColor()` in `useTheme.ts`).
+- **Stale chunks**: a deploy deletes the old build's chunks and the new SW takes over at once, so `index.tsx` reloads on `vite:preloadError` (at most once per 30 s, never offline).
+- **Notification clicks** focus a window already on the URL, else navigate the open app window, else open one.
 
 ## What is not covered
 
 - **Search** is server-side; offline the box returns nothing.
 - **Paging** past a stored window ends the list rather than erroring.
-- **Writing** — no outbox. Composing, liking or filing offline fails as it always did.
+- **Writing** beyond new posts and comments — liking, filing, editing offline fails as it always did (see Outbox).
 - **A URL must be fetched once while online** to be readable offline. The inbox sync is the only thing that fetches ahead.
 
 ## Debugging
@@ -144,5 +164,6 @@ Comments are a second request and are **never** pre-fetched. Both views catch a 
 | Nothing works offline at all | Is the SW installed? A failed precache install leaves no worker |
 | A list is empty offline | `hz-inbox-lists` for the `type\|file` key |
 | A post won't open offline | `hz-inbox-posts` for its uuid/mid |
-| Everything else 404s offline | `keyval-store` for `offline:<url>` keys |
+| Everything else 404s offline | `hz-offline` for the URL |
+| A post written offline never appeared | `hz-outbox` — still queued means the hub never looked reachable |
 | Storage grew unexpectedly | Check for `?dbegin=` keys — those should never be stored |
