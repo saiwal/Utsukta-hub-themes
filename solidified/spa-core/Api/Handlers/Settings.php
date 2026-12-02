@@ -1155,6 +1155,19 @@ class Settings
 
             set_pconfig($uid, 'system', 'group_actor',
                 ((($role_permissions['channel_type'] ?? '') === 'group') ? 1 : 0));
+
+            // Reset the default post ACL to what the role would have created
+            // (include/channel.php create_identity()). A forum repost copies this
+            // ACL, so a Personal → Community forum switch otherwise leaves every
+            // DM'd post restricted to the old "Friends" group.
+            $default_acl = (!empty($role_permissions['default_collection']) && $channel['channel_default_group'])
+                ? '<' . $channel['channel_default_group'] . '>'
+                : '';
+            q("UPDATE channel SET channel_allow_cid = '', channel_allow_gid = '%s',
+                channel_deny_cid = '', channel_deny_gid = '' WHERE channel_id = %d",
+                dbesc($default_acl),
+                intval($uid)
+            );
         }
 
         $timezone = notags(trim((string) ($data['timezone'] ?? '')));
@@ -1199,6 +1212,7 @@ class Settings
         );
 
         Master::Summon(['Directory', $uid]);
+        Libsync::build_sync_packet($uid);
 
         Response::send(['status' => 'ok']);
     }

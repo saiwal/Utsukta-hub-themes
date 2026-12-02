@@ -9,6 +9,9 @@
  *   unseen-only set /sse_bs/notify (and the SPA's /notify page) return.
  *   POST /spa/notifications/markread {keys: [...]} → core's
  *   /notifications?markRead=<key>, several buckets in one request.
+ *   POST /spa/notifications/seen {ids: [uuid|b64.mid, …]} → the marking half
+ *   of core's /sse_bs?sse_rmids=, without the notification counts it then
+ *   computes for every bucket (seconds on a busy channel).
  */
 
 namespace Utsukta\SpaCore\Api\Handlers;
@@ -84,6 +87,9 @@ class Notifications
     public function post(): void
     {
         $uid = Auth::requireLocalJson();
+        if ((\App::$argv[2] ?? '') === 'seen') {
+            $this->markSeen($uid);
+        }
         if ((\App::$argv[2] ?? '') !== 'markread') {
             Response::error(404, 'Not found');
         }
@@ -149,6 +155,20 @@ class Notifications
             }
         }
 
+        Response::send(['ok' => true]);
+    }
+
+    // Core's own Sse_bs::mark_read(), so it stays exact: clears item_unseen
+    // (plus the reactions on those items), honours the update_unseen hook and
+    // records the ids in the session's sse_mids_all, which is what clears a
+    // public-stream item from the pubs bucket.
+    private function markSeen(int $uid): void
+    {
+        $ids = array_values(array_filter((array) (Auth::$parsedBody['ids'] ?? []), fn($v) => is_string($v) && $v !== ''));
+        if ($ids) {
+            \Zotlabs\Module\Sse_bs::$uid = $uid;
+            (new \Zotlabs\Module\Sse_bs())->mark_read(array_slice($ids, 0, 500));
+        }
         Response::send(['ok' => true]);
     }
 }
