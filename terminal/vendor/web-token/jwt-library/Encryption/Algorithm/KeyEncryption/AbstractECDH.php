@@ -1,0 +1,306 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Jose\Component\Encryption\Algorithm\KeyEncryption;
+
+use Brick\Math\BigInteger;
+use Jose\Component\Core\Exception\InvalidArgumentException;
+use Jose\Component\Core\Exception\InvalidHeaderParameterException;
+use Jose\Component\Core\Exception\InvalidKeyException;
+use Jose\Component\Core\Exception\RuntimeException;
+use Jose\Component\Core\Exception\UnsupportedCurveException;
+use Jose\Component\Core\JWK;
+use Jose\Component\Core\Util\Base64UrlSafe;
+use Jose\Component\Core\Util\Ecc\BrainpoolCurve;
+use Jose\Component\Core\Util\Ecc\Curve;
+use Jose\Component\Core\Util\Ecc\EcDH;
+use Jose\Component\Core\Util\Ecc\NistCurve;
+use Jose\Component\Core\Util\Ecc\PrivateKey;
+use Jose\Component\Core\Util\ECKey;
+use Jose\Component\Core\Util\OKPKey;
+use Jose\Component\Encryption\Algorithm\KeyEncryption\Util\ConcatKDF;
+use OpenSSLAsymmetricKey;
+use Override;
+use Throwable;
+use function array_key_exists;
+use function function_exists;
+use function in_array;
+use function is_array;
+use function is_string;
+use function sprintf;
+use function strlen;
+
+abstract readonly class AbstractECDH implements KeyAgreement
+{
+    #[Override]
+    public function allowedKeyTypes(): array
+    {
+        return ['EC', 'OKP'];
+    }
+
+    /**
+     * @param array<string, mixed> $complete_header
+     * @param array<string, mixed> $additional_header_values
+     */
+    #[Override]
+    public function getAgreementKey(
+        int $encryptionKeyLength,
+        string $algorithm,
+        JWK $recipientKey,
+        ?JWK $senderKey,
+        array $complete_header = [],
+        array &$additional_header_values = []
+    ): string {
+        if ($recipientKey->has('d')) {
+            [$public_key, $private_key] = $this->getKeysFromPrivateKeyAndHeader($recipientKey, $complete_header);
+        } else {
+            [$public_key, $private_key] = $this->getKeysFromPublicKey(
+                $recipientKey,
+                $senderKey,
+                $additional_header_values
+            );
+        }
+
+        $agreed_key = $this->calculateAgreementKey($private_key, $public_key);
+
+        $apu = array_key_exists('apu', $complete_header) ? $complete_header['apu'] : '';
+        is_string($apu) || throw new InvalidHeaderParameterException('Invalid APU.');
+        $apv = array_key_exists('apv', $complete_header) ? $complete_header['apv'] : '';
+        is_string($apv) || throw new InvalidHeaderParameterException('Invalid APU.');
+
+        return ConcatKDF::generate($agreed_key, $algorithm, $encryptionKeyLength, $apu, $apv);
+    }
+
+    #[Override]
+    public function getKeyManagementMode(): string
+    {
+        return self::MODE_AGREEMENT;
+    }
+
+    protected function calculateAgreementKey(JWK $private_key, JWK $public_key): string
+    {
+        $crv = $public_key->get('crv');
+        if (! is_string($crv)) {
+            throw new InvalidKeyException('Invalid key parameter "crv"');
+        }
+        switch ($crv) {
+            case 'P-256':
+            case 'P-384':
+            case 'P-521':
+            case 'BP-256':
+            case 'BP-384':
+            case 'BP-512':
+                $privateKey = $this->loadPrivateKeyWithOpenSSL($private_key);
+                if ($privateKey !== null) {
+                    $res = openssl_pkey_derive(ECKey::convertPublicKeyToPEM($public_key), $privateKey);
+                    if ($res === false) {
+                        throw new RuntimeException('Unable to derive the key');
+                    }
+
+                    return $res;
+                }
+                $curve = $this->getCurve($crv);
+                $x = $public_key->get('x');
+                if (! is_string($x)) {
+                    throw new InvalidKeyException('Invalid key parameter "x"');
+                }
+                $y = $public_key->get('y');
+                if (! is_string($y)) {
+                    throw new InvalidKeyException('Invalid key parameter "y"');
+                }
+                $d = $private_key->get('d');
+                if (! is_string($d)) {
+                    throw new InvalidKeyException('Invalid key parameter "d"');
+                }
+                if (! $this->fitsCurve($x, $curve) || ! $this->fitsCurve($y, $curve)) {
+                    throw new RuntimeException('Unable to derive the key');
+                }
+
+                $rec_x = $this->convertBase64ToBigInteger($x);
+                $rec_y = $this->convertBase64ToBigInteger($y);
+                $sen_d = $this->convertBase64ToBigInteger($d);
+
+                $priv_key = PrivateKey::create($sen_d);
+                $pub_key = $curve->getPublicKeyFrom($rec_x, $rec_y);
+
+                return $this->convertDecToBin(EcDH::computeSharedKey($curve, $pub_key, $priv_key));
+
+            case OKPKey::CURVE_X25519:
+            case OKPKey::CURVE_X448:
+                return OKPKey::deriveSharedSecret($private_key, $public_key);
+
+            default:
+                throw new UnsupportedCurveException(sprintf('The curve "%s" is not supported', $crv));
+        }
+    }
+
+    /**
+     * @param array<string, mixed> $additional_header_values
+     * @return JWK[]
+     */
+    protected function getKeysFromPublicKey(
+        JWK $recipient_key,
+        ?JWK $senderKey,
+        array &$additional_header_values
+    ): array {
+        $this->checkKey($recipient_key, false);
+        $public_key = $recipient_key;
+
+        $crv = $public_key->get('crv');
+        if (! is_string($crv)) {
+            throw new InvalidKeyException('Invalid key parameter "crv"');
+        }
+        $private_key = match ($crv) {
+            'P-256', 'P-384', 'P-521', 'BP-256', 'BP-384', 'BP-512' => $senderKey ?? ECKey::createECKey($crv),
+            OKPKey::CURVE_X25519, OKPKey::CURVE_X448 => $senderKey ?? OKPKey::generate($crv),
+            default => throw new UnsupportedCurveException(sprintf('The curve "%s" is not supported', $crv)),
+        };
+        $epk = $private_key->toPublic()
+            ->all();
+        $additional_header_values['epk'] = $epk;
+
+        return [$public_key, $private_key];
+    }
+
+    /**
+     * @param array<string, mixed> $complete_header
+     * @return JWK[]
+     */
+    protected function getKeysFromPrivateKeyAndHeader(JWK $recipient_key, array $complete_header): array
+    {
+        $this->checkKey($recipient_key, true);
+        $private_key = $recipient_key;
+        $public_key = $this->getPublicKey($complete_header);
+        if ($private_key->get('crv') !== $public_key->get('crv')) {
+            throw new InvalidKeyException('Curves are different');
+        }
+
+        return [$public_key, $private_key];
+    }
+
+    /**
+     * @param array<string, mixed> $complete_header
+     */
+    private function getPublicKey(array $complete_header): JWK
+    {
+        if (! isset($complete_header['epk'])) {
+            throw new InvalidHeaderParameterException('The header parameter "epk" is missing.');
+        }
+        if (! is_array($complete_header['epk'])) {
+            throw new InvalidHeaderParameterException('The header parameter "epk" is not an array of parameters');
+        }
+        $public_key = new JWK($complete_header['epk']);
+        $this->checkKey($public_key, false);
+
+        return $public_key;
+    }
+
+    private function checkKey(JWK $key, bool $is_private): void
+    {
+        if (! in_array($key->get('kty'), $this->allowedKeyTypes(), true)) {
+            throw new InvalidKeyException('Wrong key type.');
+        }
+        foreach (['x', 'crv'] as $k) {
+            if (! $key->has($k)) {
+                throw new InvalidKeyException(sprintf('The key parameter "%s" is missing.', $k));
+            }
+        }
+
+        $crv = $key->get('crv');
+        if (! is_string($crv)) {
+            throw new InvalidKeyException('Invalid key parameter "crv"');
+        }
+        switch ($crv) {
+            case 'P-256':
+            case 'P-384':
+            case 'P-521':
+            case 'BP-256':
+            case 'BP-384':
+            case 'BP-512':
+                if (! $key->has('y')) {
+                    throw new InvalidKeyException('The key parameter "y" is missing.');
+                }
+
+                break;
+
+            case OKPKey::CURVE_X25519:
+            case OKPKey::CURVE_X448:
+                break;
+
+            default:
+                throw new UnsupportedCurveException(sprintf('The curve "%s" is not supported', $crv));
+        }
+        if ($is_private && ! $key->has('d')) {
+            throw new InvalidKeyException('The key parameter "d" is missing.');
+        }
+    }
+
+    /**
+     * When OpenSSL can load the private key, it computes the agreement and its refusal of the public key is final. The
+     * PHP implementation is left to the keys it cannot load and to installations without openssl_pkey_derive().
+     */
+    private function loadPrivateKeyWithOpenSSL(JWK $key): ?OpenSSLAsymmetricKey
+    {
+        if (! function_exists('openssl_pkey_derive')) {
+            return null;
+        }
+        try {
+            $privateKey = openssl_pkey_get_private(ECKey::convertPrivateKeyToPEM($key));
+        } catch (Throwable) {
+            return null;
+        }
+
+        return $privateKey === false ? null : $privateKey;
+    }
+
+    /**
+     * Without GMP, converting a coordinate to a big integer takes more than linear time in its length.
+     */
+    private function fitsCurve(string $coordinate, Curve $curve): bool
+    {
+        return strlen(ltrim(Base64UrlSafe::decodeNoPadding($coordinate), "\0")) <= (int) ceil($curve->getSize() / 8);
+    }
+
+    private function getCurve(string $crv): Curve
+    {
+        return match ($crv) {
+            'P-256' => NistCurve::curve256(),
+            'P-384' => NistCurve::curve384(),
+            'P-521' => NistCurve::curve521(),
+            'BP-256' => BrainpoolCurve::curve256(),
+            'BP-384' => BrainpoolCurve::curve384(),
+            'BP-512' => BrainpoolCurve::curve512(),
+            default => throw new UnsupportedCurveException(sprintf('The curve "%s" is not supported', $crv)),
+        };
+    }
+
+    private function convertBase64ToBigInteger(string $value): BigInteger
+    {
+        $data = unpack('H*', Base64UrlSafe::decodeNoPadding($value));
+        if (! is_array($data) || ! isset($data[1]) || ! is_string($data[1]) || $data[1] === '') {
+            throw new InvalidArgumentException('Unable to convert base64 to integer');
+        }
+
+        return BigInteger::fromBase($data[1], 16);
+    }
+
+    private function convertDecToBin(BigInteger $dec): string
+    {
+        if ($dec->compareTo(BigInteger::zero()) < 0) {
+            throw new InvalidArgumentException('Unable to convert negative integer to string');
+        }
+        $hex = $dec->toBase(16);
+
+        if (strlen($hex) % 2 !== 0) {
+            $hex = '0' . $hex;
+        }
+
+        $bin = hex2bin($hex);
+        if ($bin === false) {
+            throw new InvalidArgumentException('Unable to convert integer to string');
+        }
+
+        return $bin;
+    }
+}

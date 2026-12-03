@@ -866,3 +866,73 @@ adding a new unrelated dependency:
 ### Magicui-solid (https://axuj.github.io/magicui-solid/)
 
  - magicui-solid is a port of Magic UI components for SolidJS. It provides beautifully designed, animated UI components that you can copy, paste, and customize into your SolidJS projects.
+
+## More overlay themes
+
+Six theme concepts built the same way as `stardate`: a `THEME=<slug>` overlay build with
+`themes/<slug>/src/` shadowing `Layout.tsx`, `index.css` and `ui/WidgetShell.tsx` as needed, plus
+an optional locked palette (`scheme-lock.ts`) and font. See `5-extending/theme-scaffold.md`,
+"Overlay themes". Mockups (same Network page in each look):
+https://claude.ai/artifact/PqZySB1o49vYj5AvVa4WZ6
+
+Suggested order: Brutalist first (mostly CSS, so it tests the pipeline cheaply), then Broadsheet or
+Desktop OS (the heaviest `Layout.tsx` and `@ui` overrides).
+
+- **Brutalist** — *started 2026-12-04* (`themes/brutalist`, `npm run build:brutalist`). CSS-only
+  v1: keeps the user's colour schemes (every border/shadow is `--color-txt`), zeroes the
+  `--radius-*` tokens, bundles Archivo Black + Space Grotesk, one WidgetShell look (ink title
+  band); font and widget style are fixed. Top nav done: overlay `Layout.tsx` + `TopBar.tsx`
+  replace the left rail at lg+ (favorites as tabs, the rest in an Apps menu, account menu;
+  leftBottom slot moves to the right sidebar; tabs drag-reorder in edit-layout mode; the channel
+  switcher is flattened into the account menu). Raw-button + composer pass done (segmented
+  controls/chips/pressed buttons invert on ARIA state, `rounded-full` buttons go square, the
+  composer modal gets an ink title band, `hz-submit-*` hooks on the editor's split button).
+  Module pass done 2026-12-04 (admin, wiki, cart, directory, messenger, articles, cards,
+  webpages, bookmarks, chat, tools, photos, settings, manage, notifications): the notifications
+  widget got `hz-notify-*` hooks and a ruled/inverting look. Left on purpose: the editor's
+  round dictation wrapper. Not checked: inbox/graph/pubstream (not installed for any demo
+  channel on ddev). Mobile nav (bottom bar, sheets, drawer, tiles, floating buttons) done
+  2026-12-04: ink-ruled cells, inverting when open.
+- **Broadsheet** — *built 2026-12-04 as `gazette`* (`themes/gazette`, `npm run build:gazette`).
+  Keeps colour schemes; Playfair Display + Source Serif 4 + Libre Franklin bundled; square
+  corners. `Masthead.tsx` (dateline + site name, compacts on scroll) over the shared `TopBar`
+  restyled as a centred text section nav; WidgetShell = open column item, kicker over an ink
+  rule; lead story (first FeedView post: drop cap, headline + 2 columns when titled and
+  expanded) via new `hz-feed`/`hz-post-title`/`hz-post-body` hooks. Module pass done 2026-12-04
+  (network, channel, profile, hq, articles + article view, cards, wiki + page, webpages,
+  bookmarks, notepad, chat, messenger, tools, cloud, photos, calendar, directory, settings,
+  manage, cart, siteinfo; apps/account menus, palette, inline composer, comments; mobile
+  hq/calendar/articles/drawer; dark/gruvbox-dark/nord): selected segments (Tabs, sort, view
+  switcher) are accent text over an underline instead of a filled pill; the drop cap needs a
+  titled lead too. Composer themed 2026-12-04 ("copy desk": ink frame, kicker over a double rule,
+  title as a Playfair headline via new `hz-composer-title`, summary as an italic standfirst via
+  `hz-composer-summary`, editor surface unfilled with an accent-on-focus underline). Not checked:
+  admin, inbox, graph, games, pubstream, visitor pages. Mobile masthead + mobile nav done
+  2026-12-04.
+- **Desktop OS** (retro windowed, invented look — don't copy a real OS): widgets/pages as bevelled
+  windows with title bars, desktop icons or start menu as nav, taskbar at the bottom. Shadow
+  `WidgetShell`, `Button`, `Modal`, `Menu` in `src/ui/`.
+- **Terminal** — *built 2026-12-04* (`themes/terminal`, `npm run build:terminal`). JetBrains
+  Mono (solidified's copy), square 1px phosphor frames, no shadows, inverted selection,
+  scanlines + faint glow (off under prefers-contrast/reduced-transparency). Palette locked to
+  `matrix` + new shared presets `phosphor-amber`/`phosphor-white` (in `theme.css`, THEMES,
+  `ColorSchemes.php`; TUI regenerated). Widgets = `legend` look, squared. Prompt-line nav = the
+  shared `TopBar.tsx` (moved out of brutalist) with `[n]` tab numbers; `KeyHints.tsx` status line
+  listing the live keys of the shared keymap (`keymap.json`, bound app-wide in every theme since
+  2026-12-04; the hint line is module-aware). Module pass done 2026-12-04 (network,
+  channel, profile, hq, articles, cards, wiki, webpages, bookmarks, notepad, chat, messenger,
+  tools, cloud, photos, calendar, directory, settings, manage, cart, siteinfo, notifications;
+  menus, palette, post modal, composer; mobile hq/drawer/calendar): primary/danger buttons
+  outlined (fill on hover), every `rounded-full` squared (avatars too), palette/menu rows invert,
+  Settings hides scheme + corner radius (new `hz-setting-corner-radius` hook). Fixed in both
+  overlays: the corner-roundness setting's inline `--radius-*` beat the theme's zeroed tokens
+  (now `!important`). Not checked: admin, inbox, graph, games, pubstream (no demo channel with
+  them / no admin login). Mobile nav done 2026-12-04 (status-bar cells inverting when open, dashed sheet
+  handle, `> ` prompts on sheet/group titles). Not done: box-drawing characters for posts (frames are CSS borders).
+- **Field notebook**: ruled paper, posts as taped-in cards, handwriting fonts, sticky-note
+  widgets, binder-margin left nav. Builds on the `sketchy` presets; mostly CSS + WidgetShell.
+- **Instrument panel**: dark panels, indicator-light nav, LCD counters (shadow `CountBadge`,
+  `Stat`), gauges for quota (`ProgressBar`). Overlaps stardate's sci-fi niche — lowest priority.
+
+Each needs a slug that isn't an existing folder in `utsukta-themes/` and a `build:<slug>` script
+like `build:stardate`.
