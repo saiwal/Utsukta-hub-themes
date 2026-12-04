@@ -65,6 +65,7 @@ class Nav
             'theme'       => $channel['channel_theme'] ?? '',
             'timezone'    => $channel['channel_timezone'] ?? '',
             'startpage'   => $channel['channel_startpage'] ?? '',
+            'created'     => $is_local ? self::channelCreated($uid) : null,
         ];
 
         $actions = [];
@@ -257,6 +258,7 @@ class Nav
                         'addr'   => $subject['xchan_addr'] ?? '',
                         'avatar' => $subject['xchan_photo_m'] ?? '',
                         'cover'  => self::coverUrl($puid),
+                        'created' => self::channelCreated($puid),
                     ];
                 }
 
@@ -497,6 +499,18 @@ class Nav
             // own locale from whatever classic Hubzilla is already using.
             'language'         => (string) App::$language,
         ]);
+    }
+
+    /**
+     * When a channel was created, or null. No channel_created column exists;
+     * the self abook row is written at creation (create_identity), so it
+     * stands in. Feeds the gazette masthead's "Since" and the newspaper
+     * view's "Vol." (Channel.php meta.channel_created).
+     */
+    public static function channelCreated(int $uid): ?string
+    {
+        $r = q("SELECT abook_created FROM abook WHERE abook_channel = %d AND abook_self = 1 LIMIT 1", $uid);
+        return $r && $r[0]['abook_created'] > '1000' ? $r[0]['abook_created'] : null;
     }
 
     /** 425px cover of a channel, or the hub's default cover when it has none. */
