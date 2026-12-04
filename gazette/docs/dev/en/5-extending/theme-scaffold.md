@@ -223,10 +223,10 @@ hub's `allowed_themes` (enable it on `/admin/themes`), else Hubzilla silently
 falls back to the site theme.
 
 `terminal` (`npm run build:terminal`) is brutalist's recipe with a palette lock:
-`scheme-lock.ts` allows only `matrix`, `phosphor-amber` and `phosphor-white`
-(the last two are ordinary presets in `theme.css`, so solidified and the TUI
+`scheme-lock.ts` allows only `matrix`, `phosphor-amber`, `phosphor-white` and
+`phosphor-blue` (the last three are ordinary presets in `theme.css`, so solidified and the TUI
 get them too) and pins anything else to matrix; a shadowed `ThemeToggle.tsx`
-cycles the three and saves the pick, so Settings hides its scheme field.
+offers the four in a menu and saves the pick, so Settings hides its scheme field.
 `ui/WidgetShell.tsx` is the default `legend` look with square corners.
 `KeyHints.tsx` is the lg+ status line. It binds nothing: the keys are the
 app-wide keymap (`packages/spa-core/src/keymap.json`, bound in every theme by
