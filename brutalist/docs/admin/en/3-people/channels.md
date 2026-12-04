@@ -1,32 +1,28 @@
 # Channels
 
-The Channels section gives an overview of every channel on your hub. This is a read-only listing — use it to audit channel activity.
+The Channels section lists every channel on your hub, with actions to censor a channel, allow it to post code, or delete it.
 
-![Channels table with name, address, created, and last post columns](channels/channels.png)
+![Channels list with censor, code and delete actions](channels/channels.png)
 
-## The Channels Table
+## The Channel List
 
-| Column | Description |
-|--------|-------------|
-| **Name** | The channel's display name |
-| **Address** | The channel's short address (nick@hub) — uniquely identifies it |
-| **Created** | When the channel was created |
-| **Last post** | The date of the channel's most recent post |
+The total count is shown next to the filter box. Each channel is a row with its initials, **name**, **@address**, creation date and badges:
 
-Channels with no recent posts may belong to inactive users. The "Last post" date helps identify dormant channels.
+| Badge | Meaning |
+|-------|---------|
+| **Censored** | The channel is censored (its row also gets a red border) |
+| **Code** | The channel may post code |
 
-## Pagination
+Type in **Filter by name or address…** to narrow the current page. Use **Previous** and **Next** at the bottom to page through.
 
-Navigate through pages with **Previous** and **Next** buttons. The count at the top shows total channels.
+## Actions
 
-[IMAGE: Pagination row below channels table]
+| Button | Action |
+|--------|--------|
+| **Censor** / **Uncensor** | Hide or restore the channel's content on this hub. Censoring doesn't delete anything |
+| **Allow code** / **Disallow code** | Let the channel use content that runs code (e.g. PHP in webpages). Only give this to channels you fully trust |
+| **Delete** | Remove the channel and its content, after a confirmation. This cannot be undone |
 
 ## Relationship to Accounts
 
-One account can own multiple channels. The **Accounts** section shows how many channels each account has. If an account is blocked, all its channels become inaccessible but are not automatically deleted.
-
-## What You Can Do
-
-This section is currently read-only for listing and auditing. To act on a channel (delete, reassign, etc.) you need access to the Hubzilla server admin interface or database tools.
-
-> **Tip:** Sort by "Last post" to identify channels that have been completely inactive — these may be candidates for cleanup if your hub has an abandonment policy.
+One account can own several channels. The **Accounts** section lists each account's channels. Blocking an account makes all its channels inaccessible but doesn't delete them.

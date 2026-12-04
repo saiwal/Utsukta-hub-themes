@@ -1,52 +1,63 @@
-# Message Queue (संदेश कतार)
+# Message Queue
 
-Queue section **undelivered outbound messages** दिखाता है — federation activity जो आपके hub ने भेजने की कोशिश की लेकिन remote servers तक पहुँच नहीं पाई।
+**Inspect Queue** section **न पहुँचे बाहर जाने वाले संदेश** दिखाता है — federation गतिविधि जो आपके हब ने भेजने की कोशिश की पर अभी remote servers तक नहीं पहुँची।
 
-[IMAGE: Queue section total count और message table के साथ]
+![कुल गिनती और संदेश तालिका वाला Queue section](../../en/1-monitoring/queue/queue.png)
 
+<!-- what_the_queue_is -->
 ## Queue क्या है
 
-जब आपका hub content post करता है या remote channel follow/unfollow करता है, तो federation messages भेजे जाते हैं। अगर remote server temporarily down हो, तो message queue में रखा जाता है और बाद में retry होता है।
+जब आपका हब सामग्री पोस्ट करता है या किसी remote चैनल को follow/unfollow करता है, Hubzilla remote servers को federation संदेश भेजता है। अगर कोई remote server अस्थायी रूप से बंद या पहुँच से बाहर हो, तो संदेश queue में रखा जाता है और बाद में फिर भेजा जाता है।
 
-**Healthy queue** = छोटा और घटता हुआ।
-**Unhealthy queue** = बड़ा होता या कभी खाली न होता।
+**स्वस्थ queue** छोटी और घटती हुई होती है। संदेश जल्दी आते-जाते हैं।
+**अस्वस्थ queue** लगातार बढ़ती है या कभी ख़ाली नहीं होती।
 
-## Queue Table
+<!-- queue_table -->
+## Queue तालिका
 
-| Column | विवरण |
-|--------|-------|
-| **Destination** | Remote server URL |
-| **Updated** | अंतिम delivery attempt कब |
-| **Priority** | Message priority (कम number = उच्च priority) |
+तालिका के ऊपर की पंक्ति न पहुँचे संदेशों की कुल संख्या दिखाती है (और सब न दिखें तो कितने दिख रहे हैं)।
 
-[IMAGE: Queue table rows destination URLs और timestamps के साथ]
+| कॉलम | विवरण |
+|--------|-------------|
+| **Destination** | remote server का URL जिसके लिए संदेश है (पूरे URL के लिए hover करें) |
+| **Updated** | आख़िरी बार भेजने की कोशिश कब हुई |
+| **Priority** | संदेश की प्राथमिकता |
 
-## Queue की व्याख्या
+<!-- interpreting_the_queue -->
+## Queue को समझना
 
-**Empty queue** → सभी messages delivered। Federation healthy।
+**ख़ाली queue** → "Queue is empty."। सारे संदेश पहुँच गए। federation स्वस्थ है।
 
-**Small queue (< ~20)** → Normal। कुछ messages हमेशा transit में होते हैं।
+**छोटी queue (< ~20)** → सामान्य। कुछ संदेश हमेशा रास्ते में होते हैं।
 
-**Large या growing queue** → Problem। सामान्य कारण:
-- एक specific remote server down — देखें कि ज़्यादातर entries एक ही destination share करते हैं क्या
-- **Queue worker** (cron job) नहीं चल रहा
-- Network/firewall outbound connections रोक रहा है
+**बड़ी या बढ़ती queue** → समस्या। आम कारण:
+- कोई ख़ास remote server बंद है — देखें कि ज़्यादातर प्रविष्टियों का destination एक ही है या नहीं
+- बैकग्राउंड workers नहीं चल रहे — देखें [Queueworker](queueworker)
+- network / firewall की दिक़्क़त जो आपके server से बाहर के connections रोकती है
 
-## Queue Worker की जाँच
+<!-- expert_mode -->
+## Expert Mode
 
-Queue background PHP cron job से process होता है। Cron न चले तो messages indefinitely accumulate होते हैं।
+हर पंक्ति में तीन बटन जोड़ने के लिए **Expert mode** पर tick लगाएँ, जो उस destination के सारे संदेशों पर काम करते हैं:
 
-**Cron verify करने के लिए:**
-- Server का cron configuration देखें (`crontab -l` या `/etc/cron.d/`)
-- Hubzilla cron entry ढूंढें (typically हर कुछ minutes में चलता है)
-- **Queueworker** admin section देखें (देखें [queueworker.txt](queueworker.txt) अगर उपलब्ध हो)
+| बटन | क्रिया |
+|--------|--------|
+| ↻ | **Retry delivery to this hub** — अभी फिर भेजें |
+| 🗑 | **Empty queue for this hub** — उसके queue किए संदेश हटाएँ |
+| ✕ | **Mark hub permanently offline** — हब को स्थायी रूप से offline मानें और उसके संदेश हटाएँ (पुष्टि पूछता है) |
 
-## Stuck Messages साफ़ करना
+आख़िरी दो सिर्फ़ उन servers के लिए इस्तेमाल करें जिनके बारे में आप निश्चित हैं कि वे बंद हो चुके; हटाए संदेश फिर नहीं भेजे जाते।
 
-अगर specific destinations कई दिनों से fail हो रहे हैं और आप sure हैं कि remote server permanently offline है, तो उन entries को remove करना server database या Hubzilla के cleanup tools से होगा — इस UI view से नहीं।
-
+<!-- refresh -->
 ## Refresh
 
-**Refresh** क्लिक करके current queue state reload करें।
+पेज खोलने पर सूची लोड होती है। फिर से लोड करने के लिए पेज header का **Refresh** इस्तेमाल करें।
 
-[IMAGE: Queue page पर Refresh बटन]
+<!-- queue_worker_health -->
+## Queue Worker का स्वास्थ्य
+
+queue को Hubzilla के बैकग्राउंड workers चलाते हैं, जो उसके cron job से शुरू होते हैं। अगर cron नहीं चल रहा, तो संदेश अनिश्चित काल तक जमा होते रहते हैं।
+
+**जाँचने के लिए:**
+- अपने server के cron कॉन्फ़िगरेशन (`crontab -l` या `/etc/cron.d/`) में Hubzilla की प्रविष्टि देखें (आमतौर पर हर कुछ मिनट)
+- [Queueworker](queueworker) section खोलें और **Active workers** देखें

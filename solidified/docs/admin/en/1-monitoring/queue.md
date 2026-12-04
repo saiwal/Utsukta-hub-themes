@@ -1,6 +1,6 @@
 # Message Queue
 
-The Queue section shows **undelivered outbound messages** — federation activity that your hub has tried to send but has not yet succeeded in delivering to remote servers.
+The **Inspect Queue** section shows **undelivered outbound messages** — federation activity your hub has tried to send but has not yet delivered to remote servers.
 
 ![Queue section with total count and message table](queue/queue.png)
 
@@ -13,40 +13,45 @@ An **unhealthy queue** grows steadily or never empties.
 
 ## Queue Table
 
+The line above the table shows the total number of undelivered messages (and how many are listed, if not all of them are).
+
 | Column | Description |
 |--------|-------------|
-| **Destination** | The remote server URL that the message is addressed to |
+| **Destination** | The remote server URL the message is addressed to (hover for the full URL) |
 | **Updated** | When the last delivery attempt was made |
-| **Priority** | Message priority (lower number = higher priority) |
-
-[IMAGE: Queue table rows with destination URLs and timestamps]
+| **Priority** | Message priority |
 
 ## Interpreting the Queue
 
-**Empty queue** → All messages delivered. Federation is healthy.
+**Empty queue** → "Queue is empty." All messages delivered. Federation is healthy.
 
 **Small queue (< ~20)** → Normal. A few messages are always in transit.
 
 **Large or growing queue** → Problem. Common causes:
 - A specific remote server is down — check if most entries share one destination
-- The **queue worker** (cron job) is not running — see [queue-worker](#queue-worker-health)
+- The background workers are not running — see [Queueworker](queueworker)
 - Network / firewall issue preventing outbound connections from your server
 
-## Queue Worker Health
+## Expert Mode
 
-The queue is processed by a background PHP cron job. If the cron is not running, messages accumulate indefinitely.
+Tick **Expert mode** to add three buttons to every row, acting on all messages for that destination:
 
-**To verify the cron is running:**
-- Check your server's cron configuration (`crontab -l` or `/etc/cron.d/`)
-- Look for the Hubzilla cron entry (typically runs every few minutes)
-- Check the **Queueworker** admin section (see [queueworker.txt](queueworker.txt))
+| Button | Action |
+|--------|--------|
+| ↻ | **Retry delivery to this hub** now |
+| 🗑 | **Empty queue for this hub** — discard its queued messages |
+| ✕ | **Mark hub permanently offline** and discard its queued messages (asks for confirmation) |
 
-## Clearing Stuck Messages
-
-If specific destinations have been failing for days and you are sure the remote server is permanently offline, you may want to remove those entries from the queue. This is done via the server database or Hubzilla's own cleanup tools — not directly from this UI view.
+Use the last two only for servers you are sure are gone; discarded messages are not sent again.
 
 ## Refresh
 
-Click **Refresh** to reload the current queue state.
+The list loads when you open the page. Use **Refresh** in the page header to reload it.
 
-[IMAGE: Refresh button on queue page]
+## Queue Worker Health
+
+The queue is processed by Hubzilla's background workers, started by its cron job. If cron is not running, messages accumulate indefinitely.
+
+**To verify:**
+- Check your server's cron configuration (`crontab -l` or `/etc/cron.d/`) for the Hubzilla entry (typically every few minutes)
+- Open the [Queueworker](queueworker) section and check **Active workers**

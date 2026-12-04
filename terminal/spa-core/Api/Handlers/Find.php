@@ -212,7 +212,11 @@ class Find
     /** ~140 chars of plain text around the first hit (or the start). */
     public static function excerpt(string $body, string $term): string
     {
-        $s = preg_replace(['/\[[^\]]*\]/', '/[#*_>`]+/', '/\s+/'], ['', '', ' '], $body);
+        $s = preg_replace([
+            '/\[\[(?:[^\]|]*\|)?([^\]]*)\]\]/',                        // [[Title]] / [[target|label]] → its text
+            '/\[(event-(?:start|finish|id|adjust|timezone))\].*?\[\/\1\]/s', // event machine fields
+            '/\[[^\]]*\]/', '/[#*_>`]+/', '/\s+/',
+        ], ['$1', '', '', '', ' '], $body);
         $s = trim(html_entity_decode(strip_tags($s), ENT_QUOTES, 'UTF-8'));
         $at = $term !== '' ? mb_stripos($s, $term) : false;
         $start = $at === false ? 0 : max(0, $at - 50);

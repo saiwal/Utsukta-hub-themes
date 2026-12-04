@@ -1345,10 +1345,20 @@ class Admin
 
     // ── DB updates ────────────────────────────────────────────────────────────
 
+    /**
+     * Applied/failed schema updates, as core records them: config cat
+     * 'database', k '_<n>' (older hubs: 'update_r<n>'), v 'success' or the
+     * failure. Same source as core's /admin/dbsync, which retries failures.
+     */
     private function getDbUpdates(): void
     {
-        $updates = q("SELECT * FROM dbstructure ORDER BY dbstructure_id DESC LIMIT 100");
-        Response::send(['updates' => $updates ?: []]);
+        $updates = [];
+        foreach (q("SELECT k, v FROM config WHERE cat = 'database'") ?: [] as $r) {
+            if (!preg_match('/(\d+)$/', $r['k'], $m)) continue;
+            $updates[] = ['update' => intval($m[1]), 'status' => $r['v'] === 'success' ? 'success' : 'failed'];
+        }
+        usort($updates, fn($a, $b) => $b['update'] <=> $a['update']);
+        Response::send(['updates' => array_slice($updates, 0, 100)]);
     }
 
     // ── Logs ──────────────────────────────────────────────────────────────────

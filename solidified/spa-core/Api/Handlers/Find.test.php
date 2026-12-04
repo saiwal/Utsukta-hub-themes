@@ -33,4 +33,9 @@ check('file in a hidden folder', !Find::visiblePath('secret', $dirs));
 check('visible folder under a hidden one', !Find::visiblePath('leak', $dirs));
 check('folder cycle terminates as hidden', !Find::visiblePath('a', $dirs));
 
+// excerpt(): wiki links keep their text, event machine fields vanish.
+check('[[Title]] keeps its title', Find::excerpt('Pair it with [[Planting calendar]] now', '') === 'Pair it with Planting calendar now');
+check('[[target|label]] keeps the label', Find::excerpt('See [[Home|the handbook]].', '') === 'See the handbook.');
+check('event dates dropped', Find::excerpt('[event-summary]Planting day[/event-summary][event-start]2026-11-07 03:30:00[/event-start][event-id]abc[/event-id]', '') === 'Planting day');
+
 exit($fail ? 1 : 0);

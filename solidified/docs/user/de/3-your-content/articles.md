@@ -1,0 +1,82 @@
+# Artikel
+
+Mit der Artikel-App schreibst, veröffentlichst und liest du lange Texte – ähnlich einem Blog. Artikel sind von normalen Stream-Beiträgen getrennt und haben eine eigene Übersichtsseite.
+
+Geh zu `/articles/<nick>`, um die Artikel eines Kanals zu sehen.
+
+![Artikelübersicht mit Artikelkarten](../../en/3-your-content/articles/articles.png)
+
+<!-- reading_articles -->
+## Artikel lesen
+
+Die Artikelübersicht zeigt eine Karte für jeden veröffentlichten Artikel:
+- **Titel**
+- **Zusammenfassung / Auszug**
+- **Autor** und **Veröffentlichungsdatum**
+- **Kategorie** und **Tags** (falls gesetzt)
+
+Klick eine Artikelkarte an, um den ganzen Artikel zu lesen.
+
+![Vollständiger Artikel mit Titel, Text, Autor und Datum](../../en/3-your-content/articles/article.png)
+
+<!-- right_sidebar_widgets -->
+## Widgets in der rechten Seitenleiste
+
+Die Artikel-Seitenleiste zeigt drei Widgets:
+
+<!-- popular_articles -->
+### Beliebte Artikel
+Eine Liste der meistgelesenen oder meistgemochten Artikel dieses Kanals.
+
+![Widget Beliebte Artikel](../../en/3-your-content/articles/popular.png)
+
+<!-- categories -->
+### Kategorien
+Eine Liste der Artikelkategorien. Klick eine Kategorie an, um die Übersicht zu filtern.
+
+![Widget Kategorien](../../en/3-your-content/articles/categories.png)
+
+<!-- tags -->
+### Tags
+Eine Tag-Wolke mit allen Tags der Artikel. Klick einen Tag an, um zu filtern.
+
+![Widget Tags](../../en/3-your-content/articles/tags.png)
+
+<!-- writing_an_article -->
+## Einen Artikel schreiben
+
+Als Kanalbesitzer findest du eine Schaltfläche **Neuer Artikel** oder **Schreiben**. Artikel unterstützen volle BBCode-Formatierung sowie Titel, Zusammenfassungen und Kategorien.
+
+![Artikeleditor mit Feldern für Titel, Zusammenfassung und Text](../../en/3-your-content/articles/editor.png)
+
+<!-- visiting_someone_elses_articles -->
+## Die Artikel von jemand anderem lesen
+
+Geh zu `/articles/<deren-nick>`, um die veröffentlichten Artikel zu sehen. Besucher sehen nur öffentliche Artikel.
+
+> **Hinweis:** Die Artikel-App muss auf dem Kanal installiert sein, damit der Tab und die Route `/articles/<nick>` aktiv sind.
+
+<!-- drafts_widget -->
+## Widget Entwürfe
+
+Nur für dich sichtbar, auf deiner eigenen Artikel-Seite. Listet Artikel, die du begonnen, aber nicht veröffentlicht hast, damit du dort weitermachen kannst, wo du aufgehört hast, oder sie verwirfst. Besucher sehen es nie.
+
+<!-- popular_articles_widget -->
+## Widget Beliebte Artikel
+
+Eine Liste der meistgelesenen oder meistgemochten Artikel des Kanals, damit Besucher direkt zu den Höhepunkten springen.
+
+<!-- categories_widget -->
+## Widget Kategorien
+
+Listet die Kategorien der Artikel dieses Kanals. Klick eine an, um die Übersicht zu filtern.
+
+<!-- tags_widget -->
+## Widget Tags
+
+Eine Tag-Wolke der Hashtags in den Artikeln dieses Kanals, nach Häufigkeit skaliert. Klick einen Tag an, um die Übersicht zu filtern.
+
+<!-- teaser_widget -->
+## Widget Artikel-Teaser
+
+Eine optionale Schaukarte, die einen bestimmten Artikel deiner Wahl hervorhebt – Titel und Auszug, mit einem Link zum vollständigen Text. Füge sie über die Widget-Auswahl hinzu und wähle über ihr Zahnrad den Artikel; füge mehrere Kopien hinzu, um mehr als einen vorzustellen.

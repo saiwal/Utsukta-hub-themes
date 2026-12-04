@@ -1,51 +1,60 @@
-# Profile Fields (प्रोफ़ाइल फ़ील्ड)
+# Profile Fields
 
-Profile Fields section hub के सभी user profiles पर **custom profile fields** define करने देता है। ये default profile fields (name, description, hometown आदि) को extend करते हैं।
+Profile Fields section तय करता है कि प्रोफ़ाइल पर कौन-से फ़ील्ड दिखें, और आपको अपने हब के लिए **कस्टम प्रोफ़ाइल फ़ील्ड** बनाने देता है — built-in फ़ील्ड से आगे की अतिरिक्त जानकारी।
 
-[IMAGE: Profile fields section existing fields और add form के साथ]
+![फ़ील्ड सूचियों और कस्टम फ़ील्ड वाला Profile fields section](../../en/2-configuration/profile-fields/profile-fields.png)
 
-## Custom Profile Fields क्या हैं
+<!-- field_lists -->
+## फ़ील्ड सूचियाँ
 
-Extra input fields जो हर user के profile edit screen और public profile page पर दिखते हैं। उदाहरण:
+| बॉक्स | विवरण |
+|-----|-------------|
+| **Basic Profile Fields** | हर चैनल को दिखने वाले फ़ील्ड नाम |
+| **Advanced Profile Fields** | और फ़ील्ड, जो सिर्फ़ "Advanced profiles" सुविधा चालू वाले चैनलों को दिखते हैं |
+
+सूचियाँ सहेजने के लिए **Submit** पर क्लिक करें।
+
+<!-- what_custom_profile_fields_are -->
+## कस्टम प्रोफ़ाइल फ़ील्ड क्या हैं
+
+कस्टम फ़ील्ड हर user के प्रोफ़ाइल एडिटर और उनके प्रोफ़ाइल पेज पर दिखते हैं। उदाहरण:
 
 - "Occupation"
-- "Preferred pronoun"
+- "Pronouns"
 - "Programming languages"
 - "Research interests"
 
-Themed या specialist communities (academic hubs, professional networks, hobbyist groups) के लिए उपयोगी।
+ये विषय-आधारित या विशेष समुदायों (अकादमिक हब, पेशेवर नेटवर्क, शौक़ीन समूह) के लिए काम के हैं।
 
-## Field जोड़ना
+<!-- adding_a_field -->
+## फ़ील्ड जोड़ना
 
-Field जोड़ना **दो steps** का काम है — पहले define, फिर enable।
+फ़ील्ड जोड़ना **दो क़दम** है — उसे परिभाषित करना, फिर सूची में डालना।
 
-1. **Add field** क्लिक करें।
-2. Provide करें:
-   - **Field nickname** — internal name (जैसे `occupation`); step 4 में यही enable करना है
-   - **Field name** — label जो users को दिखेगा (जैसे "Occupation")
-   - **Field type** — text, textarea, checkbox या select
-   - **Help text** — input के नीचे दिखने वाला optional hint
-3. Save करें।
-4. ऊपर के **Basic Profile Fields** या **Advanced Profile Fields** box में field का
-   **nickname** जोड़ें और **Submit** करें।
+1. पेज header में **Create Custom Field** पर क्लिक करें।
+2. भरें:
+   - **Field nickname** — system नाम (जैसे `occupation`); यही आप क़दम 4 में सूची में डालते हैं
+   - **Input type** — text, textarea, checkbox या select
+   - **Choices** — select के लिए: हर पंक्ति में एक विकल्प
+   - **Field Name** — प्रोफ़ाइल पर दिखने वाला लेबल (जैसे "Occupation")
+   - **Help text** — वैकल्पिक संकेत जो input के नीचे दिखता है
+3. सहेजें।
+4. फ़ील्ड का **nickname** ऊपर की **Basic** या **Advanced** सूची में जोड़ें और **Submit** पर क्लिक करें।
 
-Step 4 optional नहीं है: जो field किसी list में नहीं है वह invisible रहता है — न profile
-editor में input, न profile page पर कुछ। (Advanced fields सिर्फ़ उन channels को दिखते हैं
-जिनके पास "Advanced profiles" feature enabled है; Basic fields सबको।)
+क़दम 4 वैकल्पिक नहीं: जो फ़ील्ड किसी सूची में नहीं, वह अदृश्य रहता है — प्रोफ़ाइल एडिटर में कोई input नहीं और प्रोफ़ाइल पेज पर कुछ नहीं।
 
-[IMAGE: Add profile field form name, type और order fields के साथ]
+![Create Custom Field विंडो](../../en/2-configuration/profile-fields/new.png)
 
-## Edit और Remove करना
+<!-- editing_and_removing_fields -->
+## फ़ील्ड बदलना और हटाना
 
-Field के बगल में **Edit** क्लिक करें। Remove के लिए **Delete**।
+**Custom Fields** के नीचे, किसी फ़ील्ड को बदलने के लिए उसके बगल के ✏ पर, या हटाने के लिए **Delete** पर क्लिक करें। Delete बिना पूछे तुरंत काम करता है।
 
-> ⚠ Custom profile field remove करने पर उस field में stored सभी users का data भी हट जाता है। यह अपरिवर्तनीय है।
+फ़ील्ड हटाने से उसकी परिभाषा हटती है; users के दिए जवाब database में बने रहते हैं पर अब नहीं दिखते। उसका nickname ऊपर की सूचियों से भी हटाएँ।
 
-## User Experience
+<!-- user_experience -->
+## Users का अनुभव
 
-Enable होने के बाद users इसे **Profiles → edit** (पूरा profile editor) में "Additional
-information" के नीचे भरते हैं। भरी हुई values channel के profile page और profile card पर
-दिखती हैं। Existing users का profile blank रहेगा जब तक वे fill न करें।
+सूची में आने के बाद users फ़ील्ड को **Profiles → edit** में, "Additional information" के नीचे भरते हैं। भरे मान चैनल के प्रोफ़ाइल पेज और प्रोफ़ाइल card पर दिखते हैं; मौजूदा प्रोफ़ाइल में यह भरे जाने तक ख़ाली दिखता है।
 
-Values हर profile के लिए अलग store होती हैं, इसलिए multiple profiles वाला channel हर profile
-पर अलग जवाब दे सकता है।
+मान हर प्रोफ़ाइल के हिसाब से सहेजे जाते हैं, इसलिए कई प्रोफ़ाइल वाला चैनल हर एक पर अलग जवाब दे सकता है।

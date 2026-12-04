@@ -2,6 +2,8 @@
 
 One search box finds everything you've written or saved: wiki pages, articles, cards, webpages, notes, posts, files and bookmarks. The same box also gets you to any app, so you can move around without touching the menu.
 
+![The search box, with results grouped by type](search/palette.png)
+
 ## Opening it
 
 | Where | How |

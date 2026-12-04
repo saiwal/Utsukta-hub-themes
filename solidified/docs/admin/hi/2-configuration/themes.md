@@ -1,31 +1,44 @@
-# Themes (थीम)
+# Themes
 
-Themes section आपके hub पर installed सभी Hubzilla server-side themes दिखाता है।
+Themes section server के `view/theme` फ़ोल्डर में इंस्टॉल हर थीम की सूची दिखाता है, और तय करता है कि **users उनमें से कौन-सी चुन सकते हैं**।
 
-[IMAGE: Themes section installed theme names की listing के साथ]
+![इंस्टॉल थीमों की सूची वाला Themes section](../../en/2-configuration/themes/themes.png)
 
-## Themes क्या Control करते हैं
+<!-- the_theme_list -->
+## थीम सूची
 
-Hubzilla themes interface के **server-side template और layout** को control करते हैं — non-SPA pages के colors, fonts और HTML structure। SPA (यह interface) का अपना अलग color scheme setting है।
+हर थीम एक card है जिसमें उसका नाम, विवरण, version और बैज हैं:
 
-## Theme List
+| बैज | अर्थ |
+|-------|---------|
+| **Default** | साइट की डिफ़ॉल्ट थीम |
+| **Mobile** | छोटी स्क्रीन के लिए बनी थीम |
+| **Experimental** | उसका लेखक उसे स्थिर नहीं मानता |
+| **Incompatible** | इस Hubzilla version के साथ नहीं चलती — चुनी नहीं जा सकती |
 
-हर theme नाम से listed है। Currently active default theme indicated है।
+दाईं ओर का switch तय करता है कि users यह थीम चुन सकते हैं या नहीं। uninstall किए बिना किसी थीम को users की पसंद से छिपाने के लिए इसे बंद करें।
 
-## Default Theme सेट करना
+<!-- theme_settings -->
+## थीम सेटिंग्स
 
-Default theme नए users और visitors को apply होता है। यह server के configuration file में configure होता है — इस UI से नहीं।
+जिन थीमों के साइट-स्तर के विकल्प हैं, उन पर **Settings** बटन दिखता है। यह उसके card के अंदर थीम का सेटिंग्स फ़ॉर्म खोलता है; वहीं सहेजें।
 
-## नए Themes Install करना
+<!-- setting_the_default_theme -->
+## डिफ़ॉल्ट थीम तय करना
 
-Server filesystem पर `extend/theme/` में theme folder रखें, फिर यह page reload करें।
+डिफ़ॉल्ट थीम — विज़िटर और थीम न चुनने वाले users के लिए — [Site](site) → **Default theme** में तय होती है।
 
-## इस Interface को Upgrade करने के बाद
+<!-- installing_new_themes -->
+## नई थीम इंस्टॉल करना
 
-कुछ features Hubzilla server के hooks से जुड़ते हैं, और hooks सिर्फ़ theme enable होने पर register होते हैं। नया hook लाने वाले upgrade के बाद admin Themes पेज में theme को **एक बार disable करके फिर enable करें**। मौजूदा hooks: web push notifications, और hubs के बीच chat notices (दूसरे hub पर bookmark किए rooms के unread dots)।
+थीम का फ़ोल्डर server पर `view/theme/` (या `extend/theme/`) में रखें, फिर यह पेज reload करें।
 
-## User Theme Choice
+<!-- after_upgrading_this_interface -->
+## इस इंटरफ़ेस के अपग्रेड के बाद
 
-Users **Settings → Display → Theme** में hub default override कर सकते हैं। Admin existing users पर theme force नहीं कर सकता — केवल नए users के लिए default बदला जा सकता है।
+कुछ सुविधाएँ Hubzilla के server से hooks के ज़रिए जुड़ती हैं, और hooks सिर्फ़ थीम चालू होने पर दर्ज होते हैं। ऐसा अपग्रेड जो नया hook जोड़े, उसके बाद यहाँ **थीम को एक बार बंद करके फिर चालू करें**। मौजूदा hooks: web push नोटिफ़िकेशन, हबों के बीच chat सूचनाएँ (दूसरे हब पर bookmark किए रूम के unread बिंदु), दुकान की subscription समाप्ति, और users के chat पते प्रकाशित करना।
 
-[IMAGE: Theme list theme names और selection indicator के साथ]
+<!-- user_theme_choice -->
+## User की थीम पसंद
+
+users अपनी थीम **Settings → Display** में, यहाँ अनुमति दी गई थीमों में से चुनते हैं।

@@ -2,6 +2,8 @@
 
 You can draw flowcharts, sequence diagrams, charts and more by writing them as text. Solidified uses [Mermaid](https://mermaid.js.org/) to turn that text into a picture when the page is shown.
 
+![A flowchart drawn in a note](diagrams/rendered.png)
+
 ## Where diagrams work
 
 - **Wiki** pages (Markdown and BBCode wikis)
@@ -15,6 +17,8 @@ Typed into a post as a code block, a diagram is **not** drawn in the Network str
 ## The diagram button
 
 Turn it on in **Settings → Features**, under **Editor → Diagrams** (it's off by default; **LaTeX equations** sits next to it). The editor toolbar then gets a diagram button that opens a window where you type the diagram and see a live preview.
+
+![The Insert diagram window with a live preview](diagrams/dialog.png)
 
 - **Posts, comments and direct messages:** the diagram is turned into a picture and uploaded, like a LaTeX equation. Everyone sees the picture, even on other hubs and on Mastodon. The diagram's text goes underneath in a collapsed **Diagram source** section, so you or anyone else can copy it, change it and insert it again.
 - **Wiki, articles, cards, webpages and notepad:** the button inserts the diagram as text, which is drawn every time the page is shown. You can edit it directly later.

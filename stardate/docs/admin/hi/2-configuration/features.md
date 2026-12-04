@@ -1,40 +1,27 @@
-# Features (सुविधाएं)
+# Features
 
-Features section optional site features enable या disable करने देता है। बदलाव आपके hub के सभी users को affect करते हैं।
+Hubzilla में वैकल्पिक सुविधाएँ हैं जिन्हें हर चैनल अपनी **Settings → Features** में चालू या बंद कर सकता है। Features section हर सुविधा का **डिफ़ॉल्ट** तय करता है — वह स्थिति जो चैनल को तब तक मिलती है जब तक उसका मालिक न बदले।
 
-[IMAGE: Features section grouped toggles के साथ]
+![समूहों में switches दिखाता Features section](../../en/2-configuration/features/features.png)
 
-## कैसे काम करता है
+<!-- how_it_works -->
+## यह कैसे काम करता है
 
-Features **sections** में grouped हैं (जैसे "Post and Content", "Profile", "Network")। हर feature एक toggle है।
+सुविधाएँ उसी तरह समूहों में हैं जैसे users की अपनी सेटिंग्स में (जैसे *Calendar*, *Channel Home*, *Connections*, *Conversation*)। हर पंक्ति में सुविधा का नाम, छोटा विवरण और एक switch है।
 
-- **Checked** = feature सभी users के लिए enabled
-- **Unchecked** = feature hub-wide disabled
+- **चालू** — सुविधा चैनलों के लिए चालू से शुरू होती है
+- **बंद** — बंद से शुरू होती है
 
-**Save** क्लिक करें।
+चैनल मालिक फिर भी अपने चैनल के लिए इसे बदल सकता है। **Locked by admin** वाली सुविधा server कॉन्फ़िगरेशन (`feature_lock`) में तय है: उसका switch यहाँ धुँधला है और users भी उसे नहीं बदल सकते।
 
-[IMAGE: Feature toggle rows labels और checkboxes के साथ]
+<!-- saving -->
+## सहेजना
 
-## सामान्य Feature Groups
+**Save** (पेज के नीचे दाईं ओर; फ़ोन पर बॉटम बार के page actions में) पर क्लिक करें। छोटा "Saved" संदेश पुष्टि करता है। नए डिफ़ॉल्ट अगले page load से लागू होते हैं; चैनल मालिकों की पहले से की गई पसंद नहीं बदलते।
 
-### Post and Content
-Posts लिखते समय users क्या कर सकते हैं — spoiler tags, content warnings, custom permissions, formatting options।
+> **सुझाव:** डिफ़ॉल्ट सरल रखें। नया user डिफ़ॉल्ट रूप से चालू हर सुविधा से मिलता है, इसलिए वही चालू करें जो आपका समुदाय सच में इस्तेमाल करता है और बाक़ी लोगों को ख़ुद जोड़ने दें।
 
-### Profile
-Profile fields और features — birthday display, keywords, custom profile fields।
+<!-- spa-only_features -->
+## सिर्फ़ SPA वाली सुविधाएँ
 
-### Network / Stream
-Stream-related features — advanced sorting, "following" filter, specific view modes।
-
-### Connection / Privacy
-Privacy-related features — object capabilities, group-actor channels, advanced permission interfaces।
-
-## Impact
-
-Feature बदलाव save के बाद तुरंत लागू होते हैं। Users को reload की ज़रूरत नहीं।
-
-> **सुझाव:** Features incrementally enable करें। एक साथ सब चालू करने से users confuse हो सकते हैं।
-
-## Save करना
-
-ऊपर दाईं ओर **Save** क्लिक करें। Success message confirm करता है। Error होने पर कोई बदलाव नहीं होता।
+कुछ एडिटर सुविधाएँ सिर्फ़ इस इंटरफ़ेस में हैं (जैसे **Diagrams** और **LaTeX equations**)। वे users की Settings → Features में दिखती हैं, पर इस सूची में नहीं।

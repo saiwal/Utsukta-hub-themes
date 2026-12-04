@@ -1,47 +1,68 @@
-# Accounts (खाते)
+# Accounts
 
-Accounts section आपके hub पर हर registered account की सूची दिखाता है।
+Accounts section आपके हब के हर पंजीकृत अकाउंट की सूची दिखाता है, और अनुमोदन की प्रतीक्षा में registrations भी। इसे अकाउंट approve, block, edit या हटाने के लिए इस्तेमाल करें।
 
-[IMAGE: Accounts table email, channels, created date, status और action columns के साथ]
+![ऊपर एक pending registration के साथ अकाउंट सूची](../../en/3-people/accounts/accounts.png)
 
-## Accounts Table
-
-| Column | विवरण |
-|--------|-------|
-| **Email** | Account का registration email |
-| **Channels** | इस account के कितने channels हैं |
-| **Created** | Account कब register हुआ |
-| **Status** | Blank = active; **Blocked** badge = account blocked है |
-| **Actions** | Block / Unblock / Delete बटन |
-
-## Account Block करना
-
-Account row पर **Block** क्लिक करें। Account तुरंत suspend — user login नहीं कर सकता।
-
-Blocked account में Status column में लाल **Blocked** badge दिखता है। Access वापस देने के लिए **Unblock** क्लिक करें।
-
-**Block करें जब:** user नियमों का उल्लंघन करे लेकिन आप बाद में unblock करने या content review की संभावना रखना चाहते हों।
-
-[IMAGE: Blocked account row Blocked badge और Unblock button के साथ]
-
-## Account Delete करना
-
-**Delete** क्लिक करें। Confirmation dialog:
-
-> **इस account को delete करें? यह वापस नहीं होगा।**
-
-Confirm करने पर account, उसके सभी channels, पोस्ट और सारा associated data permanently हट जाता है।
-
-**Delete करें:** spam accounts, clearly illegitimate accounts, या user के खुद के request पर।
-
-> ⚠ Deletion अपरिवर्तनीय है। अनिश्चित हों तो पहले Block करें।
-
-## Pagination
-
-Table pages में accounts दिखाता है। नीचे **Previous** और **Next** बटन से navigate करें।
-
-[IMAGE: Accounts table के नीचे pagination controls]
-
+<!-- pending_registrations -->
 ## Pending Registrations
 
-अगर registration policy "with approval" है, तो नए account applications **Summary** में "Pending registrations" के अंतर्गत दिखते हैं।
+जब registration policy **Open with approval** हो (देखें [Site](site)), नए आवेदन ऊपर **Pending registrations** में गिनती के साथ दिखते हैं। हर एक email पता, आवेदक का संदेश (अगर लिखा हो), आवेदन का समय, उनका IP पता और एक status बैज दिखाता है (**Unverified** — email की अभी पुष्टि नहीं; **Expired** — आवेदन की अवधि ख़त्म)।
+
+अकाउंट बनाने के लिए **Approve** या अस्वीकार करने के लिए **Deny** पर क्लिक करें।
+
+<!-- the_account_list -->
+## अकाउंट सूची
+
+सूची के ऊपर की पंक्ति आपकी स्थिति दिखाती है, जैसे "Showing 1–20 of 347"। हर अकाउंट दिखाता है:
+
+| फ़ील्ड | विवरण |
+|--------|-------------|
+| **Email** | अकाउंट का email पता, blocked हो तो लाल **Blocked** बैज के साथ |
+| **Channels** | इस अकाउंट के चैनल |
+| **Created** | अकाउंट कब पंजीकृत हुआ |
+| **Last login** | आख़िरी बार कब लॉग इन हुआ |
+| **Service class** | उसकी [service class](service-classes), या कोई न हो तो — |
+| **Expires** | उसकी expiry तारीख़, अगर हो |
+
+सूची में आगे-पीछे जाने के लिए नीचे **Previous** और **Next** इस्तेमाल करें।
+
+<!-- actions -->
+## Actions
+
+हर अकाउंट का एक **Actions** मेन्यू है:
+
+![किसी अकाउंट का Actions मेन्यू](../../en/3-people/accounts/actions.png)
+
+<!-- block_unblock -->
+### Block / Unblock
+
+**Block** अकाउंट को तुरंत निलंबित करता है: user लॉग इन नहीं कर सकता। अकाउंट को लाल **Blocked** बैज मिलता है, और मेन्यू आइटम **Unblock** बन जाता है।
+
+**Block करें जब:** कोई user आपकी शर्तें तोड़े पर आप उसे बहाल करने या बाद में उसकी सामग्री देखने का विकल्प रखना चाहें।
+
+<!-- edit -->
+### Edit
+
+**Edit** एक पैनल खोलता है जिसमें है:
+
+| फ़ील्ड | विवरण |
+|-------|-------------|
+| **Service class** | अकाउंट की संसाधन सीमाएँ, या **Unrestricted (no class)** |
+| **Trial expires** | एक तारीख़ जिसके बाद अकाउंट डिफ़ॉल्ट class में लौटता है (एक दैनिक server job यह करता है)। **Clear** इसे हटाता है |
+| **Reset password** | पुराने के बिना नया पासवर्ड तय करें। **Generate** एक random पासवर्ड बनाकर दिखाता है; मौजूदा पासवर्ड रखने के लिए ख़ाली छोड़ें |
+
+![Edit account पैनल](../../en/3-people/accounts/edit.png)
+
+<!-- delete -->
+### Delete
+
+**Delete** पुष्टि पूछता है:
+
+> **Delete this account? This cannot be undone.**
+
+पुष्टि करने पर अकाउंट, उसके सारे चैनल, उनकी पोस्ट और सारा जुड़ा डेटा आपके हब से हट जाता है। दूसरे servers को हटाने की सूचना भेजी जाती है।
+
+**हटाएँ जब:** spam अकाउंट, साफ़ तौर पर नक़ली अकाउंट, या user के अपने अनुरोध पर।
+
+> ⚠ हटाना वापस नहीं होता। निश्चित न हों तो पहले block करें।

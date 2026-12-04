@@ -1,71 +1,63 @@
-# Security (सुरक्षा)
+# Security
 
-Security section access restrictions, content filtering और HTTP security headers नियंत्रित करता है।
+Security section पहुँच पर रोक, registration और federation फ़िल्टर, embeds और HTTP security headers नियंत्रित करता है।
 
-[IMAGE: Security settings form]
+![Security सेटिंग्स फ़ॉर्म](../../en/2-configuration/security/security.png)
 
-## Access Controls
+<!-- access -->
+## Access
 
-### Block Public Access
-Enable होने पर **सभी personal pages पर authentication ज़रूरी** होती है। Anonymous visitors को login prompt दिखता है। Private या corporate hubs के लिए उपयुक्त।
+| सेटिंग | विवरण |
+|---------|-------------|
+| **Block public access** | सारे निजी पेजों के लिए लॉग इन ज़रूरी। अनाम विज़िटर को सार्वजनिक चैनल सामग्री की जगह login दिखता है। निजी या कंपनी हब के लिए काम का |
+| **Provide cloud root directory** | चालू होने पर `/cloud` हर उस चैनल की सूची दिखाता है जिसकी सार्वजनिक फ़ाइलें हैं। वह सूची रोकने के लिए बंद करें |
+| **Show total disk space in cloud** | users को क्लाउड में उनका कुल disk उपयोग दिखाएँ |
 
-### Cloud Root Directory
-Enable (default) होने पर cloud file system root URL पर public files वाले channels की listing दिखाता है। Channel enumeration रोकने के लिए disable करें।
+<!-- email_domains -->
+## Email डोमेन
 
-### Show Total Disk Space in Cloud
-Cloud interface में total disk usage दिखाने का toggle।
+email पते के आधार पर तय करें कि कौन register कर सकता है। दोनों comma से अलग सूचियाँ हैं।
 
----
+| फ़ील्ड | विवरण |
+|-------|-------------|
+| **Allowed email domains** | **सिर्फ़** ये डोमेन register कर सकते हैं। ख़ाली = सब |
+| **Blocked email domains** | ये डोमेन हमेशा मना |
 
-## Email Domain Filtering
-
-| Field | विवरण |
-|-------|-------|
-| **Allowed email domains** | Comma-separated। **केवल** ये domains register कर सकते हैं। Blank = सभी allowed। |
-| **Blocked email domains** | Comma-separated। ये domains **हमेशा denied** रहते हैं। |
-
-**उदाहरण — केवल company domain:**
 ```
 Allowed: mycompany.com
-```
-
-**उदाहरण — spam domains block:**
-```
 Blocked: mailinator.com, trashmail.com
 ```
 
----
+<!-- federation -->
+## Federation
 
-## Federation Controls
+| फ़ील्ड | विवरण |
+|-------|-------------|
+| **Allowed sites (federation whitelist)** | हर पंक्ति में एक URL। ख़ाली न हो तो **सिर्फ़** ये साइटें आपके हब से federate कर सकती हैं |
+| **Blocked sites (federation blacklist)** | हर पंक्ति में एक URL। ये साइटें आपके हब से federate नहीं कर सकतीं |
+| **Allowed channels** / **Blocked channels** | यही, अलग-अलग चैनलों के लिए |
 
-### Allowed Sites (Whitelist)
-एक URL प्रति line। Non-empty होने पर **केवल** listed sites ही आपके hub से federate कर सकते हैं।
+> whitelist लगाने पर blacklist बेकार है — बाक़ी सब पहले ही blocked है। एक या दूसरा इस्तेमाल करें।
 
-Federation किसी भी site से allow करने के लिए blank छोड़ें।
+<!-- embeds -->
+## Embeds
 
-### Blocked Sites (Blocklist)
-एक URL प्रति line। ये sites आपके hub से **federate नहीं** कर सकतीं।
+| सेटिंग | विवरण |
+|---------|-------------|
+| **Only allow HTTPS embeds** | सिर्फ़ `https://` सामग्री embed हो सकती है। mixed-content चेतावनियों से बचाता है |
+| **Allowed embed domains** | हर पंक्ति में एक। इनकी सामग्री बिना फ़िल्टर HTML के साथ embed होती है |
+| **Blocked embed domains** | हर पंक्ति में एक। कभी embed नहीं होते |
 
-> **महत्वपूर्ण:** Whitelist और blocklist एक साथ न रखें — whitelist set करने पर blocklist redundant है।
+<!-- http_headers_and_directory -->
+## HTTP Headers और Directory
 
----
+| सेटिंग | विवरण |
+|---------|-------------|
+| **Send Transport Security header (HSTS)** | ब्राउज़रों से कहता है कि हमेशा HTTPS इस्तेमाल करें। **तभी चालू करें जब आपका हब पूरी तरह HTTPS पर हो** — नहीं तो users बाहर हो जाएँगे |
+| **Send Content Security Policy header** | कौन-से scripts और resources लोड हों, यह सीमित करता है, XSS का जोखिम घटाता है। कुछ embeds तोड़ सकता है — चालू हब पर लगाने से पहले जाँचें |
+| **Trusted directory servers** | हर पंक्ति में एक URL |
 
-## Embedded Content
+<!-- saving -->
+## सहेजना
 
-### Embed SSL Only
-Enable होने पर केवल HTTPS URLs embedded content में allowed। Mixed-content warnings रोकता है।
-
----
-
-## HTTP Security Headers
-
-| Header | विवरण |
-|--------|-------|
-| **Transport Security Header** | `Strict-Transport-Security` (HSTS) भेजता है। **केवल fully HTTPS hubs पर enable करें।** |
-| **Content Security Policy** | `Content-Security-Policy` header। XSS risk कम करता है। Production पर enable करने से पहले test करें। |
-
-> **अनुशंसा:** HTTPS पर चलने वाले public hubs पर दोनों headers enable करें। HTTP-only installations पर HSTS enable न करें।
-
-## Save करना
-
-**Save** क्लिक करें।
+सारे बदलाव लागू करने के लिए **Save** (पेज के नीचे दाईं ओर; फ़ोन पर बॉटम बार के page actions में) पर क्लिक करें।

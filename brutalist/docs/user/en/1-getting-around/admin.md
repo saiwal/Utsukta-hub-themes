@@ -4,6 +4,8 @@ The admin area (`/admin`) is only visible to hub administrators. Its sections
 are listed on the left. Most forms have a **Save** button. Changes affect
 everyone on the hub, so it's worth reading a setting's hint before you change it.
 
+![The admin area, open on Summary](../../../admin/en/index/admin.png)
+
 <!-- summary -->
 ## Summary
 

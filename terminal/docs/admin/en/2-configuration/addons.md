@@ -1,45 +1,37 @@
 # Addons (Plugins)
 
-The Addons section lets you install, enable, disable, and remove plugins that extend Hubzilla's functionality.
+The Addons section lists every plugin in the server's addon folder and lets you enable, disable and configure them.
 
-![Addons section with installed and available plugin lists](addons/addons.png)
+![Addons section listing plugins with their switches](addons/addons.png)
 
-## Installed Plugins
+## The Addon List
 
-The top part of the page lists **currently installed plugins**. Each shows:
-- Plugin name
-- Version
-- Description
-- **Disable** or **Uninstall** button
+The count at the top says how many addons were found. Each addon is a card with:
 
-An enabled plugin is active and its features are available to all users. A disabled plugin is installed but not running.
+- its **name**, and an **Active** badge when it is running
+- a short **description**, the **version** and the **author**
+- **Installed** or **Not installed** — whether Hubzilla has ever installed it
+- a **switch** to enable or disable it
+- a **Settings** button, for active addons that have site-wide options
 
-[IMAGE: Installed plugin card with name, version, description, and action buttons]
+## Enabling an Addon
 
-## Available Plugins
+Turn its switch on. Hubzilla installs the addon if needed and activates it at once — its features are available to all users. Some addons are also *apps* that each user must then install for themselves.
 
-Below the installed list, available-but-not-installed plugins are shown. Click **Install** to add a plugin.
+## Disabling an Addon
 
-## Installing a Plugin
+Turn the switch off. The addon stops running, but its data and settings stay; turn it on again at any time.
 
-1. Find the plugin in the Available list (or upload a plugin archive if manual install is supported).
-2. Click **Install**.
-3. The plugin is activated immediately.
+**Disable when:** testing whether a plugin causes a problem, or retiring a feature without losing its data.
 
-[IMAGE: Available plugin list with Install button]
+> Removing an addon's data is up to the addon. Check its documentation before you delete its folder from the server.
 
-## Disabling a Plugin
+## Addon Settings
 
-Click **Disable** on an installed plugin. The plugin stops running but its data and configuration remain. Re-enable it at any time by clicking **Enable**.
+Click **Settings** to open the addon's settings form inside its card; save it there. Only one addon's settings are open at a time.
 
-**Use disable when:** temporarily testing whether a plugin causes a problem, or rolling out a change without permanent uninstall.
+## Installing New Addons
 
-## Uninstalling a Plugin
+New addons are added on the server, usually with Hubzilla's `util/add_addon_repo` and `util/update_addon_repo` scripts. Reload this page afterwards and turn the new addon on.
 
-Click **Uninstall** to completely remove a plugin. Its code is removed. Some plugins also remove their data tables on uninstall.
-
-> ⚠ Uninstalling may delete plugin-specific user data. Check the plugin's documentation before uninstalling on a live hub.
-
-## Viewing Active Plugins
-
-The list of currently active plugins is also shown on the **Summary** page as a badge list — useful for a quick inventory without opening this section.
+The list of active addons is also shown on the **Summary** page.

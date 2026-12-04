@@ -1,42 +1,40 @@
-# Summary (सारांश)
+# Summary
 
-Summary section आपके Hubzilla installation की स्थिति और आकार का snapshot देता है।
+Summary section आपके Hubzilla इंस्टॉलेशन के स्वास्थ्य और आकार की झलक देता है। `/admin` इसी पेज पर खुलता है।
 
-[IMAGE: Summary section stat grids और version info के साथ]
+![stat grids और version जानकारी वाला Summary section](../../en/1-monitoring/summary/summary.png)
 
-## Account Stats
+<!-- accounts -->
+## Accounts
 
-2×2 grid:
+| आँकड़ा | अर्थ |
+|------|---------|
+| **Total** | सारे पंजीकृत अकाउंट |
+| **Blocked** | block किए गए अकाउंट |
+| **Expired** | जिन अकाउंट की expiry तारीख़ बीत चुकी है |
+| **Expiring soon** | जिन अकाउंट की expiry तारीख़ अभी आगे है |
 
-| Stat | अर्थ |
-|------|------|
-| **Total** | सभी registered accounts |
-| **Blocked** | manually blocked accounts |
-| **Expired** | expiry date पार कर चुके accounts |
-| **Expiring soon** | configured `abandon_days` window में आने वाले accounts |
+expiry तारीख़ हर अकाउंट पर अलग तय होती है (देखें [Accounts](accounts) → **Edit** → **Trial expires**)। जिस अकाउंट की कोई तारीख़ नहीं, वह कभी expired या expiring नहीं गिना जाता।
 
-**Action:** अगर blocked या expiring-soon की संख्या असामान्य रूप से अधिक है, तो **Accounts** section और **Site** settings की registration/expiry सेटिंग देखें।
+**क़दम:** अगर blocked या expired संख्या अनपेक्षित रूप से ज़्यादा है, तो **Accounts** section देखें।
 
-## मुख्य Counts
+<!-- key_counts -->
+## मुख्य गिनतियाँ
 
-| Stat | अर्थ |
-|------|------|
-| **Channels** | Hub पर कुल channels |
-| **Pending registrations** | Admin approval की प्रतीक्षा में accounts |
-| **Queued messages** | Deliver होने की प्रतीक्षा में outbound messages |
+| आँकड़ा | अर्थ |
+|------|---------|
+| **Channels** | इस हब के कुल चैनल |
+| **Pending registrations** | अनुमोदन की प्रतीक्षा में registrations (इन्हें **Accounts** में approve या deny करें) |
+| **Queued messages** | पहुँचाए जाने की प्रतीक्षा में बाहर जाने वाले संदेश — शून्य न हो तो उभारा जाता है |
 
-> **Queued messages** की non-zero संख्या high activity में सामान्य है। लेकिन बड़ा, न घटने वाला queue (सैकड़ों या हज़ारों) federation delivery टूटने का संकेत है। **Logs** में delivery errors देखें और queue worker की जाँच करें।
+> ज़्यादा गतिविधि के दौरान **Queued messages** का शून्य न होना सामान्य है। लगातार बड़ी queue (सैकड़ों या हज़ारों, घटती नहीं) का मतलब है federation delivery टूटी है। delivery errors के लिए **Logs** देखें, और workers चल रहे हैं या नहीं यह **Queueworker** section में देखें।
 
-[IMAGE: मुख्य counts row Channels, Pending, Queue के साथ]
-
+<!-- version -->
 ## Version
 
-Installed Hubzilla version string। Official changelog से compare करें।
+इंस्टॉल किया Hubzilla version। आपका इंस्टॉलेशन नया है या नहीं, यह जानने के लिए इसे आधिकारिक release notes से मिलाएँ।
 
-[IMAGE: Version string]
-
+<!-- active_plugins -->
 ## Active Plugins
 
-सभी currently enabled plugins badge के रूप में। विस्तृत plugin management **Addons** में है।
-
-[IMAGE: Plugin badge list]
+हर चालू plugin एक छोटे बैज के रूप में, heading में गिनती के साथ। यह जल्दी की सूची है — plugins को **Addons** में चालू, बंद और कॉन्फ़िगर करें।

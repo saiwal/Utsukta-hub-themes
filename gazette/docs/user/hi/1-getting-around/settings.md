@@ -1,126 +1,288 @@
-# सेटिंग्स
+# Settings
 
-Settings `/settings` पर हैं। बाईं पैनल में sections की सूची है — किसी भी section पर क्लिक करें।
+Settings `/settings` पर हैं। बाएँ पैनल में सेक्शन की सूची है; किसी पर क्लिक
+करें तो वह दाईं ओर खुलता है। फ़ोन पर पहले सूची आती है, और **Back** उस पर
+लौटाता है।
 
-[IMAGE: Settings पेज बाईं ओर section सूची और दाईं ओर content के साथ]
+ज़्यादातर सेक्शन में एक **Save** बटन होता है जो नीचे दाईं ओर तैरता है (फ़ोन
+पर पेज एक्शन में)। जिन विकल्पों पर "takes effect immediately" लिखा है, वे
+बदलते ही लागू हो जाते हैं, सेव करने से पहले।
 
----
-
-## Display (डिस्प्ले)
-
-इंटरफ़ेस की visual appearance।
-
-[IMAGE: Display settings section]
-
-| सेटिंग | विवरण |
-|--------|-------|
-| **Color scheme** | थीम चुनें: Light, Dark, Nord, Dracula, Monokai, Gruvbox Dark, Catppuccin Mocha, Solarized Dark, Tokyo Night |
-| **Custom colours** | theme के individual रंग बदलें |
-| **Font size** | Small, Medium, Large, XL |
-| **Font family** | System, Serif, Monospace, Nunito, Playfair, Comfortaa, Space Mono आदि |
-| **Thread mode** | Comment threads flat या nested |
-| **Background image** | Custom background URL और Tile/Cover fitting |
-| **Items per page** | हर page पर कितनी posts लोड हों |
-| **Update interval** | App कितने seconds में नया content check करे |
-| **Hubzilla theme** | Server-side Hubzilla theme (page reload चाहिए) |
-
-**Save** क्लिक करें। Theme और font बदलाव तुरंत लागू होते हैं।
+![बाईं ओर सेक्शन सूची और दाईं ओर सामग्री वाला Settings पेज](../../en/1-getting-around/settings/display.png)
 
 ---
 
-## Profile (प्रोफ़ाइल)
+<!-- profile -->
+## Profile
 
-आपकी public profile — दूसरे लोग आपके channel पर यही देखते हैं।
+आपकी सार्वजनिक प्रोफ़ाइल: लोग आपके चैनल पर आकर जो देखते हैं।
 
-[IMAGE: Profile settings section]
+![Profile सेटिंग्स सेक्शन](../../en/1-getting-around/settings/profile.png)
 
-| Field | विवरण |
-|-------|-------|
-| **Display name** | नेटवर्क पर आपका दिखने वाला नाम |
-| **Short description** | एक-लाइन परिचय |
-| **Homepage** | Profile पर दिखने वाला URL |
-| **Hometown** | आप कहाँ से हैं |
-| **Gender** | वैकल्पिक |
-| **Birthday** | वैकल्पिक — connections को महीना/दिन दिखता है |
-| **About** | लंबा bio |
-| **Keywords** | रुचियाँ और tags |
-| **Hide friend list** | Connections सूची दूसरों से छुपाएं |
+| फ़ील्ड | क्या करता है |
+|-------|-------------|
+| **Display name** | पूरे नेटवर्क में दिखने वाला आपका नाम |
+| **Short description** | आपके बारे में एक पंक्ति, जैसे "developer, photographer" |
+| **Hometown** | आप कहाँ से हैं या कहाँ रहते हैं |
+| **Gender** | वैकल्पिक, आपकी प्रोफ़ाइल पर दिखता है |
+| **Birthday** | `YYYY-MM-DD`, या साल छिपाने के लिए `MM-DD` |
+| **Homepage** | आपकी प्रोफ़ाइल पर दिखने वाला वेब पता |
+| **About** | लंबा परिचय। BBCode चलता है |
+| **Keywords** | कॉमा से अलग रुचियाँ, खोज और दोस्ती के सुझावों में काम आती हैं |
+| **Hide my connections list from others** | विज़िटर नहीं देख पाते कि आप किससे जुड़े हैं |
+| **Publish my profile in the network directory** | लोग आपको डायरेक्टरी में ढूँढ सकते हैं |
 
----
+<!-- multiple_profiles -->
+### कई प्रोफ़ाइल
 
-## Account (खाता)
+**Multiple Profiles** सुविधा चालू हो तो **Profiles** आपकी हर प्रोफ़ाइल की
+सूची दिखाता है। **New Profile** नई बनाता है, और **Edit** व **Delete** उसे
+संभालते हैं। **Default** वाली प्रोफ़ाइल सब देखते हैं, जब तक आप उन्हें कोई और
+न दें।
 
-Login credentials और account-level settings।
-
-[IMAGE: Account settings section]
-
-- **ईमेल** बदलें
-- **पासवर्ड** बदलें
-- **Two-factor authentication** manage करें (hub द्वारा enable होने पर)
-
----
-
-## Privacy (प्राइवेसी)
-
-Content visibility और interaction control।
-
-[IMAGE: Privacy settings section]
-
-| सेटिंग | विवरण |
-|--------|-------|
-| **Permission limits** | Advanced per-permission controls |
-| **Default permissions** | हर interaction type के लिए permission |
-| **Auto-permissions** | नए connections पर permission set अपने आप लागू करें |
-| **Opt out of directory** | Public directory से अपने आप को हटाएं |
-| **Group actor** | Channel को forum/community के रूप में उपयोग करें |
-| **Allow all mentions** | कोई भी @mention कर सके |
-| **Moderate unsolicited comments** | Non-connections के comments approval के लिए रोकें |
+**Visible to** में आप चुनते हैं कि कौन से connections आपकी डिफ़ॉल्ट प्रोफ़ाइल
+की जगह यह प्रोफ़ाइल देखें। उन्हें एक-एक करके जोड़ें, या कोई contact role या
+प्राइवेसी समूह चुनकर **Add everyone** पर क्लिक करें। हर connection सिर्फ़ एक
+प्रोफ़ाइल देखता है, इसलिए यहाँ किसी को जोड़ने से वह पहले वाली प्रोफ़ाइल से
+हट जाता है।
 
 ---
 
-## Notifications (नोटिफ़िकेशन)
+<!-- account -->
+## Account
 
-Email और visual notifications की सेटिंग।
+आपका लॉगिन और आपका अकाउंट क्या-क्या इस्तेमाल करता है।
 
-[IMAGE: Notifications settings section]
+![Account सेटिंग्स सेक्शन](../../en/1-getting-around/settings/account.png)
 
-### Auto-post Activity
-अपने आप post करें जब:
-- Friend request accept करें
-- किसी forum में join करें
-- Profile में interesting बदलाव करें
-
-### Email Notifications
-इन पर email मिले:
-- Connection request मिले / confirm हो
-- कोई आपकी wall पर post करे
-- New comment, private message, like आदि
-
-### Visual Notifications
-Notification widget में दिखे:
-- Unseen stream/channel activity
-- Private messages, events, birthdays
-- System notifications और alerts
+- **Email address**: आपके अकाउंट की मेल और ईमेल नोटिफ़िकेशन यहाँ जाते हैं।
+- **Usage & Limits**: हब एडमिन ने आपके अकाउंट के लिए जो सीमाएँ रखी हैं (चैनल, स्टोरेज वग़ैरह) और हर एक में से आपने कितना इस्तेमाल किया।
+- **Storage by type**: आपका क्लाउड स्टोरेज इमेज, वीडियो, ऑडियो, दस्तावेज़ और दूसरी फ़ाइलों में कैसे बँटा है, साथ में आपकी **Largest files**, जो जगह कम पड़ने पर हटाने के अच्छे उम्मीदवार हैं।
 
 ---
 
-## Integrations (एकीकरण)
+<!-- channel -->
+## Channel
 
-External services connect करें। Hub configuration के अनुसार विकल्प:
-- RSS/Atom feed export
-- Cross-posting
-- API access tokens
+उस चैनल की बुनियादी सेटिंग्स जिसे आप अभी इस्तेमाल कर रहे हैं।
+
+<!-- channel_role -->
+### चैनल की भूमिका
+
+**Channel role** अनुमतियों का एक तैयार सेट है: सोशल चैनल, फ़ोरम, निजी
+डायरी वग़ैरह। यह तय करता है कि कौन आपकी पोस्ट देख सकता है, कमेंट कर सकता है,
+आपको संदेश भेज सकता है और बहुत कुछ।
+
+**Permission limits → Configure…** से आप हर अनुमति बारीकी से तय कर सकते हैं
+("इनमें से हर काम कौन कर सकता है")। दूसरी भूमिका चुनने पर ये सीमाएँ नई भूमिका
+के डिफ़ॉल्ट पर लौट जाती हैं। बदलाव सेव करने पर लागू होते हैं।
+
+<!-- channel_basics -->
+### बुनियादी बातें
+
+- **Channel timezone**: वह टाइमज़ोन जिसमें आपकी तारीख़ें और इवेंट दिखते हैं।
+- **Default post location**: आपकी पोस्ट में जुड़ने वाली जगह का नाम। **Use browser location** इसे आपके डिवाइस से भर देता है।
+- **Adult content**: इस चैनल को ऐसे चैनल के रूप में चिह्नित करें जो नियमित रूप से वयस्क सामग्री छापता है।
+- **Maximum friend requests per day**: स्पैम कम करने के लिए आने वाली connection requests सीमित करता है। 0 का मतलब कोई सीमा नहीं।
+- **Act as a group/forum channel**: चैनल को फ़ोरम की तरह चलाता है। उसे भेजी पोस्ट उसके सारे सदस्यों से साझा होती हैं।
+
+<!-- content_and_import -->
+### सामग्री और import
+
+- **Default photo upload folder** / **Default file upload folder**: अपलोड आपके क्लाउड स्टोरेज में कहाँ जाएँ। `%Y` मौजूदा साल और `%m` मौजूदा महीना बन जाता है, यानी `photos/%Y-%m` अपलोड को महीने के हिसाब से छाँटता है।
+- **Expire other channel content after this many days**: दूसरे चैनलों की पोस्ट इतने दिन बाद हटा देता है। 0 या खाली छोड़ने पर हब की सीमा लागू होती है। दोनों हों तो जो कम है वही चलता है।
+- **Only import posts with this text** / **Do not import posts with this text**: आपकी स्ट्रीम में क्या पहुँचे, उसके फ़िल्टर। हर पंक्ति में एक नियम: कोई शब्द, `#tag`, `$category`, `/pattern/`, या भाषा के लिए `lang=xx` / `lang!=xx`। सब कुछ import करने के लिए दोनों खाली छोड़ें।
 
 ---
 
-## Danger Zone (खतरनाक क्षेत्र)
+<!-- privacy -->
+## Privacy
 
-अपरिवर्तनीय actions। सावधानी से आगे बढ़ें।
+आपका चैनल कौन देख सकता है और उससे कौन जुड़ सकता है।
 
-[IMAGE: Danger zone section warning styling के साथ]
+![Privacy सेटिंग्स सेक्शन](../../en/1-getting-around/settings/privacy.png)
 
-- **Account data export** — सारा content और connections download करें
-- **Delete channel** — channel और उसका सारा content permanently हटाएं
-- **Delete account** — account, सभी channels और सारा data permanently हटाएं
+<!-- advanced_privacy -->
+### उन्नत प्राइवेसी विकल्प
 
-> ये actions वापस नहीं हो सकते। Interface confirm करेगा पहले।
+| सेटिंग | क्या करती है |
+|---------|-------------|
+| **Automatic permissions** | हर नए connection को मंज़ूर किए बिना आपकी डिफ़ॉल्ट अनुमतियाँ अपने-आप लागू करें |
+| **Permit all mentions** | कोई भी आपको @mention कर सकता है, बिना connection के भी |
+| **Moderate unsolicited comments** | जिनसे आप जुड़े नहीं, उनके कमेंट आपकी मंज़ूरी का इंतज़ार करते हैं |
+| **Opt out of search indexing** | सर्च इंजन और डायरेक्टरी से कहता है कि आपको index न करें |
+| **Suggest me as a potential contact to new members** | यह हब नए सदस्यों को आपका चैनल सुझा सकता है |
+| **Reveal my online status** | विज़िटर देख सकते हैं कि आप अभी ऑनलाइन हैं या नहीं |
+| **Enable object capabilities (ocap)** | प्रयोगात्मक, capability पर आधारित access control। जब तक पता न हो कि ज़रूरत है, बंद रखें |
+
+<!-- local_only_posts -->
+### सिर्फ़-लोकल पोस्ट
+
+**Allow local-only posts** कम्पोज़र के प्राइवेसी पिकर में एक विकल्प जोड़ता है:
+पोस्ट का audience वही रहता है, पर वह कहीं भेजी नहीं जाती। जिन्हें आपने
+अनुमति दी, वे उसे सिर्फ़ आपके चैनल पर आकर पढ़ सकते हैं। यह उनकी स्ट्रीम में
+नहीं दिखेगी।
+
+---
+
+<!-- locations -->
+## Locations
+
+वे हब जहाँ आपका चैनल रहता है। एक चैनल की कई हब पर कॉपी (clone) हो सकती है,
+ताकि किसी एक के बंद होने पर भी वह चलता रहे।
+
+- **Sync now**: आपके चैनल की मौजूदा स्थिति हर location पर भेजता है।
+- **Set as primary location**: उस हब को आपका मुख्य पता बनाता है।
+- **Drop this location**: उस हब से आपका चैनल हटाता है। पूरा करने के लिए **Confirm drop** पर क्लिक करें, या **Cancel**।
+
+---
+
+<!-- notifications -->
+## Notifications
+
+आपको किस बारे में बताया जाए, और कैसे।
+
+![Notifications सेटिंग्स सेक्शन](../../en/1-getting-around/settings/notifications.png)
+
+<!-- auto_post_activity -->
+### अपने-आप पोस्ट होने वाली activity
+
+जब आप कोई friend request स्वीकार करते हैं, किसी फ़ोरम या समुदाय से जुड़ते हैं,
+या प्रोफ़ाइल में कोई दिलचस्प बदलाव करते हैं, तो आपकी ओर से एक status update
+पोस्ट करता है।
+
+<!-- email_notifications -->
+### ईमेल नोटिफ़िकेशन
+
+जिस घटना पर आप tick लगाते हैं, उसके लिए आपके अकाउंट के पते पर ईमेल भेजता है:
+connection requests और पुष्टि, दीवार पर पोस्ट, आगे के कमेंट, निजी संदेश,
+दोस्ती के सुझाव, टैग किया जाना, poke किया जाना, और आपकी पोस्ट पर likes।
+
+<!-- visual_notifications -->
+### दिखने वाले नोटिफ़िकेशन
+
+चुनता है कि ऐप की नोटिफ़िकेशन घंटी और अनदेखे बैज में क्या गिना जाए:
+स्ट्रीम, चैनल और निजी संदेशों की activity, इवेंट, जन्मदिन, सिस्टम संदेश,
+नए connections, साझा फ़ाइलें, likes, फ़ोरम पोस्ट, सार्वजनिक स्ट्रीम की
+activity और (एडमिन के लिए) नए रजिस्ट्रेशन।
+
+<!-- other_notification_options -->
+### अन्य
+
+- **Show new wall posts and messages under Notices**: उन्हें स्ट्रीम के साथ-साथ Notices में भी दिखाता है।
+- **Mark entire thread read when clicking a notice**: कोई notice खोलने पर उसके पूरे thread को पढ़ा हुआ मान लेता है।
+- **Show oldest notifications first**: सूची का क्रम उलट देता है।
+- **Event advance notice (days)**: आगामी इवेंट की याद कितने दिन पहले दिलाई जाए।
+- **Desktop notifications**: यह टैब फ़ोकस में न हो तो नई activity पर सिस्टम नोटिफ़िकेशन दिखाता है।
+- **Push notifications**: Hubzilla किसी भी टैब में खुला न हो, तब भी आपको सूचित करता है।
+
+अगर कोई नोटिफ़िकेशन स्विच blocked बताए, तो अपने ब्राउज़र की साइट सेटिंग्स में
+इस साइट के लिए नोटिफ़िकेशन की अनुमति दें, फिर दोबारा कोशिश करें।
+
+---
+
+<!-- display -->
+## Display
+
+इंटरफ़ेस कैसा दिखे और कैसे चले। ये सेटिंग्स आपकी हैं, इसलिए जिस भी डिवाइस
+पर आप लॉग इन करें, साथ चलती हैं।
+
+![Display सेटिंग्स सेक्शन](../../en/1-getting-around/settings/display.png)
+
+**रूप**
+
+- **Color scheme**: कोई तैयार योजना चुनें। **Copy these colors into Custom** मौजूदा योजना से एक custom योजना शुरू करता है। **Custom theme colors** से आप पृष्ठभूमि, टेक्स्ट और accent रंग तय कर सकते हैं, साथ में बारीक नियंत्रण के लिए **Dark mode** और **Advanced colors**। जो आप तय न करें, वह इन तीनों से निकाला जाता है, और **reset** किसी रंग को वापस लाता है।
+- **Font size** और **Font family**: फ़ॉन्ट शैली के हिसाब से समूहों में हैं। Accessibility समूह में OpenDyslexic भी है।
+- **Corner roundness**: cards, बटन और पैनल कितने गोल हों।
+- **Background**: कोई तैयार इमेज या पैटर्न, या एक **Custom URL**। **Clear** उसे हटाता है।
+- **Widget style**: साइडबार और पेज के विजेट किस फ़्रेम में दिखें (card, section, rail, fold और भी)। आपके पेजों पर आने वाले विज़िटर आपकी पसंद देखते हैं।
+- **Surfaces**: cards, पैनल और साइडबार आपकी पृष्ठभूमि इमेज के ऊपर कैसे दिखें। *Solid* (डिफ़ॉल्ट) उसे छिपाता है, *See-through* उसे हल्के रंग के पार धुँधला-सा दिखने देता है और इसकी कोई performance क़ीमत नहीं, और *Frosted glass* उसे धुँधला (blur) करता है। Blur धीमे डिवाइस पर भारी है, इसलिए कमज़ोर फ़ोन को See-through मिलता है।
+- **Theme**: क्लासिक Hubzilla सर्वर थीम। इसके लिए पेज reload करना पड़ता है।
+
+**पढ़ना**
+
+- **Items per page**: एक बार में कितनी पोस्ट लोड हों (1 से 30)।
+- **Stream refresh interval**: network स्ट्रीम कितनी बार (सेकंड में) नई पोस्ट जाँचे।
+- **Scroll style**: **Endless scroll**, या नीचे एक **Load more** बटन।
+- **List view behavior**: list view में पोस्ट एक विंडो में खुले (**List**) या अपनी जगह फैले (**Inbox**)।
+- **Comment view** और **Comment order**: जवाब किस तरह दिखें, और सबसे पुराने पहले लोड हों या सबसे नए।
+- **Post height**: पोस्ट "Show more" के पीछे मुड़ने से पहले कितनी लंबी हो सकती है। 0 का मतलब कभी न मोड़ें।
+- **Show emoticons as images**: `:shortcode:` emoji को टेक्स्ट की जगह तस्वीर के रूप में दिखाता है।
+
+**लिखना**
+
+- **Composer window** और **Post window**: कम्पोज़र और खुली पोस्ट विंडो के रूप में शुरू हों, docked, या पूरी स्क्रीन पर। खुले होने पर भी आप हर एक को बदल सकते हैं।
+- **Mention the author when replying**: हर जवाब `@author` से शुरू करता है ताकि उन्हें सूचना मिले।
+
+**Widget layout → Reset layout to default** हर पेज के विजेट वापस उनकी शुरुआती
+जगह पर रख देता है।
+
+---
+
+<!-- integrations -->
+## Integrations
+
+ऐप्स आपके चैनल में सुविधाएँ जोड़ते हैं। यह सूची वह जगह है जहाँ आप उन्हें
+इंस्टॉल करते हैं और चुनते हैं कि वे कहाँ दिखें।
+
+![Integrations सेटिंग्स सेक्शन](../../en/1-getting-around/settings/integrations.png)
+
+- **Search apps…** सूची को छानता है।
+- **Installed** किसी ऐप को इस चैनल के लिए चालू या बंद करता है। ऐप की पंक्ति से **Install** और **Remove** भी यही करते हैं।
+- **Nav**: **Show in nav** ऐप को आपके साइडबार में पिन करता है। **Hide from nav** उसे इंस्टॉल रखता है, पर सिर्फ़ ऐप ट्रे में।
+- **Configure** किसी ऐप की अपनी सेटिंग्स खोलता है, जहाँ हों।
+- **Frontend** उन सुविधाओं को चिह्नित करता है जो इस इंटरफ़ेस की हैं (जैसे Inbox, Tools और Games), सर्वर ऐप्स की नहीं। इन्हें बंद करना सिर्फ़ यहाँ छिपाता है।
+
+---
+
+<!-- features -->
+## Features
+
+सर्वर की वैकल्पिक चैनल सुविधाएँ, जैसे कई प्रोफ़ाइल, categories और पोस्ट की
+समाप्ति, साथ में एडिटर की अतिरिक्त चीज़ें जैसे diagram और LaTeX बटन। हर एक
+को **On** या **Off** करें। **Set by your hub admin** वाली सुविधा इस हब के हर
+चैनल के लिए तय है।
+
+---
+
+<!-- blocked -->
+## ब्लॉक किए चैनल
+
+किसी चैनल की पोस्ट, कमेंट और खोज नतीजे आपसे छिपाता है। इसके लिए
+**Superblock** ऐप चाहिए।
+
+- चैनल का पता (`name@example.com`) टाइप करें और **Block** पर क्लिक करें। ब्लॉक अस्थायी बनाने के लिए **Block for** में कुछ दिन या हफ़्ते रखें। हमेशा के लिए ब्लॉक करने को 0 छोड़ें।
+- **Unblock** ब्लॉक हटाता है। ख़त्म हो चुके ब्लॉक "block expired" से चिह्नित होते हैं।
+- **Block reshares from blocked channels**: ब्लॉक किए चैनल की पोस्ट के वे reshares भी छिपाता है जो उन लोगों ने किए जिन्हें आपने ब्लॉक नहीं किया।
+- **Block incoming posts and activities**: ब्लॉक की गई सामग्री आते ही गिरा देता है। वह बिल्कुल सहेजी नहीं जाती, इसलिए ब्लॉक ख़त्म होने पर वापस नहीं आती।
+
+---
+
+<!-- portability -->
+## Portability
+
+अपने चैनल की कॉपी साथ ले जाएँ, या कोई कॉपी ले आएँ। इसके लिए **Channel
+Export** ऐप चाहिए।
+
+- **Export channel**: आपकी पहचान और connections एक फ़ाइल में। **Sections to include** चुनें, फिर **Download export**। अपना चैनल दूसरे हब पर ले जाने के लिए यह फ़ाइल इस्तेमाल करें।
+- **Export content**: पोस्ट, कमेंट, संदेश, articles, cards, notes और ड्राफ्ट, हर **Year** की एक zip।
+- **Files & photos**: आपके क्लाउड स्टोरेज की हर चीज़ एक zip में। यह बड़ी हो सकती है।
+- **Calendars & address books**: आपके CalDAV कैलेंडर (`.ics`) और CardDAV address books (`.vcf`)।
+- **Import content**: किसी export फ़ाइल (`.json` या साल की `.zip`) की सामग्री उस चैनल में जोड़ता है जिसे आप अभी इस्तेमाल कर रहे हैं। सबसे पुराना साल पहले import करें।
+- **Import channel**: किसी export फ़ाइल से पूरा चैनल इस हब पर बहाल करता है या ले आता है।
+
+---
+
+<!-- danger -->
+## Danger Zone
+
+ऐसे काम जो वापस नहीं हो सकते।
+
+![चेतावनी वाली शैली में Danger zone सेक्शन](../../en/1-getting-around/settings/danger.png)
+
+**Remove this channel** उस चैनल को, जिसे आप अभी इस्तेमाल कर रहे हैं, उसकी सारी
+पोस्ट, फ़ाइलों और connections के साथ इस हब और उसकी सारी locations से हटा देता
+है। पुष्टि के लिए चैनल का nickname टाइप करें, अपने अकाउंट का पासवर्ड डालें,
+फिर **Remove channel permanently** पर क्लिक करें।
+
+> अगर कुछ भी वापस चाहिए हो सकता है, तो पहले एक export डाउनलोड कर लें (देखें Portability)।

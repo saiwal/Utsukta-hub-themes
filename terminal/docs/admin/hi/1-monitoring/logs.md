@@ -1,56 +1,87 @@
-# System Logs (सिस्टम लॉग)
+# System Logs
 
-Logs section Hubzilla system log दिखाता है — server द्वारा generate errors, warnings और informational messages।
+Logs section हब की log फ़ाइल का **लाइव tail** है: सबसे नई प्रविष्टियाँ ऊपर होती हैं, और पेज खुला रहने तक हर कुछ सेकंड में नई जुड़ती हैं।
 
-[IMAGE: Logs section filter bar और log entries के साथ]
+![सेटिंग्स, फ़िल्टर बार और log प्रविष्टियों वाला Logs section](../../en/1-monitoring/logs/logs.png)
 
-## Log Entry की संरचना
+<!-- logging_settings -->
+## Logging सेटिंग्स
 
-- **Timestamp** — कब logged हुआ (hover से full precision)
-- **Level badge** — severity classification
-- **Message** — log message text
+Hubzilla log तभी लिखता है जब debugging चालू हो। ऊपर के **Settings** पैनल में (logging बंद होने पर अपने-आप खुला) है:
 
-[IMAGE: Individual log entry timestamp, level badge और message के साथ]
+| सेटिंग | विवरण |
+|---------|-------------|
+| **Debugging** | logging चालू या बंद करता है |
+| **Log level** | कितना लिखा जाए: **Normal**, **Trace**, **Debug**, **Data** या **All**। हर level में पिछले शामिल हैं |
+| **Log file** | log फ़ाइल का path, Hubzilla फ़ोल्डर के सापेक्ष (जैसे `log/hub.log`)। web server इसे लिख और पढ़ सके |
 
-## Severity Levels (रंग-कोडेड)
+लागू करने के लिए **Save settings** पर क्लिक करें। अगर कोई log फ़ाइल तय नहीं, या web server उसे नहीं पढ़ सकता, तो पेज प्रविष्टियों की जगह यही बताता है।
 
-| Level | रंग | अर्थ |
-|-------|-----|------|
-| EMERG, ALERT, CRIT, ERROR | लाल | ध्यान देने की ज़रूरत वाली serious errors |
-| WARN | Amber | Warnings — जो problems बन सकते हैं |
-| NOTICE, INFO | नीला | Informational — normal operation |
-| DEBUG | Grey (dimmed) | Verbose diagnostic output |
+> ऊँचे level बहुत output देते हैं। रोज़ के लिए **Normal** रखें और सिर्फ़ किसी समस्या की जाँच के दौरान बढ़ाएँ।
 
-## Level से Filter करना
+<!-- reading_an_entry -->
+## एक प्रविष्टि पढ़ना
 
-Filter बटन से severity चुनें:
-- **All** — सब कुछ
-- **Error** — केवल EMERG + ALERT + CRIT + ERROR
-- **Warning** — केवल WARN
-- **Info** — NOTICE + INFO
-- **Debug** — केवल DEBUG
+हर प्रविष्टि दिखाती है:
 
-[IMAGE: Level filter buttons Error selected के साथ]
+- **समय** — आज की प्रविष्टियों का समय, पुरानी का तारीख़ और समय; पूरे timestamp के लिए hover करें
+- **Level बैज** — रंग से चिह्नित गंभीरता (नीचे देखें)
+- **File और function** — code में कहाँ प्रविष्टि लिखी गई
+- **Request id** (`#…`, दाईं ओर) — एक ही request के दौरान लिखी सारी प्रविष्टियों में एक जैसा
+- **Message** — लंबे संदेश तीन पंक्तियों में कटते हैं; फैलाने के लिए **Show more** पर क्लिक करें
 
-**अनुशंसित workflow:**
-1. **Error** filter से शुरू — इन पर हमेशा response चाहिए।
-2. **Warning** switch करें — escalate हो सकने वाले issues।
-3. **Debug** केवल specific problem diagnose करते समय।
+किसी प्रविष्टि पर hover करके उसे मूल log पंक्ति के रूप में कॉपी करने के लिए **Copy** पर क्लिक करें।
 
-## सामान्य Error Patterns
+<!-- severity_levels -->
+## गंभीरता के स्तर
 
-| Pattern | संभावित कारण |
-|---------|------------|
-| `queue` / `delivery` errors | Federation delivery failures — remote server की reachability check करें |
-| `database` errors | Database connection या query problems |
-| `plugin` / `addon` errors | मisbehaving plugin — disable करके देखें |
-| `photo` / `file` errors | Storage permissions या disk space |
-| `curl` / `network` errors | Server remote hosts नहीं reach कर सकता |
+| बैज | रंग | अर्थ |
+|-------|--------|---------|
+| EMERG, ALERT, CRIT, ERROR | लाल, लाल बाएँ किनारे के साथ | गंभीर errors जिन पर ध्यान चाहिए |
+| WARN | पीला-नारंगी, उसी रंग के बाएँ किनारे के साथ | चेतावनियाँ — जो आगे समस्या बन सकती हैं |
+| NOTICE, INFO | accent रंग | जानकारी वाले संदेश — सामान्य कामकाज |
+| DEBUG | धूसर, धुँधला | विस्तृत diagnostic output |
 
-## Refresh
+<!-- filtering -->
+## फ़िल्टर करना
 
-Page reload करें नवीनतम entries देखने के लिए।
+सूची के ऊपर का toolbar दिखने वाली चीज़ें छाँटता है:
 
-[IMAGE: Logs page पर Refresh बटन]
+- **Search messages…** — संदेशों, फ़ाइल नामों और function नामों में टेक्स्ट खोज; मेल खाता हिस्सा उभारा जाता है
+- **Level** — **All levels**, **Error**, **Warning**, **Info** या **Debug**, हर एक की गिनती के साथ
+- **File** — सिर्फ़ एक source फ़ाइल की प्रविष्टियाँ, सबसे ज़्यादा वाली पहले
+- किसी प्रविष्टि में **file**, **function** या **request id** पर क्लिक करके उससे फ़िल्टर करें। चालू फ़िल्टर chips के रूप में **Clear filters** लिंक के साथ दिखते हैं
 
-> **सुझाव:** Persistent alerting के लिए server पर external log monitoring (fail2ban, log aggregator) setup करें। In-app log viewer spot-checks के लिए है।
+फ़िल्टर पेज के पते का हिस्सा हैं, इसलिए आप छँटे व्यू को bookmark या साझा कर सकते हैं।
+
+![Error पर सेट level फ़िल्टर](../../en/1-monitoring/logs/errors.png)
+
+**सुझाया तरीका:**
+1. **Error** से शुरू करें — इन पर हमेशा क़दम चाहिए।
+2. बढ़ सकने वाली समस्याओं के लिए **Warning** पर जाएँ।
+3. किसी दिलचस्प प्रविष्टि के request id पर क्लिक करके देखें कि उस request में क्या-क्या हुआ।
+
+<!-- live_and_paused -->
+## Live और Paused
+
+**Live** बटन tail को रोकता और फिर चलाता है। जब आप नीचे scroll किए हों, नई प्रविष्टियाँ सूची को नहीं खिसकातीं; ऊपर लौटने के लिए **↑ N new** बटन दिखता है। ब्राउज़र टैब छिपा हो तो polling भी रुकती है। हब तक न पहुँच पाए तो पहुँचने तक "Connection lost — retrying…" दिखता है।
+
+पेज अधिकतम 2000 प्रविष्टियाँ रखता है; फ़ाइल के अंत से फिर शुरू करने के लिए पेज reload करें।
+
+<!-- download -->
+## Download
+
+**Download** मौजूदा फ़िल्टर से मेल खाती प्रविष्टियों को सादी `.log` फ़ाइल के रूप में सहेजता है, पुरानी पहले। फ़ोन पर यह बॉटम बार के page actions में है।
+
+<!-- common_error_patterns -->
+## आम error पैटर्न
+
+| पैटर्न | संभावित कारण |
+|---------|-------------|
+| `queue` / `delivery` errors | federation delivery विफल — remote server तक पहुँच जाँचें |
+| `database` errors | database connection या query की समस्या |
+| `plugin` / `addon` errors | कोई plugin गड़बड़ कर रहा है — उसे बंद करके देखें कि errors रुकती हैं या नहीं |
+| `photo` / `file` errors | storage अनुमतियाँ या disk space की समस्या |
+| `curl` / `network` errors | server remote hosts तक नहीं पहुँच पा रहा — firewall / DNS जाँचें |
+
+> **सुझाव:** लगातार चेतावनी के लिए अपने server पर बाहरी log निगरानी (जैसे fail2ban, log aggregator) लगाएँ — ऐप के अंदर का viewer कभी-कभार जाँच के लिए है, लगातार निगरानी के लिए नहीं।

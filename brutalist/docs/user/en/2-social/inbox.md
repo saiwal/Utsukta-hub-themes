@@ -2,6 +2,8 @@
 
 Inbox is a mail-style reader for everything addressed to you: all messages, direct messages, starred posts, notices, and every folder you have filed messages into. It is the one place in Solidified that deliberately keeps a **full local copy** of your messages, so you can read them with no connection at all.
 
+![Inbox: sections on the left, messages in the middle, filters in the sidebar](inbox/inbox.png)
+
 If Inbox is missing from your navigation, turn it on in **Settings → Integrations**, alongside Tools and Games.
 
 ## The section list

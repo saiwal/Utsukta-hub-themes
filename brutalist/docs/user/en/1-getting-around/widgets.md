@@ -38,7 +38,7 @@ A few widgets can be added more than once on the same page, each with its own se
 
 Widgets that support multiple instances show a **gear icon** in their toolbar. Click it to open that instance's settings (e.g. which item to show) without affecting any other copy of the same widget.
 
-[IMAGE: Widget toolbar with gear icon open showing a settings form]
+![A widget in edit mode with its gear open, showing its settings](widgets/configure.png)
 
 ## Pinned Widgets
 

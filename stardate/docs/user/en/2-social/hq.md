@@ -2,7 +2,7 @@
 
 HQ is your personal home base. It is the first page you see after logging in. It gives you a quick overview of what's happening and lets you post without navigating elsewhere.
 
-![IMAGE: Full HQ page with all widgets visible](hq/hq.png)
+![Full HQ page with all widgets visible](hq/hq.png)
 
 ## Quick Compose Widget
 
@@ -14,28 +14,28 @@ A row of buttons above the full composer for quickly jumping into other kinds of
 - **New Wiki Page** — opens your wikis so you can pick or create one to add a page to.
 - **New Article** — opens the article composer.
 
-![IMAGE: Quick Compose widget with its row of buttons](hq/quick-compose.png)
+![Quick Compose widget with its row of buttons](hq/quick-compose.png)
 
 ## Post Composer
 
 The composer at the top of HQ lets you write and publish a new post directly.
 
-![IMAGE: HQ composer in its collapsed state](hq/composer-collapsed.png)
+![HQ composer in its collapsed state](hq/composer-collapsed.png)
 
 - Click the text area to expand the composer.
-- Write your post using plain text, BBCode, or Markdown (see [composing-posts.txt](composing-posts.txt)).
+- Write your post using plain text, BBCode, or Markdown (see [Composing posts](composing-posts)).
 - Use the **toolbar** for bold, italic, underline, strikethrough, highlight, links and emoji. It is the compact version of the full composer's toolbar — open the full composer (the arrows button) for tables, quotes, code blocks, LaTeX and the rest.
 - **Paste or drag an image straight into the text area.** It is uploaded to your cloud files and inserted as a link — which is what makes it show up correctly for everyone, including on the classic themes.
 - Choose who can see your post with the **privacy selector**.
 - Your draft is saved automatically as you type — if you close the tab by accident it will still be there.
 
-![IMAGE: Composer expanded with toolbar and privacy picker visible](hq/composer-full.png)
+![Composer expanded with toolbar and privacy picker visible](hq/composer-full.png)
 
 ## Drafts Widget
 
 Unfinished posts are saved as drafts. The **Drafts** widget (right column on HQ) shows your saved drafts. Click a draft to continue editing it.
 
-![IMAGE: Drafts widget showing a list of draft titles](hq/drafts.png)
+![Drafts widget showing a list of draft titles](hq/drafts.png)
 
 ## Upcoming Events Widget
 
@@ -44,7 +44,7 @@ Shows your next events from the Calendar app — anything in the next 30 days. E
 - Click the **+** button to create a new event directly from HQ.
 - Click an event title to open the full calendar view.
 
-![IMAGE: Upcoming events widget with event list and create button](hq/upcoming_events.png)
+![Upcoming events widget with event list and create button](hq/upcoming_events.png)
 
 ## Messages Widget
 

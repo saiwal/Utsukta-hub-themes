@@ -1,29 +1,35 @@
-# नोट्स
+# Notes
 
-Notes आपके चैनल से जुड़ा एक निजी scratchpad है। Notes कभी भी streams में नहीं दिखते, federate नहीं होते, और केवल आपको दिखते हैं।
+Notes आपके चैनल से जुड़ा एक निजी स्क्रैचपैड है। Notes कभी स्ट्रीम में नहीं दिखते, कभी फ़ेडरेट नहीं होते, और सिर्फ़ आपको दिखते हैं।
 
-`/notes` पर जाएं या sidebar से **Notes** खोलें।
+`/notepad` पर जाएँ या साइडबार से **Notepad** खोलें।
 
-## नोट लिखना
+![Notepad: ऊपर एडिटर, नीचे आपके notes, साइडबार में notebooks और tags](../../en/3-your-content/notepad/notepad.png)
 
-पेज के ऊपर composer में टाइप करें और **Save** क्लिक करें। Notes BBCode, Markdown, या plain HTML को सपोर्ट करते हैं — save बटन के बगल में dropdown से format चुनें।
+<!-- writing_a_note -->
+## Note लिखना
 
-माउस तक पहुँचे बिना save करने के लिए **Ctrl+Enter** दबाएं।
+पेज के ऊपर के कम्पोज़र में टाइप करें और **Save** पर क्लिक करें। Notes में BBCode, Markdown या सादा HTML चलता है — save बटन के बगल के ड्रॉपडाउन से फ़ॉर्मेट चुनें।
 
-## नोट Edit करना
+माउस छुए बिना सेव करने के लिए **Ctrl+Enter** दबाएँ।
 
-**Edit** बटन देखने के लिए note card पर hover करें। Composer मौजूदा content के साथ load होता है — update के लिए save करें या discard के लिए **Cancel** करें।
+<!-- editing_a_note -->
+## Note एडिट करना
 
-## नोट Delete करना
+**Edit** बटन देखने के लिए किसी note card पर hover करें। कम्पोज़र मौजूदा सामग्री के साथ खुलता है; बदलने के लिए सेव करें या छोड़ने के लिए **Cancel**।
 
-Note card पर hover करें और **Delete** क्लिक करें। एक inline confirmation prompt दिखेगा — confirm करने के लिए फिर से **Delete** क्लिक करें, या वापस जाने के लिए **Cancel**।
+<!-- deleting_a_note -->
+## Note हटाना
 
-## Format समर्थन
+किसी note card पर hover करें और **Delete** पर क्लिक करें। वहीं पुष्टि पूछी जाती है — पुष्टि के लिए फिर **Delete** पर क्लिक करें, या लौटने के लिए **Cancel**।
 
-| Format | विवरण |
+<!-- format_support -->
+## फ़ॉर्मेट
+
+| फ़ॉर्मेट | टिप्पणी |
 |--------|-------|
-| BBCode | Default। `[b]`, `[i]`, `[url]` आदि के साथ rich text। |
-| Markdown | Headings, bold, italics, links, code blocks। |
-| HTML | Raw HTML। Display से पहले sanitise होता है। |
+| BBCode | डिफ़ॉल्ट। `[b]`, `[i]`, `[url]` वग़ैरह के साथ rich text। |
+| Markdown | Headings, bold, italics, लिंक, code blocks। |
+| HTML | कच्चा HTML। दिखाने से पहले साफ़ (sanitise) किया जाता है। |
 
-> Notes व्यक्तिगत और निजी हैं — ये आपके सर्वर या नेटवर्क पर किसी और के साथ share नहीं होते।
+> Notes निजी हैं — वे आपके सर्वर या बड़े नेटवर्क पर किसी और से साझा नहीं होते।

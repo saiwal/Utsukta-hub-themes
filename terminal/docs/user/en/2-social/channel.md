@@ -36,7 +36,7 @@ At the top of a channel's content area you may see tabs for installed apps:
 
 Which tabs appear depends on which apps the channel owner has installed and made public.
 
-[IMAGE: Channel tabs navigation bar]
+![A visited channel's tabs in the left menu](channel/tabs.png)
 
 ## Viewing Your Own Channel
 
@@ -89,7 +89,7 @@ If you are logged in and visiting someone else's channel:
 - Click **Follow** or **Connect** to send a connection request.
 - Once accepted, their posts will appear in your Network stream.
 
-Connections can be organised into **Privacy Groups** — see [connections.txt](./connections).
+Connections can be organised into **Privacy Groups** — see [Connections](connections).
 
 ## Connections Widget
 

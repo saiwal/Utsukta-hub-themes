@@ -1,34 +1,33 @@
-# Database Updates (डेटाबेस अपडेट)
+# Database Updates
 
-DB Updates section **pending database schema changes** दिखाता है — migrations जो installed Hubzilla version के अनुसार database को up-to-date करने के लिए ज़रूरी हैं।
+DB Updates section **database ढाँचे के अपडेट का इतिहास** दिखाता है — schema बदलाव जिन्हें Hubzilla ने आपके database पर लागू दर्ज किया है। यह सिर्फ़ पढ़ने के लिए है।
 
-[IMAGE: DB Updates section pending update list या "up to date" message के साथ]
+![अपडेट इतिहास वाला DB Updates section](../../en/1-monitoring/db-updates/db-updates.png)
 
-## यह कब ज़रूरी है
+<!-- what_you_see -->
+## आप क्या देखते हैं
 
-Hubzilla upgrade (git pull या manual update) के बाद नए schema changes pending हो सकते हैं। अगर updates pending हों:
+रिकॉर्ड की गिनती, फिर हर दर्ज अपडेट की एक पंक्ति वाली तालिका, सबसे नया पहले (अधिकतम 100):
 
-- कुछ features सही से काम नहीं करेंगे
-- Logs में missing columns या tables से related errors आ सकते हैं
+| कॉलम | विवरण |
+|--------|-------------|
+| **Update** | अपडेट की संख्या |
+| **Status** | **Applied**, या लाल **Failed** बैज |
 
-## Updates चलाना
+"No DB update records." का मतलब है अभी कोई अपडेट दर्ज नहीं — हाल के version से इंस्टॉल हुए हब पर सामान्य, जहाँ schema पहले से नया बना।
 
-Updates listed हों तो **Run updates** क्लिक करें। Updates sequentially चलते हैं। Page refresh होकर completion confirm करता है।
+<!-- running_updates -->
+## अपडेट चलाना
 
-[IMAGE: Run updates button pending update descriptions के साथ]
+अपडेट इस पेज से नहीं चलते। code अपग्रेड होने पर Hubzilla बाक़ी schema अपडेट ख़ुद लागू करता है: `git pull` / `util/udall` के बाद अगली request या cron run पर वे अपने-आप चलते हैं।
 
-## Up to Date
+अगर कोई अपडेट विफल हो, तो Hubzilla एडमिन को सूचित करता है और आप उसे क्लासिक एडमिन पेज `/admin/dbsync` से फिर चला सकते हैं, या (अगर आपने उसे हाथ से लागू किया है) सफल चिह्नित कर सकते हैं।
 
-कोई pending updates न हों तो "Database is up to date." दिखता है।
+<!-- after_an_upgrade -->
+## अपग्रेड के बाद
 
-[IMAGE: "Up to date" confirmation message]
-
-## Upgrade के बाद
-
-**अनुशंसित post-upgrade checklist:**
-1. यह section — pending updates चलाएं।
-2. **Logs** — नए errors देखें।
-3. **Summary** — counts सही लगते हैं?
-4. Regular user के रूप में login test करें।
-
-> **सुझाव:** हर Hubzilla upgrade के बाद users को announce करने से पहले database updates तुरंत run करें।
+**अपग्रेड के बाद की सुझाई सूची:**
+1. यह section देखें — जाँचें कि सबसे नया अपडेट **Applied** है।
+2. **Logs** देखें — नई errors जाँचें (जैसे गायब columns या tables)।
+3. **Summary** देखें — पुष्टि करें कि version और गिनतियाँ ठीक हैं।
+4. एक सामान्य user के रूप में लॉग इन करके देखें।

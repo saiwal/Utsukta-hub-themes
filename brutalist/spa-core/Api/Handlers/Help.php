@@ -6,6 +6,8 @@ use Utsukta\SpaCore\Api\Response;
 use Michelf\MarkdownExtra;
 
 class Help {
+    /** Folder slug → translated label, from the language root's sections.json. */
+    private array $dirLabels = [];
 
     // Absolute path to src/docs/ inside the theme
     private function docsBase(): string {
@@ -42,6 +44,11 @@ class Help {
                 Response::error(404, "No docs found for section '{$section}'");
             }
         }
+
+        // Group folders (1-getting-around…) have no title of their own; a
+        // language root may name them in sections.json, else the slug is used.
+        $map = @json_decode((string) @file_get_contents($base . '/sections.json'), true);
+        $this->dirLabels = is_array($map) ? $map : [];
 
         $tree  = $this->buildTree($base, $base, $section, $lang);
         $langs = $this->availableLangs($section);
@@ -268,7 +275,7 @@ class Help {
 
                 $nodes[] = [
                     'slug'       => $entry,
-                    'label'      => $this->slugToLabel($entry),
+                    'label'      => $this->dirLabels[$entry] ?? $this->slugToLabel($entry),
                     'path'       => $relPath,
                     'hasContent' => $hasContent,
                     'children'   => $children,
