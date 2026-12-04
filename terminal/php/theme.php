@@ -3,7 +3,7 @@
 /**
  *   * Name: Terminal
  *   * Description: A phosphor screen. Monospace type, square line frames, a prompt-line nav with numbered tabs and a keyboard-hint status line, in green, amber or white phosphor.
- *   * Version: 0.1.0
+ *   * Version: 1.0RC
  *   * MinVersion: 11.0
  *   * MaxVersion: 15.0
  *   * Author: Saiwal sk@utsukta.org
