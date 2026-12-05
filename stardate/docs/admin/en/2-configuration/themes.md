@@ -1,31 +1,38 @@
 # Themes
 
-The Themes section shows all Hubzilla server-side themes installed on your hub. Users can select a theme from their Display Settings — this page shows what is available.
+The Themes section lists every theme installed in the server's `view/theme` folder, and decides **which of them users may choose**.
 
-![Themes section listing installed theme names](themes/themes.png)
+![Themes section listing installed themes](themes/themes.png)
 
-## What Themes Control
+## The Theme List
 
-Hubzilla themes control the **server-side template and layout** of the interface — colours, fonts, and the overall HTML structure of non-SPA pages. The SPA (this interface) has its own colour scheme setting independent of the Hubzilla theme.
+Each theme is a card with its name, description and version, and badges:
 
-## Theme List
+| Badge | Meaning |
+|-------|---------|
+| **Default** | The site default theme |
+| **Mobile** | A theme meant for small screens |
+| **Experimental** | Not considered stable by its author |
+| **Incompatible** | Doesn't work with this Hubzilla version — it can't be chosen |
 
-Each theme is listed by name. The currently active default theme is indicated.
+The switch on the right controls whether users may pick the theme. Turn it off to hide a theme from users' choices without uninstalling it.
 
-## Setting a Default Theme
+## Theme Settings
 
-The default theme is applied to new users and visitors who have not chosen a theme. This is configured in the server's configuration file (`config/local.config.php` or equivalent) — not directly from this UI.
+Themes that have site-wide options show a **Settings** button. It opens the theme's settings form inside its card; save it there.
+
+## Setting the Default Theme
+
+The default theme — for visitors and for users who haven't chosen one — is set in [Site](site) → **Default theme**.
 
 ## Installing New Themes
 
-Install new themes by placing the theme folder in `extend/theme/` on the server filesystem and then visiting this page to refresh the list.
+Put the theme's folder in `view/theme/` (or `extend/theme/`) on the server, then reload this page.
 
 ## After Upgrading This Interface
 
-Some features hook into Hubzilla's server, and hooks are only registered when the theme is enabled. After an upgrade that adds one, **disable and re-enable the theme once** in the admin Themes page. Current hooks: web push notifications, and chat notices between hubs (unread dots for rooms bookmarked on another hub).
+Some features hook into Hubzilla's server, and hooks are only registered when the theme is enabled. After an upgrade that adds one, **turn the theme off and on again once** here. Current hooks: web push notifications, chat notices between hubs (unread dots for rooms bookmarked on another hub), the shop's subscription expiry, and publishing users' chat addresses.
 
 ## User Theme Choice
 
-Users can override the hub default in **Settings → Display → Theme**. Their choice is saved per-account. As admin you cannot force a specific theme on existing users, only change the default for new users.
-
-[IMAGE: Theme list with theme names and selection indicator]
+Users pick their theme in **Settings → Display**, from the themes allowed here.

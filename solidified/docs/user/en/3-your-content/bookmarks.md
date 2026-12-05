@@ -3,6 +3,8 @@
 Bookmarks keeps the links you want to come back to, sorted into folders. Open
 **Bookmarks** from the sidebar.
 
+![Bookmarks sorted into folders](bookmarks/bookmarks.png)
+
 ## Saving a Bookmark
 
 - From a post: links in a post get a small bookmark button beside them. Click it to save that link.

@@ -1,39 +1,42 @@
-# Addons (प्लगइन)
+# Addons (Plugins)
 
-Addons section plugins install, enable, disable और remove करने देता है।
+Addons section server के addon फ़ोल्डर के हर plugin की सूची दिखाता है और आपको उन्हें चालू, बंद और कॉन्फ़िगर करने देता है।
 
-[IMAGE: Addons section installed और available plugin lists के साथ]
+![switches के साथ plugins की सूची वाला Addons section](../../en/2-configuration/addons/addons.png)
 
-## Installed Plugins
+<!-- the_addon_list -->
+## Addon सूची
 
-Enabled plugin active है — उसकी features सभी users को उपलब्ध हैं। Disabled plugin installed है लेकिन चल नहीं रहा।
+ऊपर की गिनती बताती है कि कितने addons मिले। हर addon एक card है जिसमें है:
 
-[IMAGE: Installed plugin card name, version, description और action buttons के साथ]
+- उसका **नाम**, और चलते समय **Active** बैज
+- छोटा **विवरण**, **version** और **लेखक**
+- **Installed** या **Not installed** — Hubzilla ने उसे कभी इंस्टॉल किया है या नहीं
+- उसे चालू या बंद करने का **switch**
+- **Settings** बटन, उन चालू addons के लिए जिनके साइट-स्तर के विकल्प हैं
 
-## Available Plugins
+<!-- enabling_an_addon -->
+## Addon चालू करना
 
-Install नहीं हुए plugins नीचे दिखते हैं। **Install** क्लिक करें।
+उसका switch चालू करें। ज़रूरत हो तो Hubzilla addon इंस्टॉल करता है और तुरंत चालू कर देता है — उसकी सुविधाएँ सारे users को मिलती हैं। कुछ addons *ऐप* भी हैं जिन्हें फिर हर user को ख़ुद इंस्टॉल करना होता है।
 
-## Plugin Install करना
+<!-- disabling_an_addon -->
+## Addon बंद करना
 
-1. Available list में plugin खोजें।
-2. **Install** क्लिक करें।
-3. Plugin तुरंत activate।
+switch बंद करें। addon चलना बंद कर देता है, पर उसका डेटा और सेटिंग्स बनी रहती हैं; कभी भी फिर चालू करें।
 
-[IMAGE: Available plugin list Install button के साथ]
+**बंद करें जब:** जाँच रहे हों कि कोई plugin समस्या पैदा करता है या नहीं, या डेटा खोए बिना कोई सुविधा हटानी हो।
 
-## Plugin Disable करना
+> addon का डेटा हटाना addon पर निर्भर है। server से उसका फ़ोल्डर मिटाने से पहले उसका दस्तावेज़ देखें।
 
-**Disable** क्लिक करें। Plugin बंद लेकिन data और configuration बनी रहती है। **Enable** से फिर शुरू।
+<!-- addon_settings -->
+## Addon सेटिंग्स
 
-**Disable करें जब:** testing करना हो कि कोई plugin problem cause कर रहा है या नहीं।
+addon के card के अंदर उसका सेटिंग्स फ़ॉर्म खोलने के लिए **Settings** पर क्लिक करें; वहीं सहेजें। एक समय में एक ही addon की सेटिंग्स खुली रहती हैं।
 
-## Plugin Uninstall करना
+<!-- installing_new_addons -->
+## नए addons इंस्टॉल करना
 
-**Uninstall** — code completely remove। कुछ plugins अपना data भी delete करते हैं।
+नए addons server पर जोड़े जाते हैं, आमतौर पर Hubzilla की `util/add_addon_repo` और `util/update_addon_repo` scripts से। उसके बाद यह पेज reload करें और नया addon चालू करें।
 
-> ⚠ Uninstall करने पर plugin-specific user data delete हो सकता है। Live hub पर uninstall से पहले plugin documentation देखें।
-
-## Active Plugins देखना
-
-**Summary** page पर भी active plugins badge list के रूप में दिखते हैं।
+चालू addons की सूची **Summary** पेज पर भी दिखती है।

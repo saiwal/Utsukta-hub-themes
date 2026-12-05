@@ -30,7 +30,7 @@ The notifications widget lives in the **right sidebar** on most pages. It keeps 
 
 When you have unread notifications, a badge count appears on the panel button in the mobile bottom bar (and on the sidebar toggle on desktop).
 
-[IMAGE: Nav bar with unread notification badge]
+![The mobile bottom bar, with the unread count on the Panel button](getting-started/mobile-nav.png)
 
 ## Configuring Notifications
 
@@ -38,4 +38,4 @@ Go to **Settings → Notifications** to choose which events trigger:
 - **Email notifications** (sent to your account email)
 - **Visual notifications** (shown in the widget and badge)
 
-See [settings.txt](settings.txt) for the full list of notification options.
+See [Settings](settings) for the full list of notification options.

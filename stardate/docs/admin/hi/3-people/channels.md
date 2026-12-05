@@ -1,32 +1,31 @@
-# Channels (चैनल)
+# Channels
 
-Channels section आपके hub पर हर channel का read-only overview देता है।
+Channels section आपके हब के हर चैनल की सूची दिखाता है, किसी चैनल को censor करने, उसे code पोस्ट करने देने, या उसे हटाने के बटनों के साथ।
 
-[IMAGE: Channels table name, address, created और last post columns के साथ]
+![censor, code और delete बटनों वाली चैनल सूची](../../en/3-people/channels/channels.png)
 
-## Channels Table
+<!-- the_channel_list -->
+## चैनल सूची
 
-| Column | विवरण |
-|--------|-------|
-| **Name** | Channel का display name |
-| **Address** | Channel का short address (nick@hub) |
-| **Created** | Channel कब बना |
-| **Last post** | Channel की सबसे हालिया post की तारीख |
+कुल गिनती फ़िल्टर बॉक्स के बगल में दिखती है। हर चैनल एक पंक्ति है जिसमें उसके initials, **नाम**, **@पता**, बनने की तारीख़ और बैज हैं:
 
-"Last post" date से inactive channels पहचानें।
+| बैज | अर्थ |
+|-------|---------|
+| **Censored** | चैनल censored है (उसकी पंक्ति पर लाल किनारा भी होता है) |
+| **Code** | चैनल code पोस्ट कर सकता है |
 
-## Pagination
+मौजूदा पेज को छाँटने के लिए **Filter by name or address…** में टाइप करें। आगे-पीछे जाने के लिए नीचे **Previous** और **Next** इस्तेमाल करें।
 
-**Previous** और **Next** बटन से pages navigate करें।
+<!-- actions -->
+## Actions
 
-[IMAGE: Channels table के नीचे pagination row]
+| बटन | क्रिया |
+|--------|--------|
+| **Censor** / **Uncensor** | इस हब पर चैनल की सामग्री छिपाएँ या बहाल करें। censor करने से कुछ नहीं मिटता |
+| **Allow code** / **Disallow code** | चैनल को code चलाने वाली सामग्री (जैसे webpages में PHP) इस्तेमाल करने दें। सिर्फ़ पूरे भरोसे वाले चैनलों को दें |
+| **Delete** | पुष्टि के बाद चैनल और उसकी सामग्री हटाएँ। यह वापस नहीं होता |
 
+<!-- relationship_to_accounts -->
 ## Accounts से संबंध
 
-एक account कई channels का मालिक हो सकता है। **Accounts** section दिखाता है कि हर account के कितने channels हैं। Account block होने पर उसके सभी channels inaccessible हो जाते हैं लेकिन delete नहीं होते।
-
-## क्या कर सकते हैं
-
-यह section वर्तमान में listing और auditing के लिए read-only है। किसी channel पर action के लिए Hubzilla server admin interface या database tools की ज़रूरत है।
-
-> **सुझाव:** "Last post" से sort करके पूरी तरह inactive channels पहचानें — अगर आपके hub की abandonment policy है तो ये cleanup candidates हो सकते हैं।
+एक अकाउंट के कई चैनल हो सकते हैं। **Accounts** section हर अकाउंट के चैनल दिखाता है। अकाउंट block करने से उसके सारे चैनल पहुँच से बाहर हो जाते हैं, पर मिटते नहीं।

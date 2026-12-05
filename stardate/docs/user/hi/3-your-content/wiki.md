@@ -1,36 +1,45 @@
-# विकी
+# Wiki
 
-Wiki ऐप चैनल से जुड़े सहयोगी, edit योग्य पेज प्रदान करता है — documentation, project notes, FAQs के लिए उपयुक्त।
+Wiki ऐप किसी चैनल से जुड़े, साथ मिलकर एडिट होने वाले पेज देता है। यह दस्तावेज़, प्रोजेक्ट नोट्स, FAQs, या किसी भी ऐसी सामग्री के लिए काम का है जिसे समय के साथ बढ़ना हो।
 
-`/wiki/<nick>` पर जाएं।
+किसी चैनल की wikis देखने के लिए `/wiki/<nick>` पर जाएँ।
 
-[IMAGE: Wiki सूची पेज उपलब्ध wiki नामों के साथ]
+![उपलब्ध wiki नामों वाला Wiki सूची पेज](../../en/3-your-content/wiki/wikis.png)
 
-## Wiki संरचना
+<!-- wiki_structure -->
+## Wiki का ढाँचा
 
-एक चैनल में **कई wiki** हो सकते हैं — हर wiki अपने पेजों का एक mini-site है।
+एक चैनल की **कई wikis** हो सकती हैं — हर wiki अपने पेजों वाली एक छोटी साइट जैसी है।
 
-- **Wiki list** (`/wiki/<nick>`) — उस चैनल के सभी wiki दिखाता है।
-- wiki का नाम क्लिक करें — उसके pages खुलते हैं।
-- **Pages view** wiki के सभी pages की सूची दिखाती है।
-- page शीर्षक क्लिक करके पढ़ें।
+- **Wiki सूची** (`/wiki/<nick>`) उस चैनल की सारी wikis दिखाती है।
+- किसी wiki को खोलकर उसके पेज देखने के लिए उसके नाम पर क्लिक करें।
+- **Pages view** wiki के सारे पेज दिखाता है।
+- पढ़ने के लिए किसी पेज के शीर्षक पर क्लिक करें।
 
-[IMAGE: किसी wiki के अंदर pages सूची]
+![एक wiki के अंदर पेजों की सूची](../../en/3-your-content/wiki/pages.png)
 
-## Wiki Page पढ़ना
+<!-- reading_a_wiki_page -->
+## Wiki पेज पढ़ना
 
-Wiki pages BBCode या Markdown में लिखे होते हैं और formatted HTML के रूप में render होते हैं।
+Wiki पेज BBCode या Markdown में लिखे जाते हैं और फ़ॉर्मेट किए HTML के रूप में दिखते हैं। ऊपर एक breadcrumb दिखाता है कि आप कहाँ हैं। Mermaid code blocks डायग्राम के रूप में बनते हैं — देखें [डायग्राम](diagrams)।
 
-[IMAGE: एकल wiki page rendered content और breadcrumb के साथ]
+![दिखाई गई सामग्री और breadcrumb वाला एक wiki पेज](../../en/3-your-content/wiki/page.png)
 
-## Pages Edit करना
+<!-- editing_pages -->
+## पेज एडिट करना
 
-अगर आपके पास permission है (चैनल owner या granted editor), तो **Edit** क्लिक करें और content बदलें।
+अगर आपको अनुमति है (चैनल मालिक या जिसे एडिटर बनाया गया), तो सामग्री बदलने के लिए पेज पर **Edit** पर क्लिक करें। भेजते ही बदलाव सहेजे जाते हैं।
 
-[IMAGE: Wiki page edit view text editor के साथ]
+![टेक्स्ट एडिटर वाला Wiki पेज एडिट व्यू](../../en/3-your-content/wiki/edit.png)
 
-## नया Page बनाना
+<!-- creating_new_pages -->
+## नए पेज बनाना
 
-**New page** बटन (permission होने पर) से नया page जोड़ें।
+मौजूदा wiki में पेज जोड़ने के लिए **New page** बटन इस्तेमाल करें (अगर आपको अनुमति है)। उसे शीर्षक दें और सामग्री लिखें।
 
-> **ध्यान दें:** Wiki ऐप चैनल पर install होना चाहिए।
+> **ध्यान दें:** चैनल पर Wiki ऐप इंस्टॉल होना चाहिए। अगर किसी चैनल पर Wiki टैब नहीं दिखता, तो वहाँ ऐप चालू नहीं है।
+
+<!-- wiki_list_widget -->
+## Wiki List विजेट
+
+दाएँ साइडबार का शॉर्टकट जो मौजूदा चैनल की सारी wikis दिखाता है। सीधे उस wiki के पेजों पर जाने के लिए किसी नाम पर क्लिक करें; ताले का आइकन सीमित access वाली wikis को चिह्नित करता है। Wiki पेजों पर डिफ़ॉल्ट रूप से दिखता है।

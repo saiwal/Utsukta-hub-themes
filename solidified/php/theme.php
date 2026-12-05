@@ -3,7 +3,7 @@
 /**
  *   * Name: Solidified
  *   * Description: SolidJS based theme
- *   * Version: 0.9.0-beta
+ *   * Version: 1.0RC
  *   * MinVersion: 11.0
  *   * MaxVersion: 15.0
  *   * Author: Saiwal sk@utsukta.org

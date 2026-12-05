@@ -206,6 +206,58 @@ theme's whole palette and its font (bundled from `themes/stardate/src/fonts`).
 Nothing about it lives in solidified's `src/`, `public/` or spa-core: keep an
 overlay's look inside its own folder.
 
+`brutalist` is mostly CSS: `index.css` (fonts, zeroed `--radius-*` tokens,
+rules keyed off solidified's `hz-*` hook classes) and `ui/WidgetShell.tsx`,
+plus a `Layout.tsx` copy whose only change is a top bar in place of the left
+rail. That bar, `src/shared/views/layout/TopBar.tsx`, lives in solidified's
+tree (which never imports it) so brutalist and terminal share one copy; each
+restyles it through its `hz-topbar-*` hook classes. A file that exists only in
+an overlay (like terminal's `KeyHints.tsx`) is imported relatively: srcShadow
+only swaps files that exist in `src/`, so an `@/` path to it doesn't resolve. Router 2 marks every `<a>` whose href matches
+the current page with `aria-current`/`data-active`, so two links to one URL
+both highlight. It keeps the user's colour scheme by drawing every
+border and shadow in `--color-txt`. Two traps it hit: a rule that must beat a
+Tailwind `!` utility has to sit in `@layer utilities` (a layered `!important`
+beats an unlayered one), and a first deploy also needs the slug added to the
+hub's `allowed_themes` (enable it on `/admin/themes`), else Hubzilla silently
+falls back to the site theme.
+
+`terminal` (`npm run build:terminal`) is brutalist's recipe with a palette lock:
+`scheme-lock.ts` allows only `matrix`, `phosphor-amber`, `phosphor-white` and
+`phosphor-blue` (the last three are ordinary presets in `theme.css`, so solidified and the TUI
+get them too) and pins anything else to matrix; a shadowed `ThemeToggle.tsx`
+offers the four in a menu and saves the pick, so Settings hides its scheme field.
+`ui/WidgetShell.tsx` is the default `legend` look with square corners.
+`KeyHints.tsx` is the lg+ status line. It binds nothing: the keys are the
+app-wide keymap (`packages/spa-core/src/keymap.json`, bound in every theme by
+`shared/views/layout/KeyShortcuts.tsx` and each view's `useShortcuts`), and
+the line renders `activeHints()` — the global keys plus the scopes on screen,
+so the player keys only while Jellyfin plays and the calendar and messenger
+keys only on those pages. j/k/enter, c (the page's main action), s (find on
+page) and [ ] (page tabs) work in every module. 1–9 open the nth visible link of `nav[data-tour="nav.primary"]` (the
+top bar's tabs here, the rail's links in solidified).
+
+`gazette` (`npm run build:gazette`) is brutalist's recipe in newsprint: it keeps
+the user's colour scheme, bundles Playfair Display, Source Serif 4 and Libre
+Franklin, and its `Layout.tsx` adds `Masthead.tsx` (a dateline and the site
+name as the paper's title, shrinking to one line once you scroll; smaller and
+alone below `lg`) above the shared `TopBar`, which its CSS turns into a
+centred, text-only section nav.
+`ui/WidgetShell.tsx` is an open column item: a small-caps kicker over a heavy
+ink rule. The first post of a card stream is the lead story, done entirely in
+CSS on the `hz-feed` (FeedView), `hz-post-title` and `hz-post-body` (PostCard)
+hooks: a big headline and, when it has a title, a drop cap and (body shown in
+full) two columns. Selected segmented tabs are underlined, not filled.
+The composer is restyled through `hz-composer*` plus `hz-composer-title` (every
+composer's title input) and `hz-composer-summary` (`SummaryField`).
+
+The mobile nav (below `lg`) has hooks too, and all three overlays restyle it:
+`hz-mobilebar` / `hz-mobilebar-btn` (the bottom bar; open = `aria-expanded`),
+`#favorites-sheet` and `#app-drawer` with `hz-sheet-handle` / `hz-sheet-title`,
+`hz-drawer-group` / `hz-drawer-group-head` / `hz-drawer-heading`, the launcher
+tiles' `hz-tile` / `hz-tile-icon` / `hz-tile-label` (current app =
+`[data-active]`), and the floating buttons' `hz-fab` / `hz-fab-label`.
+
 ## Same CSS framework, different Solid.js code — not needed
 
 If the new theme is staying on Tailwind and Solid.js, and only the branding

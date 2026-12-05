@@ -16,24 +16,40 @@ or manually extract the release in `view/themes`
 
 ### 1. [AdminLTE4](./adminlte/README.md)
 
-![adminlte](./adminlte/img/screenshot.jpg)
+![adminlte-screenshot](./adminlte/img/screenshot.jpg)
 
-### 2. [KeepItSimple](./keepitsimple/README.md)
+### 2. [Brutalist](./brutalist/README.md)
 
-![keepitsimple](./keepitsimple/img/screenshot.png)
+![brutalist-screenshot](./brutalist/screenshots/screenshot.png)
 
-### 3. [LCARS](./lcars/README.md)
+### 3. [Gazette](./gazette/README.md)
 
-![lcars](./lcars/img/screenshot.png)
+![gazette-screenshot](./gazette/screenshots/screenshot.png)
 
-### 4. [Solidified](./solidified/README.md)
+### 4. [KeepItSimple](./keepitsimple/README.md)
+
+![keepitsimple-screenshot](./keepitsimple/img/screenshot.png)
+
+### 5. [LCARS](./lcars/README.md)
+
+![lcars-screenshot](./lcars/img/screenshot.png)
+
+### 6. [Solidified](./solidified/README.md)
 
 ![solidified screenshot](./solidified/img/screenshot.png)
 
-### 5. [Spurgeon](./spurgeon/README.md)
+### 7. [Spurgeon](./spurgeon/README.md)
 
-![spurgeon](./spurgeon/img/screenshot.png)
+![spurgeon-screenshot](./spurgeon/img/screenshot.png)
 
-### 6. [Typerite](./typerite/README.md)
+### 8. [Stardate](./stardate/README.md)
 
-![typerite](./typerite/img/screenshot.png)
+![stardate-screenshot](./stardate/screenshots/screenshot.png)
+
+### 9. [Terminal](./terminal/README.md)
+
+![terminal-screenshort](./terminal/screenshots/screenshot.png)
+
+### 10. [Typerite](./typerite/README.md)
+
+![typerite-screenshot](./typerite/screenshots/screenshot.png)

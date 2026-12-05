@@ -6,6 +6,8 @@ The Games section (`/games`) provides Simon Tatham's Portable Puzzle Collection 
 
 Browse the game list on the left and click any title to start playing. Each puzzle generates a new random game every time you click **New game**. Your game state is not saved between sessions.
 
+![Games: the puzzle list on the left, Net being played](games/games.png)
+
 **Tip:** Activate help mode (the ? icon in the navigation bar) and click the game area to see a description of the current puzzle.
 
 ## Controls

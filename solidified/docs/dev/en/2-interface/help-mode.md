@@ -87,6 +87,9 @@ Given a target like `"channel.connections_widget"`:
    bare page name in any of them, so targets never carry the folder — and a
    page can move between groups without touching any `helpTarget`. Page names
    must therefore stay unique across groups (`Help.test.php` checks targets).
+   A group's sidebar label comes from `sections.json` in its language root
+   (`{"2-social": "Sozial"}`); a new group needs an entry in every language's
+   file, which `Help.test.php` also checks.
 3. If a section is given, extract just the matching heading's body — any
    level (`#`-`######`), whitespace-tolerant — see `extractSection()` in
    `HelpOverlay.tsx`. A heading is matched one of two ways:

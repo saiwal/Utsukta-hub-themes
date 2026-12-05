@@ -58,6 +58,8 @@ You can move or remove it like any other widget (see [Widgets](widgets)), and al
 
 The Graph is an optional feature. Switch it on in **Settings → Integrations**; it then appears in your menu and as a **Graph** tab on your channel. Open **Graph** from the menu, or click the **Graph** link at the bottom of the *Linked from* widget. You'll see a map of your writing:
 
+![The Graph, with the filters panel in the sidebar](links-and-graph/graph.png)
+
 - Each **shape** is a wiki page, article, card, webpage, note or post (see *Shapes* below). The bigger the shape, the more links it has.
 - Each **line** is a link between two of them.
 - Switch on **Hashtags** or **Categories** in the *Graph filters* panel to see what your writing shares: each hashtag or category becomes its own shape, with a dashed line to every item that carries it, so related items gather around it. A hashtag or category on only one item isn't shown, since it connects nothing. Click one to list its items, or **Open** to see your channel's posts filtered by it.

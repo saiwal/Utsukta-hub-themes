@@ -41,6 +41,16 @@ $sorted = $slugs; sort($sorted);
 check('sidebar is only numbered groups, in order',
     [count(preg_grep('/^\d+-/', $slugs)) === count($slugs), $slugs], [true, $sorted]);
 
+// Group folders take their label from each language's sections.json.
+foreach (glob(dirname($base, 2) . '/*/*/sections.json') as $f) {
+    $map = json_decode(file_get_contents($f), true);
+    $dirs = array_map('basename', glob(dirname($f) . '/[0-9]*-*', GLOB_ONLYDIR));
+    check("labels every group: $f", is_array($map) ? array_values(array_diff($dirs, array_keys($map))) : null, []);
+}
+(new ReflectionProperty(Help::class, 'dirLabels'))->setValue($h, ['2-social' => 'Sozial']);
+$labels = array_column($call('buildTree', $base, $base, 'user', 'de'), 'label', 'slug');
+check('group label comes from sections.json', $labels['2-social'] ?? null, 'Sozial');
+
 // Every help-mode target module must still resolve.
 foreach (['calendar', 'cart', 'nav', 'network', 'notifications', 'widgets'] as $m) {
     check("help target '$m' resolves", $topic($m) !== null, true);

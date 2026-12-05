@@ -4,6 +4,8 @@ The Cart app turns a channel into a small shop. Visitors browse a catalog, fill 
 
 The shop lives at `/cart/<channel>`. The tabs across the top are **Catalog**, **Cart**, **My orders** (when you're logged in on someone else's shop) and **My Shop** (on your own).
 
+![A shop's catalog](cart/shop.png)
+
 ## Buying
 
 1. Open **Catalog** and press **Add to cart**. You need to be logged in, either on this hub or as a visitor from your own hub.

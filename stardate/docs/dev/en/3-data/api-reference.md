@@ -37,7 +37,7 @@ All mutation endpoints (POST/DELETE) require CSRF protection (see `csrf` endpoin
 | | `POST /new-channel` | Create the account's first channel | new channel info |
 | **manage** | `GET /manage` | List channels available to the current account | list of channels |
 | | `POST /manage` `{ action }` | Switch active channel / set default channel | `{ ...channel }` / `{ default_channel_id }` |
-| **nav** | `GET /nav` | Global nav: menu items, `installed_apps`, identity summary | nav/app config |
+| **nav** | `GET /nav` | Global nav: menu items, `installed_apps`, identity summary (`viewer`, and `subject` for a visited channel; both carry `created`, the channel's creation date or null) | nav/app config |
 | **userconfig** | `GET /userconfig` | Viewer identity, pconfig, pinned/featured/system app lists (safe for anon) | config object |
 | **pconfig** | `GET /pconfig` | Per-channel client-side config (with derived defaults) | config object |
 | **siteinfo** | `GET /siteinfo` | Public site stats & metadata | site info object |

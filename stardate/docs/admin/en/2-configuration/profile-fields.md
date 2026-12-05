@@ -1,51 +1,55 @@
 # Profile Fields
 
-The Profile Fields section lets you define **custom profile fields** that appear on all user profiles across your hub. These extend the default profile fields (name, description, hometown, etc.) with site-specific information.
+The Profile Fields section decides which fields appear on profiles, and lets you define **custom profile fields** for your hub — extra information beyond the built-in ones.
 
-![Profile fields section showing existing fields and add form](profile-fields/profile-fields.png)
+![Profile fields section with the field lists and custom fields](profile-fields/profile-fields.png)
+
+## Field Lists
+
+| Box | Description |
+|-----|-------------|
+| **Basic Profile Fields** | Field names shown to every channel |
+| **Advanced Profile Fields** | Further fields shown only to channels with the "Advanced profiles" feature enabled |
+
+Click **Submit** to save the lists.
 
 ## What Custom Profile Fields Are
 
-Custom profile fields are extra input fields that show up in every user's profile edit screen and on their public profile page. Examples:
+Custom fields show up in every user's profile editor and on their profile page. For example:
 
 - "Occupation"
-- "Preferred pronoun"
+- "Pronouns"
 - "Programming languages"
 - "Research interests"
 
-These are useful for themed or specialist communities (academic hubs, professional networks, hobbyist groups).
+They are useful for themed or specialist communities (academic hubs, professional networks, hobbyist groups).
 
 ## Adding a Field
 
-Adding a field takes **two steps** — defining it, then enabling it.
+Adding a field takes **two steps** — defining it, then listing it.
 
-1. Click **Add field** (or fill in the form at the bottom of the list).
-2. Provide:
-   - **Field nickname** — the internal name (e.g. `occupation`); this is what you enable in step 4
-   - **Field name** — the label shown to users (e.g. "Occupation")
-   - **Field type** — text, textarea, checkbox or select
+1. Click **Create Custom Field** in the page header.
+2. Fill in:
+   - **Field nickname** — the system name (e.g. `occupation`); this is what you list in step 4
+   - **Input type** — text, textarea, checkbox or select
+   - **Choices** — for a select: one option per line
+   - **Field Name** — the label shown on profiles (e.g. "Occupation")
    - **Help text** — optional hint shown under the input
 3. Save.
-4. Add the field's **nickname** to the **Basic Profile Fields** or **Advanced Profile Fields**
-   box above, then click **Submit**.
+4. Add the field's **nickname** to the **Basic** or **Advanced** list above and click **Submit**.
 
-Step 4 is not optional: a field that isn't in either list stays invisible — no input in the
-profile editor and nothing on the profile page. (Advanced fields only show for channels with
-the "Advanced profiles" feature enabled; Basic fields show for everyone.)
+Step 4 is not optional: a field that isn't in either list stays invisible — no input in the profile editor and nothing on the profile page.
 
-[IMAGE: Add profile field form with name, type, and order fields]
+![The Create Custom Field dialog](profile-fields/new.png)
 
 ## Editing and Removing Fields
 
-Click **Edit** next to a field to change its label or type. Click **Delete** to remove it.
+Under **Custom Fields**, click ✏ next to a field to change it, or **Delete** to remove it. Delete acts at once, without asking.
 
-> ⚠ Removing a custom profile field also removes all user data stored in that field. This is irreversible.
+Deleting a field removes its definition; answers users already gave stay in the database but are no longer shown. Also remove its nickname from the lists above.
 
 ## User Experience
 
-Once enabled, users fill the field in at **Profiles → edit** (the full profile editor), under
-"Additional information". Filled values appear on the channel's profile page and profile card.
-Existing users' profiles show the field as blank until they fill it in.
+Once listed, users fill the field in at **Profiles → edit**, under "Additional information". Filled values appear on the channel's profile page and profile card; existing profiles show it blank until filled in.
 
-Values are stored per profile, so a channel with multiple profiles can give a different answer
-on each.
+Values are stored per profile, so a channel with several profiles can give a different answer on each.

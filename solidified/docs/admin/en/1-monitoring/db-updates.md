@@ -1,34 +1,30 @@
 # Database Updates
 
-The DB Updates section shows any **pending database schema changes** — migrations that need to be applied to bring your database up to date with the installed Hubzilla version.
+The DB Updates section shows the **history of database structure updates** — the schema changes Hubzilla has recorded as applied to your database. It is read-only.
 
-![DB Updates section showing pending update list or "up to date" message](db-updates/db-updates.png)
+![DB Updates section with the update history](db-updates/db-updates.png)
 
-## When This Matters
+## What You See
 
-After upgrading Hubzilla (via git pull or a manual update), new schema changes may be waiting to run. If updates are pending:
+The count of records, then a table with one row per recorded update, newest first (at most 100):
 
-- Some features may not work correctly
-- You may see errors in the Logs section related to missing columns or tables
+| Column | Description |
+|--------|-------------|
+| **Update** | The update's number |
+| **Status** | **Applied**, or a red **Failed** badge |
+
+"No DB update records." means no update has been recorded yet — normal on a hub installed from a recent version, where the schema was created up to date.
 
 ## Running Updates
 
-If updates are listed, click **Run updates** (or the equivalent action button). Updates run sequentially. The page refreshes to confirm completion.
+Updates are not run from this page. Hubzilla applies pending schema updates itself when the code is upgraded: they run automatically on the next request or cron run after a `git pull` / `util/udall`.
 
-[IMAGE: Run updates button with pending update descriptions]
-
-## Up to Date
-
-If no updates are pending, the section shows a message like "Database is up to date." This is the normal state.
-
-[IMAGE: "Up to date" confirmation message]
+If an update fails, Hubzilla notifies the admin, and you can retry it — or mark it successful if you applied it by hand — from the classic admin page `/admin/dbsync`.
 
 ## After an Upgrade
 
 **Recommended post-upgrade checklist:**
-1. Visit this section — run any pending updates.
-2. Visit **Logs** — check for new errors.
-3. Visit **Summary** — confirm counts look correct.
+1. Visit this section — check that the newest update is **Applied**.
+2. Visit **Logs** — check for new errors (e.g. missing columns or tables).
+3. Visit **Summary** — confirm the version and the counts look right.
 4. Test a login as a regular user.
-
-> **Tip:** Run database updates immediately after every Hubzilla upgrade, before announcing the update to your users.

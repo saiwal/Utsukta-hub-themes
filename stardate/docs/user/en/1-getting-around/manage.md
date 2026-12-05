@@ -3,6 +3,8 @@
 One account can run several channels: a personal one, a group, a project page,
 and so on. **Manage** (in the account menu) lists them all.
 
+![Manage, listing the account's channels](manage/manage.png)
+
 ## Switching Channels
 
 Click **Switch** on a channel to start using it. The page reloads as that

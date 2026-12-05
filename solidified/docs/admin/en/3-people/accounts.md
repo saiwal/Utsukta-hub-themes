@@ -1,49 +1,62 @@
 # Accounts
 
-The Accounts section lists every registered account on your hub. Use it to review, block, or remove accounts.
+The Accounts section lists every registered account on your hub, and the registrations waiting for approval. Use it to approve, block, edit or remove accounts.
 
-![Accounts table with email, channels, created date, status, and action columns](accounts/accounts.png)
+![Accounts list with a pending registration above it](accounts/accounts.png)
 
-## The Accounts Table
+## Pending Registrations
 
-Each row shows:
+When the registration policy is **Open with approval** (see [Site](site)), new applications appear at the top under **Pending registrations**, with a count. Each shows the email address, the applicant's message if they wrote one, when they applied, their IP address and a status badge (**Unverified** — email not confirmed yet; **Expired** — the application has run out).
 
-| Column | Description |
-|--------|-------------|
-| **Email** | The account's registration email address |
-| **Channels** | How many channels this account owns |
+Click **Approve** to create the account or **Deny** to reject it.
+
+## The Account List
+
+The line above the list shows your position, e.g. "Showing 1–20 of 347". Each account shows:
+
+| Field | Description |
+|-------|-------------|
+| **Email** | The account's email address, with a red **Blocked** badge if it is blocked |
+| **Channels** | The channels this account owns |
 | **Created** | When the account was registered |
-| **Status** | Blank = active; **Blocked** badge = account is blocked |
-| **Actions** | Block / Unblock / Delete buttons |
+| **Last login** | When it last logged in |
+| **Service class** | Its [service class](service-classes), or — for none |
+| **Expires** | Its expiry date, if any |
 
-## Blocking an Account
+Use **Previous** and **Next** below the list to page through.
 
-Click **Block** on an account row. The account is immediately suspended — the user cannot log in and their content is hidden from public pages.
+## Actions
 
-A blocked account shows a red **Blocked** badge in the Status column. Click **Unblock** to restore access.
+Each account has an **Actions** menu:
 
-**Use blocking when:** a user violates your terms but you want to preserve the ability to unblock them or review their content later.
+![The Actions menu of an account](accounts/actions.png)
 
-[IMAGE: Blocked account row with Blocked badge and Unblock button]
+### Block / Unblock
 
-## Deleting an Account
+**Block** suspends the account at once: the user can't log in. The account gets a red **Blocked** badge, and the menu item becomes **Unblock**.
 
-Click **Delete** on an account row. A confirmation dialog appears:
+**Use blocking when:** a user breaks your terms but you want to keep the option to restore them or review their content later.
+
+### Edit
+
+**Edit** opens a panel with:
+
+| Field | Description |
+|-------|-------------|
+| **Service class** | The account's resource limits, or **Unrestricted (no class)** |
+| **Trial expires** | A date after which the account is moved back to the default class (a daily server job does this). **Clear** removes it |
+| **Reset password** | Set a new password without the old one. **Generate** makes a random one and shows it; leave blank to keep the current password |
+
+![The Edit account panel](accounts/edit.png)
+
+### Delete
+
+**Delete** asks for confirmation:
 
 > **Delete this account? This cannot be undone.**
 
-Confirm to permanently remove the account, all its channels, all their posts, and all associated data from your hub. Federation deletion notices are sent to remote servers.
+Confirm to remove the account, all its channels, their posts and all associated data from your hub. Deletion notices are sent to other servers.
 
 **Use deletion for:** spam accounts, accounts that are clearly not legitimate, or at a user's own request.
 
 > ⚠ Deletion is irreversible. Block first if you are unsure.
-
-## Pagination
-
-The table shows accounts in pages. Use the **Previous** and **Next** buttons below the table to navigate. The header line shows your current position (e.g. "Showing 1–20 of 347").
-
-[IMAGE: Pagination controls below the accounts table]
-
-## Pending Registrations
-
-If your registration policy is set to "with approval", new account applications appear in the **Summary** section under "Pending registrations". Approve or deny them there (link to the relevant Hubzilla admin page or workflow).

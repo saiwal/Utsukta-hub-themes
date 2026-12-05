@@ -1,40 +1,24 @@
 # Features
 
-The Features section lets you enable or disable **optional site features** — things that are available in Hubzilla but not turned on by default. Changes affect all users on your hub.
+Hubzilla has optional features that each channel can switch on or off in its own **Settings → Features**. The Features section sets the **default** for every feature — the state a channel gets until its owner changes it.
 
-![Features section showing grouped toggles](features/features.png)
+![Features section showing grouped switches](features/features.png)
 
 ## How It Works
 
-Features are grouped into **sections** (e.g. "Post and Content", "Profile", "Network"). Each feature is a toggle with a label and brief description.
+Features are grouped as in the users' own settings (for example *Calendar*, *Channel Home*, *Connections*, *Conversation*). Each row has the feature's name, a short description and a switch.
 
-- **Checked** = feature is enabled for all users
-- **Unchecked** = feature is disabled hub-wide
+- **On** — the feature starts enabled for channels
+- **Off** — it starts disabled
 
-Click **Save** at the top right to apply your changes.
-
-[IMAGE: Feature toggle rows with labels and checkboxes]
-
-## Common Feature Groups
-
-### Post and Content
-Controls what users can do when writing posts — e.g. enabling spoiler tags, content warnings, custom permissions on individual posts, or additional formatting options.
-
-### Profile
-Controls what profile fields and features are available — e.g. enabling birthday display, keywords, or custom profile fields.
-
-### Network / Stream
-Controls stream-related features — e.g. advanced sorting options, the "following" filter, or specific view modes.
-
-### Connection / Privacy
-Controls privacy-related features available to users — e.g. enabling object capabilities, group-actor channels, or advanced permission interfaces.
-
-## Impact
-
-Feature changes take effect immediately after saving. Users do not need to reload — the next page load will reflect the new state.
-
-> **Tip:** Enable features incrementally. Turning everything on at once can be confusing for users. Start with the features most relevant to your community and add more as users get comfortable.
+A channel owner can still change it for their own channel. A feature marked **Locked by admin** is fixed in the server configuration (`feature_lock`): its switch is greyed out here and users can't change it either.
 
 ## Saving
 
-Click **Save** at the top right. A brief success message confirms the save. If an error occurs, an error message is shown and no changes are applied.
+Click **Save** (bottom right of the page; in the bottom bar's page actions on a phone). A short "Saved" message confirms it. The new defaults apply from the next page load; they don't override choices channel owners already made.
+
+> **Tip:** Keep the defaults simple. A new user meets every feature that's on by default, so turn on what your community actually uses and let people add the rest.
+
+## SPA-only Features
+
+A few editor features exist only in this interface (for example **Diagrams** and **LaTeX equations**). They appear in the users' Settings → Features, but not in this list.

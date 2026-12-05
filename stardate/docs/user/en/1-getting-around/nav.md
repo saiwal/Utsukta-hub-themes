@@ -2,6 +2,8 @@
 
 Hubzilla's navigation lives in three places: the primary nav list (the left sidebar on desktop, or the bottom bar and app drawer on mobile), the account/utility row beneath it, and a couple of dedicated buttons on mobile. This page explains what each link or button does — for how to actually use what's behind it, see that app's own help page.
 
+![The desktop navigation](getting-started/desktop-nav.png)
+
 ## Hq
 
 Your personal home base after logging in — a dashboard combining your composer, upcoming events, recent messages, and drafts in one place.
@@ -133,6 +135,8 @@ Toggles help mode. While it's on, click anything on the page — a nav link, a w
 ## Apps
 
 Mobile only. Opens the app drawer: the site brand at the top, then your pinned apps (always expanded), then every other app grouped into collapsible Social, Productivity and System sections. The utility icons (language, theme, help, site info) sit directly under the brand, and the search box is pinned at the bottom of the drawer — it filters the whole list as you type. Account actions live in the account menu on the bottom bar.
+
+![The app drawer on a phone](getting-started/mobile-drawer.png)
 
 ## Favorites
 

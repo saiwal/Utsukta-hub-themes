@@ -1,35 +1,39 @@
-# वेबपेज
+# Webpages
 
-Webpages ऐप आपके चैनल पर static pages बनाने देता है — व्यक्तिगत वेबसाइट या landing page जैसा। हर page का अपना URL होता है।
+Webpages ऐप से आप अपने चैनल से जुड़े स्थिर पेज बना सकते हैं — निजी वेबसाइट या landing page जैसे। हर पेज का अपना URL होता है और उसे सार्वजनिक किया जा सकता है।
 
-`/webpages/<nick>` पर जाएं।
+किसी चैनल के पेज देखने के लिए `/webpages/<nick>` पर जाएँ।
 
-[IMAGE: Webpages लिस्टिंग page titles के साथ]
+![शीर्षक वाले पेज cards दिखाती Webpages सूची](../../en/3-your-content/webpages/list.png)
 
-## Pages सूची
+<!-- listing_pages -->
+## पेजों की सूची
 
-मुख्य Webpages view सभी published pages दिखाता है। page शीर्षक क्लिक करके पढ़ें।
+Webpages का मुख्य व्यू सारे छपे पेज दिखाता है। पढ़ने के लिए किसी पेज के शीर्षक पर क्लिक करें।
 
-[IMAGE: Webpages सूची page titles और descriptions के साथ]
+![पेज शीर्षकों और विवरणों वाली Webpages सूची](../../en/3-your-content/webpages/list.png)
 
-## Page पढ़ना
+<!-- reading_a_page -->
+## पेज पढ़ना
 
-Pages formatted HTML के रूप में render होते हैं — text, images, links और embedded content हो सकते हैं।
+पेज BBCode से फ़ॉर्मेट किए HTML के रूप में दिखते हैं। उनमें टेक्स्ट, इमेज, लिंक और embed की गई सामग्री हो सकती है।
 
-[IMAGE: एकल webpage formatted content के साथ]
+![फ़ॉर्मेट की गई सामग्री वाला एक webpage](../../en/3-your-content/webpages/page.png)
 
-## Page बनाना
+<!-- creating_a_page -->
+## पेज बनाना
 
-चैनल owner के रूप में **New page** क्लिक करें:
-- **Title** — page heading और listing में दिखता है
-- **URL name** — page के पते में उपयोग होने वाला slug
-- **Content** — BBCode
-- **Privacy setting**
+अगर आप चैनल के मालिक हैं, तो नया पेज बनाने के लिए **New page** पर क्लिक करें। उसे दें:
+- एक **शीर्षक** (पेज की heading और सूची में दिखता है)
+- एक **URL name** (पेज के पते में इस्तेमाल होने वाला slug)
+- **सामग्री** (BBCode)
+- **प्राइवेसी सेटिंग**
 
-[IMAGE: Webpage editor title, slug और content fields के साथ]
+![शीर्षक, slug और सामग्री फ़ील्ड वाला Webpage एडिटर](../../en/3-your-content/webpages/editor.png)
 
-## Edit और Delete
+<!-- editing_and_deleting -->
+## एडिट करना और हटाना
 
-अपने pages पर page view या listing से Edit और Delete उपलब्ध हैं।
+आपके अपने पेजों पर Edit और Delete एक्शन पेज व्यू या सूची से उपलब्ध हैं।
 
-> **ध्यान दें:** Webpages ऐप चैनल पर install होना चाहिए।
+> **ध्यान दें:** चैनल पर Webpages ऐप इंस्टॉल होना चाहिए।
