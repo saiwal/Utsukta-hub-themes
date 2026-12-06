@@ -36,6 +36,13 @@ $cases = [
     '[^a][^b]'          => '[^a][^b]',
     "[^1]: the note"    => "[^1]: the note",
 
+    // A bbcode tag followed by ":" at line start is not a link definition
+    // (MarkdownExtra would drop it); a real definition stays one.
+    '[size=50]:thinking_face:[/size]' => '\[size=50]:thinking_face:[/size]',
+    "hi\n[b]:)[/b]"                   => "hi\n\\[b]:)[/b]",
+    '[ref]: https://x.org'            => '[ref]: https://x.org',
+    "```\n[b]:x[/b]\n```"             => "```\n[b]:x[/b]\n```",
+
     // Code spans are literal.
     '`x~2~`'        => '`x~2~`',
 

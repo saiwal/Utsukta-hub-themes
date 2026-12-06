@@ -119,6 +119,17 @@ final class ContentTypes
     // composer would show something the posted item does not.
     private static function gfmToBbcode(string $md): string
     {
+        // "[size=50]:smile:[/size]" at the start of a line is, to MarkdownExtra,
+        // a reference-link definition ("[label]: url"), and definitions are
+        // dropped from the output — the whole post came back empty and core
+        // refused it with "no content". Escaping the bracket keeps it literal.
+        // Only bbcode tag labels, so real "[ref]: https://…" definitions work.
+        $md = preg_replace_callback(
+            '/(```[\s\S]*?```)|^([ ]{0,3})\[(?=(?:b|i|u|s|size|color|font|center|left|right|justify|sup|sub|mark|hl|tt|code|quote|spoiler|url|zrl|img|zmg|h[1-6]|list|ul|ol|li|table)(?:=[^\]\n]*)?\]:)/mi',
+            fn(array $m) => $m[1] !== '' ? $m[1] : $m[2] . '\\[',
+            $md
+        );
+
         // A list may interrupt a paragraph in GFM ("Intro\n- one" is a list in
         // marked) but not in MarkdownExtra, which leaves the items as literal
         // "- one" lines. Insert the blank line MarkdownExtra wants. As in GFM,
