@@ -33,8 +33,8 @@ All mutation endpoints (POST/DELETE) require CSRF protection (see `csrf` endpoin
 | | `POST /regate/:token` | Submit verification code, activate/queue account | `{ next: 'pending_approval' }` or account result |
 | **password-reset** | `GET /password-reset[/:token]` | Get reset form token, or validate a reset token | `{ token }` / `{ valid }` |
 | | `POST /password-reset[/:token]` | Request reset email, or submit new password (rate-limited) | `{ sent }` / `{ success }` |
-| **new-channel** | `GET /new-channel[/autofill\|checkaddr]` | First-channel setup helpers: role autofill, nickname availability | role fields / `{ suggestion }` |
-| | `POST /new-channel` | Create the account's first channel | new channel info |
+| **new-channel** | `GET /new-channel[/autofill\|checkaddr]` | First-channel setup helpers: role autofill, nickname availability | role fields, `themes` (`[{id, name, description, screenshot, spa, fixed[], schemas[]}]` — `fixed` = the theme's `php/fixed_settings.php`, `schemas` = a classic theme's schemes), `default_theme`, `widget_shell` / `{ suggestion }` |
+| | `POST /new-channel` | Create the account's first channel; optional `theme` (an allowed theme) + `schema` (one of its `schemas`) → `channel_theme`, `color_scheme`, `font_size`, `corner_radius`, `widget_shell` | new channel info |
 | **manage** | `GET /manage` | List channels available to the current account | list of channels |
 | | `POST /manage` `{ action }` | Switch active channel / set default channel | `{ ...channel }` / `{ default_channel_id }` |
 | **nav** | `GET /nav` | Global nav: menu items, `installed_apps`, identity summary (`viewer`, and `subject` for a visited channel; both carry `created`, the channel's creation date or null) | nav/app config |
