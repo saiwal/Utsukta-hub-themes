@@ -196,6 +196,10 @@ THEME=<slug> vite build && THEME=<slug> node build-sw.mjs   # e.g. npm run build
   theme. `php/fixed_settings.php` (returning an array of keys) drops those
   hub defaults from the theme's `/admin/themes` page. To hide one in
   Settings → Display, hide its `hz-setting-*` hook class in the overlay CSS.
+  The new-channel wizard reads the same file and doesn't offer those keys.
+- `themes/<slug>/img/`, when present, is deployed *instead of* `src/img`.
+  Its `screenshot.png` is what `/admin/themes` and the new-channel theme
+  picker show; without one the overlay shows solidified's.
 - Deploying for the first time needs the `core/view/theme/<slug>` symlink
   (like the other Utsukta themes) and `composer install` in the deployed
   theme folder.

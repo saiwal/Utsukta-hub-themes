@@ -7,6 +7,7 @@ use Zotlabs\Lib\Apps;
 use Zotlabs\Lib\Config;
 use Zotlabs\Access\PermissionRoles;
 use Utsukta\SpaCore\Api\ColorSchemes;
+use Utsukta\SpaCore\Api\HubDefaults;
 use Utsukta\SpaCore\Api\Response;
 
 class NewChannel
@@ -87,6 +88,13 @@ class NewChannel
         }
 
         $newuid = intval($result['channel']['channel_id']);
+        // Before change_channel(), which reads channel_theme into the session.
+        foreach ($this->themes() as $th) {
+            if ($th['id'] !== ($body['theme'] ?? '')) continue;
+            $schema = $body['schema'] ?? '';
+            $val = $th['id'] . (in_array($schema, $th['schemas'], true) ? ':' . $schema : '');
+            q("UPDATE channel SET channel_theme = '%s' WHERE channel_id = %d", dbesc($val), $newuid);
+        }
         change_channel($newuid);
 
         $this->installProtocols($newuid, $body['protocols'] ?? []);
@@ -145,7 +153,51 @@ class NewChannel
             'canadd'         => $canadd,
             'protocols'      => $this->federationApps(),
             'integrations'   => $this->curatedIntegrationApps(),
+            'themes'         => $this->themes(),
+            'default_theme'  => Config::Get('system', 'theme') ?: 'redbasic',
+            'widget_shell'   => HubDefaults::value('widget_shell'),
         ]);
+    }
+
+    // The hub's allowed themes, as Settings › Display lists them, with what the
+    // wizard's theme picker shows (name, description, core's screenshot).
+    // `spa` = a spa-core theme (the SPA display prefs apply); `fixed` = the
+    // prefs that theme pins (its php/fixed_settings.php), not offered.
+    // `schemas` = a classic theme's schemes (channel_theme "<theme>:<schema>").
+    private function themes(): array
+    {
+        $out = [];
+        foreach (explode(',', Config::Get('system', 'allowed_themes', '')) as $t) {
+            $t = trim($t);
+            if ($t === '' || !preg_match('/^[\w-]+$/', $t) || !is_dir("view/theme/$t")) continue;
+            $spa = is_dir("view/theme/$t/spa-core");
+            $f = "view/theme/$t/php/fixed_settings.php";
+            $fixed = $spa && is_file($f) ? include $f : [];
+            $info = get_theme_info($t);
+            $shot = get_theme_screenshot($t);
+            $out[] = [
+                'id'          => $t,
+                'name'        => $info['name'] ?: $t,
+                'description' => $info['description'] ?? '',
+                'screenshot'  => str_contains($shot, "/theme/$t/") ? $shot : null,
+                'spa'         => $spa,
+                'fixed'       => is_array($fixed) ? array_values($fixed) : [],
+                'schemas'     => $spa ? [] : $this->schemas($t),
+            ];
+        }
+        return $out;
+    }
+
+    // A classic theme's schemes, as its <Theme>Config::get_schemas() lists them.
+    // ponytail: globs schema/ instead of loading each theme's php/config.php —
+    // several (keepitsimple, lcars) declare a global theme_admin(), so loading
+    // two in one request is a fatal. redbasic's schemes are .php, the others
+    // .css; a theme whose get_schemas() does something else isn't mirrored.
+    private function schemas(string $t): array
+    {
+        $files = glob("view/theme/$t/schema/*.php") ?: glob("view/theme/$t/schema/*.css") ?: [];
+        $names = array_map(fn($f) => pathinfo($f, PATHINFO_FILENAME), $files);
+        return array_values(array_diff($names, ['default']));
     }
 
     private function autofill(): void
@@ -339,6 +391,10 @@ class NewChannel
         $valid_font_sizes = ['small', 'medium', 'large', 'xl'];
         if (isset($body['font_size']) && in_array($body['font_size'], $valid_font_sizes, true)) {
             set_pconfig($uid, 'spa', 'font_size', $body['font_size']);
+        }
+
+        if (isset($body['widget_shell']) && HubDefaults::clean('widget_shell', $body['widget_shell']) !== null) {
+            set_pconfig($uid, 'spa', 'widget_shell', $body['widget_shell']);
         }
 
         $valid_corner_radii = ['none', 'sm', 'default', 'lg', 'xl'];
