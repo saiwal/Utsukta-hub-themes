@@ -64,7 +64,10 @@ class Nav
             'location'    => $channel['channel_location'] ?? '',
             'theme'       => $channel['channel_theme'] ?? '',
             'timezone'    => $channel['channel_timezone'] ?? '',
-            'startpage'   => $channel['channel_startpage'] ?? '',
+            // Startpage addon: core's home_init hook only honours the column
+            // while the app is installed, so the SPA's "/" does the same.
+            'startpage'   => ($is_local && \Zotlabs\Lib\Apps::addon_app_installed($uid, 'startpage'))
+                ? ($channel['channel_startpage'] ?? '') : '',
             'created'     => $is_local ? self::channelCreated($uid) : null,
         ];
 
