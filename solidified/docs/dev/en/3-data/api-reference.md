@@ -133,6 +133,7 @@ All mutation endpoints (POST/DELETE) require CSRF protection (see `csrf` endpoin
 | **files** | `GET /files/:nick/download` (no hash) | Owner only: the whole cloud as one zip | zip file |
 | **settings** | `GET /settings[/display\|profile\|features\|account\|privacy\|channel\|apps\|notifications\|integrations\|danger\|locations]` | Read one settings section (defaults to `display`) | section object |
 | | `POST /settings[/<same sections>]` | Save one settings section | `{ status }` |
+| | `POST /settings/integrations` `{ action: "startpage", startpage }` | Startpage addon: set `channel_startpage` (same column and normalisation as the addon's `/startpage`; 403 unless the app is installed). `GET …/integrations` returns it as `startpage`; `GET /nav` sends it as `viewer.startpage` only while the app is installed | `{ status, startpage }` |
 | **admin** | `GET /admin[/summary\|site\|accounts\|channels\|security\|features\|addons\|themes\|inspect-queue\|queueworker\|profile-fields\|db-updates\|logs]` | Admin dashboard data per section (admin only) | section data |
 | | `POST /admin/:section` `{ action, ... }` | Admin actions: approve/deny registration, change service class, block account, etc. | `{ status }` / updated record |
 

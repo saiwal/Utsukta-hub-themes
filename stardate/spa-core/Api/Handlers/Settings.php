@@ -728,6 +728,8 @@ class Settings
             'apps'      => $apps,
             'nav_order' => array_values((array) $nav_order),
             'kanban'    => intval(get_pconfig($uid, 'spa', 'kanban')),
+            // Startpage addon (channel.channel_startpage, same column redbasic's /startpage writes).
+            'startpage' => (string) (\App::$channel['channel_startpage'] ?? ''),
         ]);
     }
 
@@ -1222,7 +1224,7 @@ class Settings
     {
         $action = $data['action'] ?? '';
 
-        if (!in_array($action, ['install', 'uninstall', 'nav', 'pin', 'reorder', 'toggle-frontend', 'kanban'], true))
+        if (!in_array($action, ['install', 'uninstall', 'nav', 'pin', 'reorder', 'toggle-frontend', 'kanban', 'startpage'], true))
             Response::error(400, 'Invalid request');
 
         // The cards module's kanban board — a plain per-user flag rather than an
@@ -1230,6 +1232,20 @@ class Settings
         if ($action === 'kanban') {
             set_pconfig($uid, 'spa', 'kanban', intval($data['enabled'] ?? 0) === 1 ? 1 : 0);
             Response::send(['status' => 'ok']);
+        }
+
+        // Mirrors the startpage addon's Mod_Startpage::post(): same gate, same
+        // normalisation ("channel" → "channel/<nick>", no surrounding slashes).
+        if ($action === 'startpage') {
+            if (!\Zotlabs\Lib\Apps::addon_app_installed($uid, 'startpage'))
+                Response::error(403, 'Startpage app not installed');
+            $page = trim(trim(strip_tags((string) ($data['startpage'] ?? ''))), '/');
+            if ($page === 'channel')
+                $page = 'channel/' . \App::$channel['channel_address'];
+            q("update channel set channel_startpage = '%s' where channel_id = %d",
+                dbesc($page), intval($uid));
+            \App::$channel['channel_startpage'] = $page;
+            Response::send(['status' => 'ok', 'startpage' => $page]);
         }
 
         if ($action === 'reorder') {
