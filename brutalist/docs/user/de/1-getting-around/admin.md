@@ -120,7 +120,7 @@ Fields** (im vollständigen Formular gezeigt).
 wie `my_custom_field`), einem sichtbaren **Field Name**, **Help text** und einem
 **Input type**. Ein Feld mit Auswahlmöglichkeiten braucht außerdem seine **Choices**.
 
-<!-- db-updates -->
+<!-- dbsync -->
 ## DB-Updates
 
 Die Geschichte der Datenbank-Strukturupdates mit dem Ergebnis jedes einzelnen. Prüfe nach

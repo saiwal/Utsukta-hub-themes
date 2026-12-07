@@ -32,6 +32,7 @@ This is the developer reference for **hubzilla-spa**, a Solid.js single-page app
 - [PHP API](php-api): Backend PHP API: router, auth, response, handlers
 - [Offline](offline): Service worker, fetch fallback, and the local message store
 - [Core parity](core-parity): Posting through core: delivery and clone-sync side effects the SPA must not skip
+- [Hooks](hooks): Core hooks the theme listens on and fires, how they're registered (SpaTheme::HOOKS) and why a theme re-enable is needed
 
 ### Features
 

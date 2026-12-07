@@ -5,8 +5,8 @@ namespace {
 	use Zotlabs\Lib\Config;
 
 	/**
-	 * Hooked on Zotlabs\Lib\Enotify's "enotify_store_end" (registered in
-	 * ../php/config.php). Fires for every finalised in-app notification
+	 * Hooked on Zotlabs\Lib\Enotify's "enotify_store_end" (registered by
+	 * SpaTheme::HOOKS). Fires for every finalised in-app notification
 	 * (comment, like, DM, mention, wall post, etc.) and fans it out to any
 	 * Web Push subscriptions the recipient has registered via the SPA's
 	 * POST /api/push-subscription (stored in pconfig cat "webpush").

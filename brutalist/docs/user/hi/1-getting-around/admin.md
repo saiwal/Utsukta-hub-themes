@@ -123,7 +123,7 @@ Fields** (पूरे फ़ॉर्म पर दिखते हैं) म�
 अक्षरों में, जैसे `my_custom_field`), दिखने वाले **Field Name**, **Help text**
 और **Input type** के साथ। विकल्पों वाले फ़ील्ड को उसके **Choices** भी चाहिए।
 
-<!-- db-updates -->
+<!-- dbsync -->
 ## DB Updates
 
 डेटाबेस ढाँचे के updates का इतिहास, हर एक के नतीजे के साथ। Hubzilla upgrade
