@@ -26,8 +26,12 @@ only to the mentioned groups.
   pubcrawl still adds the activity's `to` mentions, so a mentioned person is
   delivered to as well.
 - `postopts` is a plain column that core's edit path carries over (iconfig
-  would be wiped). An edit that removes the group mention sends to the sys
-  channel only, never back to everyone.
+  would be wiped). `editItem()` rebuilds the mention terms the recipients
+  come from: `Item::unlinkMentions()` turns stored `[zrl]`/`[url]` mentions
+  back into `@{addr}` before `linkify_tags()`. Without that, every edit
+  dropped its mentions, and the Update reached no group and named none in `to`.
+  An edit that really removes the group mention sends to the sys channel
+  only, never back to everyone.
 
 ## Limits
 

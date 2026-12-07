@@ -72,5 +72,16 @@ $item['postopts'] = '';
 $r = collect_recipients($item, $priv);
 check('unmarked: every connection', array_values(array_diff($every, $r)), []);
 
+// An edit re-links stored mentions (Item::unlinkMentions), or it would drop
+// the TERM_MENTION rows and the edit would reach no group at all.
+$g = q("SELECT xchan_addr, xchan_url FROM xchan WHERE xchan_hash = '%s'", dbesc($group[0]['xchan_hash']))[0];
+$addr = $g['xchan_addr'] ?: $g['xchan_url'];
+foreach (['zrl', 'url'] as $bb) {
+    check("edit re-links a [$bb] mention",
+        \Utsukta\SpaCore\Api\Handlers\Item::unlinkMentions("hi [$bb={$g['xchan_url']}]@G[/$bb] x"), "hi @{{$addr}} x");
+}
+check('edit leaves an ordinary link alone',
+    \Utsukta\SpaCore\Api\Handlers\Item::unlinkMentions('[url=https://example.invalid/x]@x[/url]'), '[url=https://example.invalid/x]@x[/url]');
+
 dbq('ROLLBACK');
 exit($fail ? 1 : 0);
