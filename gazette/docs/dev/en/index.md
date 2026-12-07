@@ -42,6 +42,7 @@ This is the developer reference for **hubzilla-spa**, a Solid.js single-page app
 - [Cart](cart): The shop on the cart addon's storage: access products (privacy groups), subscriptions and their cron, tax, buyer options, payment settlement
 - [Chat federation](chat-federation): Unread dots for bookmarked rooms on other SPA hubs: signed subscribe/notice between hubs, storage, throttle
 - [Post import](post-import): Importing a federated post by URL: Zot vs ActivityPub, ancestor and reply discovery, the Lemmy fallback
+- [Group-only delivery](group-only-delivery): Public posts to a Lemmy community or forum without pushing them to every follower
 - [Cloud module](cloud-module): Cloud/Files: folder paths as URLs, the folder-hash resolver, and the SabreDAV CSP workaround
 - [Links and search](links-and-search): Backlinks, the content graph, `[[Title]]` resolution and the Ctrl+K unified search (`/spa/links`, `/spa/find`)
 

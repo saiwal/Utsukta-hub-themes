@@ -70,6 +70,7 @@ All mutation endpoints (POST/DELETE) require CSRF protection (see `csrf` endpoin
 | **display** | `GET /display/:item_hash` | Permalink: single post + full thread | `{ ...post, thread }` |
 | **item** | `GET /item/:mid[/comments[/:count]\|likes\|dislikes\|repeats]` | Item + thread root; comments (all or last N); reaction lists | item/comments/actor lists |
 | | `POST /item[/:mid[/like\|dislike\|repeat\|star\|pin\|comment\|delete\|edit\|follow\|unfollow]]` | Create post/comment, or toggle a reaction/action on an item | `{ post, comments }` / `{ success }` |
+| | `POST /item` `{ …, scope: "public", group_only: 1 }` | Public post pushed only to the groups it @-mentions, not to all followers ([Group-only delivery](group-only-delivery)) | `{ post, comments }` |
 | **item-source** | `GET /item-source/:iid` | Raw ActivityPub source object for a post/comment | AP object |
 | **drafts** | `GET /drafts[?type=]` | List saved drafts (post/article) | list of drafts |
 | | `POST /drafts[/:mid[/delete]]` | Create, update, or delete a draft | draft object / `{ status }` |

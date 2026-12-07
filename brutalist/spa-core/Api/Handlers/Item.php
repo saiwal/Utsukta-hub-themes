@@ -18,6 +18,7 @@ use Zotlabs\Access\PermissionLimits;
 use App;
 use Utsukta\SpaCore\Api\Auth;
 use Utsukta\SpaCore\Api\ContentTypes;
+use Utsukta\SpaCore\Api\GroupOnly;
 use Utsukta\SpaCore\Api\Concerns\ReactionCounts;
 use Utsukta\SpaCore\Api\Concerns\FiltersBlockedChannels;
 use Utsukta\SpaCore\Api\Concerns\FormatsItems;
@@ -898,6 +899,10 @@ class Item
         // Expressed to core as nopush, since core owns the summon now.
         $localOnly = (!empty($body['local_only']) && get_pconfig($uid, 'spa', 'local_only_posts')) ? 1 : 0;
 
+        // "Only to mentioned groups" (GroupOnly.php): public posts only. Held
+        // back from core's Notifier so the marker is stored before it runs.
+        $groupOnly = !$localOnly && $profileUid === $uid && !empty($body['group_only']) && ($body['scope'] ?? '') === 'public';
+
         // Markdown is an input format, not a storage format: store bbcode, and
         // edits start from that bbcode, as in core.
         [$content, $mimetype] = ContentTypes::toBbcode($content, $mimetype);
@@ -925,7 +930,7 @@ class Item
             'coord'       => trim($body['coord']    ?? ''),
             'nocomment'   => !empty($body['nocomment']) ? 1 : 0,
             'webpage'     => 0,
-            'nopush'      => $localOnly,
+            'nopush'      => $localOnly || $groupOnly,
         ];
 
         if (trim($body['expire'] ?? '')) {
@@ -965,6 +970,13 @@ class Item
         // SPA-only side effects, keyed on the id core just returned.
         if ($localOnly) {
             set_iconfig($iid, 'spa', 'local_only', 1);
+        }
+        if ($groupOnly) {
+            if (GroupOnly::groups($iid)) {
+                q("UPDATE item SET postopts = TRIM(BOTH ',' FROM CONCAT(postopts, ',%s')) WHERE id = %d",
+                    dbesc(GroupOnly::OPT), intval($iid));
+            }
+            Master::Summon(['Notifier', 'wall-new', $iid]);
         }
         $this->setEmbedIconfig($iid, $content);
 
