@@ -17,6 +17,7 @@ This is the developer reference for **hubzilla-spa**, a Solid.js single-page app
 ### Interface
 
 - [Design guidelines](design-guidelines): How a module should look: page anatomy, tokens, type, controls, motion, and a redesign checklist (reference: the Jellyfin module)
+- [Composer layout](composer-layout): ComposerShell's regions, the chip row for optional fields (OptionalFields), and the CSS-only two-column switch for wide composers
 - [Help mode](help-mode): The click-to-see-docs contextual help overlay
 - [Tours](tours): The shepherd.js-based guided-tour registry
 - [File preview](file-preview): Inline preview for image/pdf/epub/video/audio/text/markdown files
