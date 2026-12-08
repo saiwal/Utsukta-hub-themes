@@ -34,8 +34,8 @@ The shell's root is `@container/composer`, so the switch keys off the
 monitor is still narrow. `@3xl` (48rem) falls between the two window sizes:
 
 - centred window (`max-w-2xl`, 672px) and dock (416px): one column, chips;
-- full page (`max-w-4xl`, 896px), and the webpage/block editor *pages*: two
-  columns.
+- full page (`max-w-7xl`, 1280px, the post viewer's width), and the
+  webpage/block editor *pages*: two columns.
 
 No region is ever re-parented. Narrow, the main-column wrapper is
 `display: contents`, so head, meta, aside, editor, panels and actions are all
