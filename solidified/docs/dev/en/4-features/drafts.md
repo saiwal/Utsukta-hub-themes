@@ -27,7 +27,7 @@ POST /spa/drafts/delete                     delete
 
 | Scope | Meaning |
 |---|---|
-| `post:new` | New top-level post |
+| `post:new[:<token>]` | New top-level post. Openers pass `fresh: true` to `openComposer`, which appends a unique token (also `dm:new`, `article:new`, `card:new`, `post:wall:<nick>`), so every click opens a blank composer and several can be open at once; an unfinished one is resumed from the drafts widget, which passes the draft's scope back as `scopeKey`. Closing a fresh composer saves its server draft and drops the local snapshot. |
 | `post:reply:<parentMid>` | Reply draft (not loadable from HQ — see below) |
 | `article:new` / `article:edit:<uuid>` | New / editing article `<uuid>` |
 | `webpage:new` / `webpage:edit:<uuid>` | New / editing webpage `<uuid>` |
