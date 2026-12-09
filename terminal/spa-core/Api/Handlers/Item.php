@@ -18,6 +18,7 @@ use Zotlabs\Access\PermissionLimits;
 use App;
 use Utsukta\SpaCore\Api\Auth;
 use Utsukta\SpaCore\Api\ContentTypes;
+use Utsukta\SpaCore\Api\GroupOnly;
 use Utsukta\SpaCore\Api\Concerns\ReactionCounts;
 use Utsukta\SpaCore\Api\Concerns\FiltersBlockedChannels;
 use Utsukta\SpaCore\Api\Concerns\FormatsItems;
@@ -898,6 +899,10 @@ class Item
         // Expressed to core as nopush, since core owns the summon now.
         $localOnly = (!empty($body['local_only']) && get_pconfig($uid, 'spa', 'local_only_posts')) ? 1 : 0;
 
+        // "Only to mentioned groups" (GroupOnly.php): public posts only. Held
+        // back from core's Notifier so the marker is stored before it runs.
+        $groupOnly = !$localOnly && $profileUid === $uid && !empty($body['group_only']) && ($body['scope'] ?? '') === 'public';
+
         // Markdown is an input format, not a storage format: store bbcode, and
         // edits start from that bbcode, as in core.
         [$content, $mimetype] = ContentTypes::toBbcode($content, $mimetype);
@@ -925,7 +930,7 @@ class Item
             'coord'       => trim($body['coord']    ?? ''),
             'nocomment'   => !empty($body['nocomment']) ? 1 : 0,
             'webpage'     => 0,
-            'nopush'      => $localOnly,
+            'nopush'      => $localOnly || $groupOnly,
         ];
 
         if (trim($body['expire'] ?? '')) {
@@ -965,6 +970,13 @@ class Item
         // SPA-only side effects, keyed on the id core just returned.
         if ($localOnly) {
             set_iconfig($iid, 'spa', 'local_only', 1);
+        }
+        if ($groupOnly) {
+            if (GroupOnly::groups($iid)) {
+                q("UPDATE item SET postopts = TRIM(BOTH ',' FROM CONCAT(postopts, ',%s')) WHERE id = %d",
+                    dbesc(GroupOnly::OPT), intval($iid));
+            }
+            Master::Summon(['Notifier', 'wall-new', $iid]);
         }
         $this->setEmbedIconfig($iid, $content);
 
@@ -1500,6 +1512,25 @@ class Item
     // the item's existing categories, so sending "" means "remove them all".
     // Callers that don't send the key at all (the inline comment editor) leave
     // the item's categories untouched — see the term rebuild below.
+    /**
+     * Stored mentions back to core's braced `@{addr}`, so linkify_tags() on an
+     * edited body re-links them and rebuilds their TERM_MENTION rows.
+     * handle_tag() skips a tag that is already a link, and editItem() deletes
+     * the old rows first, so without this every edit dropped the post's
+     * mentions: no `to` on the federated Update, and a group-only post's edit
+     * reached no group (GroupOnly.php). Core's undo_post_tagging() does this
+     * for [zrl] only. Non-zot mentions (Lemmy, Mastodon) are stored as [url].
+     * A link whose url is no known xchan is left as it is.
+     */
+    public static function unlinkMentions(string $body): string
+    {
+        return preg_replace_callback('/\[(zrl|url)=([^\]]+)\]@(!?)(.*?)\[\/\1\]/is', function ($m) {
+            $x = q("SELECT xchan_addr, xchan_url FROM xchan WHERE xchan_url = '%s' AND xchan_deleted = 0 LIMIT 1",
+                dbesc(str_replace('%2c', ',', $m[2])));
+            return $x ? '@' . $m[3] . '{' . ($x[0]['xchan_addr'] ?: $x[0]['xchan_url']) . '}' : $m[0];
+        }, $body);
+    }
+
     private function editItem(string $mid): void
     {
         $uid      = Auth::requireLocalJson();
@@ -1560,6 +1591,7 @@ class Item
             // Rebuild mention/hashtag/group term records from the edited body.
             // Unlike a new post, editing never widens the thread ACL (same
             // reasoning as createComment()) — only term records are collected.
+            $content = self::unlinkMentions($content);
             $results = linkify_tags($content, $uid);
             if ($results) {
                 foreach ($results as $result) {

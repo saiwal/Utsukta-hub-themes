@@ -9,7 +9,7 @@ namespace {
 	 * both racers fill in the *first* row and the second stays empty forever
 	 * (a blank entry in /sse_bs/notify). Any blank sibling of the row being
 	 * finalised here is such an orphan: nothing will ever fill it.
-	 * Registered in ../php/config.php.
+	 * Registered by SpaTheme::HOOKS on theme enable.
 	 */
 	function solidified_notify_race_cleanup(&$datarray) {
 		if (empty($datarray['id'])) {

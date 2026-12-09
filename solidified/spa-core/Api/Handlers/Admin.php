@@ -286,6 +286,7 @@ class Admin
             'enable_context_help'      => self::cfgBool('enable_context_help'),
             'sse_enabled'              => self::cfgBool('sse_enabled'),
             'feed_contacts'            => self::cfgBool('feed_contacts'),
+            'fetch_replies'            => self::cfgBool('fetch_replies'),
 
             // Advanced / technical
             'verifyssl'                => self::cfgBool('verifyssl', true),
@@ -326,7 +327,7 @@ class Admin
             'publish_all', 'no_community_page', 'mirror_frontpage',
             'verify_email', 'register_wo_email', 'auto_channel_create',
             'invitation_only', 'invitation_also',
-            'enable_context_help', 'sse_enabled', 'feed_contacts', 'verifyssl',
+            'enable_context_help', 'sse_enabled', 'feed_contacts', 'fetch_replies', 'verifyssl',
         ];
 
         foreach ($str_fields as $k)

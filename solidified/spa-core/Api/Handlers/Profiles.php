@@ -125,6 +125,14 @@ class Profiles
             'dislikes'     => $p['dislikes'] ?? '',
             'contact'      => $p['contact'] ?? '',
             'channels'     => $p['channels'] ?? '',
+            'address'      => $p['address'] ?? '',
+            'locality'     => $p['locality'] ?? '',
+            'region'       => $p['region'] ?? '',
+            'postal_code'  => $p['postal_code'] ?? '',
+            'country_name' => $p['country_name'] ?? '',
+            // Core links a matched connection's name as <a href>; edit the text.
+            'partner'      => strip_tags($p['partner'] ?? ''),
+            'howlong'      => self::howlongDate($p['howlong'] ?? ''),
             'avatar_l'     => $avatar_l,
             'cover_url'    => $cover_url,
             'custom_fields' => $uid
@@ -138,15 +146,16 @@ class Profiles
         $uid  = Auth::requireLocalJson();
         $data = Auth::$parsedBody;
 
-        if (!$data) {
-            Response::error(400, 'Invalid JSON body');
-        }
-
         require_once('include/features.php');
         $multi_enabled = feature_enabled($uid, 'multi_profiles');
 
         $segment = \App::$argv[2] ?? null;
         $action  = \App::$argv[3] ?? null;
+
+        // Delete carries no body (the client sends {}, which decodes to []).
+        if (!$data && $action !== 'delete') {
+            Response::error(400, 'Invalid JSON body');
+        }
 
         if ($segment === 'new') {
             if (!$multi_enabled)
@@ -258,7 +267,49 @@ class Profiles
             'dislikes'     => notags(trim($data['dislikes']     ?? $p['dislikes'])),
             'contact'      => notags(trim($data['contact']      ?? $p['contact'])),
             'channels'     => notags(trim($data['channels']     ?? $p['channels'])),
+            'address'      => notags(trim($data['address']      ?? $p['address'])),
+            'locality'     => notags(trim($data['locality']     ?? $p['locality'])),
+            'region'       => notags(trim($data['region']       ?? $p['region'])),
+            'postal_code'  => notags(trim($data['postal_code']  ?? $p['postal_code'])),
+            'country_name' => notags(trim($data['country_name'] ?? $p['country_name'])),
+            // ponytail: plain text; core also turns a matching connection's
+            // name into a link — add that lookup if anyone misses it.
+            'partner'      => notags(trim($data['partner']      ?? strip_tags($p['partner']))),
         ];
+
+        // A date input sends YYYY-MM-DD or ''; '' is "not set" (the null date).
+        $howlong = trim($data['howlong'] ?? self::howlongDate($p['howlong']));
+        $f['howlong'] = preg_match('/^\d{4}-\d{2}-\d{2}$/', $howlong)
+            ? $howlong . ' 00:00:00'
+            : \DBA::$dba->get_null_date();
+
+        // Addons see the submitted fields, as with core's profile form.
+        $hookdata = $data;
+        call_hooks('profile_post', $hookdata);
+
+        // #tags and @mentions become links in the free-text fields, as in core.
+        require_once('include/text.php');
+        foreach (['about', 'likes', 'dislikes', 'interest', 'contact', 'channels', 'music',
+                  'book', 'tv', 'film', 'romance', 'employment', 'education'] as $k) {
+            linkify_tags($f[$k], $uid);
+        }
+
+        // The vCard served at /profile/<nick>/vcard. Core rebuilds it from
+        // scratch on every save the same way.
+        $channel = channelx_by_n($uid);
+        $vcat    = defined('DEFAULT_VCARD_CAT') ? DEFAULT_VCARD_CAT : 'HOME';
+        // Every key update_vcard() reads, so PHP 8 has no undefined-key warnings.
+        $f['profile_vcard'] = update_vcard([
+            'org' => '', 'note' => '', 'tel' => [], 'tel_type' => [], 'email' => [],
+            'email_type' => [], 'impp' => [], 'impp_type' => [],
+            'fn'       => $f['fullname'],
+            'title'    => $f['pdesc'],
+            'photo'    => $channel['xchan_photo_l'] ?? '',
+            'adr'      => [['', '', $f['address'], $f['locality'], $f['region'], $f['postal_code'], $f['country_name']]],
+            'adr_type' => [$vcat],
+            'url'      => [$f['homepage']],
+            'url_type' => [$vcat],
+        ]);
 
         q(
             "UPDATE profile SET
@@ -268,7 +319,9 @@ class Profiles
              marital = '%s', sexual = '%s', politic = '%s', religion = '%s',
              music = '%s', book = '%s', tv = '%s', film = '%s',
              interest = '%s', romance = '%s', employment = '%s', education = '%s',
-             likes = '%s', dislikes = '%s', contact = '%s', channels = '%s'
+             likes = '%s', dislikes = '%s', contact = '%s', channels = '%s',
+             address = '%s', locality = '%s', region = '%s', postal_code = '%s',
+             country_name = '%s', partner = '%s', howlong = '%s', profile_vcard = '%s'
              WHERE id = %d AND uid = %d",
             dbesc($f['profile_name']),  dbesc($f['fullname']),   dbesc($f['pdesc']),
             dbesc($f['homepage']),      dbesc($f['hometown']),   dbesc($f['gender']),
@@ -282,6 +335,9 @@ class Profiles
             dbesc($f['education']),
             dbesc($f['likes']),         dbesc($f['dislikes']),
             dbesc($f['contact']),       dbesc($f['channels']),
+            dbesc($f['address']),       dbesc($f['locality']),   dbesc($f['region']),
+            dbesc($f['postal_code']),   dbesc($f['country_name']),
+            dbesc($f['partner']),       dbesc($f['howlong']),    dbesc($f['profile_vcard']),
             intval($id),                intval($uid)
         );
 
@@ -293,6 +349,12 @@ class Profiles
         );
 
         if ($is_default) {
+            // "Profile updated" post to connections; profile_activity() itself
+            // checks the post_profilechange notification setting.
+            require_once('include/activities.php');
+            [$changes, $value] = self::profileChanges($p, $f);
+            profile_activity($changes, $value);
+
             $ch = q("SELECT channel_hash FROM channel WHERE channel_id = %d LIMIT 1", intval($uid));
 
             // xchan_name is what every rendered item's author name comes from, so
@@ -328,6 +390,51 @@ class Profiles
             \Zotlabs\Daemon\Master::Summon(['Directory', $uid]);
 
         Response::send(['status' => 'ok']);
+    }
+
+    private static function howlongDate(?string $v): string
+    {
+        $d = substr((string) $v, 0, 10);
+        return ($d && $d > '0001-01-01') ? $d : '';
+    }
+
+    /**
+     * The changed-field labels and the one value worth quoting, as core's
+     * Profiles::post() builds them for profile_activity(). Address is listed
+     * but never quoted (core: don't broadcast a street address).
+     */
+    private static function profileChanges(array $orig, array $f): array
+    {
+        $changes = [];
+        $value   = '';
+        $watch = [
+            'marital'  => '[color=#ff0000]&hearts;[/color] ' . t('Marital Status'),
+            'partner'  => '[color=#ff0000]&hearts;[/color] ' . t('Romantic Partner'),
+            'likes'    => t('Likes'),
+            'dislikes' => t('Dislikes'),
+            'employment' => t('Work/Employment'),
+            'religion' => t('Religion'),
+            'politic'  => t('Political Views'),
+            'gender'   => t('Gender'),
+            'sexual'   => t('Sexual Preference'),
+            'homepage' => t('Homepage'),
+            'interest' => t('Interests'),
+        ];
+        foreach ($watch as $k => $label) {
+            $old = $k === 'partner' ? strip_tags($orig[$k] ?? '') : ($orig[$k] ?? '');
+            if ($f[$k] != $old) {
+                $changes[] = $label;
+                if ($k !== 'employment') $value = $f[$k];
+            }
+        }
+        if ($f['address'] != ($orig['address'] ?? ''))
+            $changes[] = t('Address');
+        if ($f['locality'] != ($orig['locality'] ?? '') || $f['region'] != ($orig['region'] ?? '')
+            || $f['country_name'] != ($orig['country_name'] ?? '')) {
+            $changes[] = t('Location');
+            $value = implode(', ', array_filter([$f['locality'], $f['region'], $f['country_name']]));
+        }
+        return [$changes, $value];
     }
 
     private function getProfileContacts(int $uid, int $profile_id): void
@@ -471,7 +578,7 @@ class Profiles
     private function deleteProfile(int $uid, int $id): void
     {
         $profile = q(
-            "SELECT id, is_default FROM profile WHERE id = %d AND uid = %d LIMIT 1",
+            "SELECT id, is_default, profile_guid FROM profile WHERE id = %d AND uid = %d LIMIT 1",
             intval($id),
             intval($uid)
         );
@@ -484,6 +591,14 @@ class Profiles
             Response::error(400, 'Cannot delete the default profile');
         }
 
+        // Connections on this profile fall back to the default ('' = default,
+        // as toggleProfileContact writes it), and its custom-field values go
+        // with it. Core's drop means to do the first but reads $r['profile_guid']
+        // off a row list, so it never matches.
+        $guid = $profile[0]['profile_guid'];
+        q("UPDATE abook SET abook_profile = '' WHERE abook_channel = %d AND abook_profile = '%s'",
+            intval($uid), dbesc($guid));
+        q("DELETE FROM profext WHERE channel_id = %d AND hash = '%s'", intval($uid), dbesc($guid));
         q("DELETE FROM profile WHERE id = %d AND uid = %d", intval($id), intval($uid));
 
         Response::send(['status' => 'ok']);

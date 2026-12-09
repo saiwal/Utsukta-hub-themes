@@ -4,7 +4,7 @@ namespace {
 
 	/**
 	 * Chat notices across hubs — see spa-core Api/Handlers/ChatFed.php.
-	 * Registered in ../php/config.php; both stay thin so the logic lives in the
+	 * Registered by SpaTheme::HOOKS; both stay thin so the logic lives in the
 	 * shared package, which can't name a theme-slug function itself.
 	 */
 

@@ -803,136 +803,146 @@ which was ruled out only because arbitrary/self-hosted SMTP has to work.
   with the user's `From`; delete the config and confirm the same share falls back to `z_mail()`.
 - Scope isolation: trigger a password reset and confirm it still goes through the site mailer.
 
-## Solid ecosystem libraries to evaluate
+## Inbound group posts from Lemmy/Mastodon (mention-tag delivery)
 
-**Status: candidates identified, not started.** Not a single feature — a running list of
-Solid-ecosystem packages worth pulling in for existing workstreams, so we don't reach for an
-unrelated one-off (or hand-roll something the ecosystem already solved) when we get to
-implementation. `@akin01/solid-email` was investigated and **rejected**: it renders HTML email
-server-side (its browser-condition build strips `render`/`compile`/`Tailwind` down to DOM preview
-components only), and this project has no Node process — transactional email is sent by Hubzilla
-core PHP, so it has nowhere to plug in. The candidates below are all genuinely client-side.
+**Status: planned, not started.** Outbound already works (a public post mentioning a Lemmy
+community; `group_only` narrows delivery — `4-features/group-only-delivery.md`). This is the
+other direction: fediverse users posting *into* a Hubzilla group.
 
-### `@solid-primitives/*` — same monorepo we already depend on
+### Findings (core, verified 2026-12-08)
 
-Already using `i18n` and `media` from here. These are tree-shakable, individually installable, and
-maintained by the Solid core/ecosystem team, so pulling more from this family is lower-risk than
-adding a new unrelated dependency:
+- A group is a channel with pconfig `system/group_actor = 1` (set by the forum roles via
+  `channel_type: 'group'`, `include/channel.php:373`); it federates as AP `type: Group`
+  (`Zotlabs/Lib/Activity.php:1334`) and remotely as `xchan_pubforum = 1`.
+- Core accepts a new group thread **only as a DM**: `tag_deliver()` (`include/items.php:2637`)
+  handles `item_private = 2` and wall-to-wall posts, and `Module/Item.php:600` already rewrites a
+  W2W post to a group into a DM. Both then call `start_delivery_chain(..., $group = true)`, which
+  re-posts the item owned by the group (`resource_type = group_item`, uuid from `mid#group_item`)
+  with the group's own default ACL.
+- `!forum` / `@forum+` tag delivery was deprecated in core (`8640e6d1d`, 2020-12-18): the bang-tag
+  block in `tag_deliver` is commented out and `tgroup_check()` (`items.php:3012`) returns true only
+  for DMs, follow-ups on relayed threads, and already-known items.
+- So a Lemmy/Mastodon post `to: [group, Public]` (Lemmy adds `audience: group`) is stored as
+  public (`Activity.php:2751`), is accepted only if the sender has `send_stream` or the group has
+  `permit_all_mentions`, and is **never relayed** to the group's members. Only a Mastodon
+  "direct" post that addresses just the group gets through (`Activity.php:~2800` upgrades it to a DM).
 
-- **`resize-observer`** / **`intersection-observer`** — feeds `measureElement` for the
-  `@tanstack/solid-virtual` rollout (variable-height rows are the flagged complexity for ChatRoomView
-  → FeedView/ListView), and lazy-loading images in FeedView.
-- **`upload`** — could sit in front of the existing Filerobot image editor / attach flow.
-- **`scheduled`** — debounce/throttle for BBCode live-preview or search-as-you-type inputs.
-- **`storage`** — signal-backed reactive wrapper if a reactive layer over `idb-keyval` is ever
-  wanted instead of manual get/set.
-- **`clipboard`**, **`keyboard`**, **`active-element`** — relevant to the Card Picker toolbar button
-  and focus handling in `ExcalidrawComposerModal.tsx`.
+### Implementation shape
 
-### Cards module (masonry/pinboard, flip interaction, Decks/Series)
+- Original idea (superseded by the pubcrawl approach below): in spa-core, not core, treat a **public top-level post that addresses a group** (body `Mention`,
+  `to`/`cc`, or `audience`) as a group submission when the sender has `post_wall`, and run the
+  same `start_delivery_chain($group, $item, $id, 0, true)` the DM path uses. Candidate hooks:
+  `tagged` (fires in `tag_deliver` after a matched body mention, `items.php:~2870`, but only
+  after storage) — check whether the inbound `Activity::store` path offers an earlier one, since a
+  post with no `send_stream` is dropped before `tag_deliver` runs.
+- Opt-in per group (a group setting), since core removed bang tags on purpose (spam, duplicate
+  delivery) and has a half-finished revival (`da034045c`). Honour `system/max_tagged_forums`
+  (default 2).
+- The relayed copy keeps the group's own `view_stream` scope, so a public forum stays public —
+  Lemmy needs that.
+- New hook row in `SpaTheme::HOOKS` → re-enable the theme on every hub.
 
-- **`solid-dnd`** — the standard Solid drag-and-drop primitive. Candidate for real Decks/Series
-  reordering instead of hand-rolled pointer-event handling.
-- CSS flip stays hand-written (cheap enough not to need a library); pair masonry
-  entrance/reflow animation with **`solid-motionone`**, already a dependency, rather than adding a
-  second animation library.
+**Better place: pubcrawl, not a spa-core hook.** spa-core has no hook before `Activity::store`,
+so a post the group has no `send_stream` for is gone before any theme code sees it. pubcrawl's
+`Mod_Inbox.php:564` holds the decoded `$item` per recipient channel just before
+`Activity::store()`. There, for a local `group_actor` channel that the activity addresses
+(`audience`, `to`/`cc` or a `Mention` tag) on a top-level post, set `$item['item_private'] = 2`.
+Core then takes its existing DM path unchanged: `Activity::store` requires `post_mail`
+(`Activity.php:2934`), and `tag_deliver` checks `post_wall`, relays with the group's own ACL and
+hides the original. No core change. Risk to check: Lemmy comments reply to the original mid, which
+core stores hidden, so confirm they still reach the relayed thread (core's Mastodon-DM-to-group
+path has the same shape, so test that first). pubcrawl is upstream (`hzaddons`): do it as an
+upstream merge request, not a local fork.
 
-### Headless UI primitives (Kobalte was already evaluated per prior notes)
+### Open question (check before building more)
 
-- **Kobalte** — accessible unstyled primitives (dialog/popover/combobox). Candidate for proper
-  focus-trap/ARIA in modals such as `ExcalidrawComposerModal.tsx` instead of hand-rolled focus
-  management.
-- **corvu** — smaller, newer alternative to Kobalte, drawer/dialog-focused.
-- **solid-ui** — shadcn-style copy-paste components built on Kobalte + corvu + Tailwind v4, if a
-  component-ownership model is ever preferred over a dependency for the design-system layer.
-- ⚠️ Kobalte, corvu, and `solid-dnd` each ship their own focus-management/positioning logic that can
-  overlap with the existing `@floating-ui/dom` dependency — check bundle overlap before adopting more
-  than one headless-UI stack at once.
+Lemmy expects a community to `Announce` the member's original `Create`. Hubzilla's top-level relay
+is a fresh `Create` **authored by the group itself** (`start_delivery_chain`,
+`items.php:~3461`: `author_xchan = owner_xchan = group`). Lemmy may reject or misattribute that.
+Before patching, check how a real Lemmy instance renders a Hubzilla group thread. If it needs
+fixing, pubcrawl's `encode_activity` hook can emit `Announce(original)` for `Notifier tgroup`
+items going to AP followers.
 
-### Forms (Register/Settings/Admin sections currently hand-rolled)
+### Background: group specs (FEPs, checked 2026-12-08)
 
-- **`@modular-forms/solid`** or **Felte** — mature Solid form libraries with validation; candidates
-  for cutting boilerplate in `RegisterView.tsx`, `AccountSection.tsx`, `SiteSection.tsx`,
-  `SecuritySection.tsx`.
-- **Formisch** — newer schema-based headless form library (same author as Valibot), smaller bundle;
-  worth a look if validation ever becomes schema-driven project-wide.
+ActivityPub itself only defines the `Group` actor type and `to`/`cc`/`bto`/`bcc` addressing. It
+says nothing about membership, join approval or members-only content. Groups are specified in FEPs:
 
-### Toasts
+- **FEP-1b12, Group federation** (Lemmy, Friendica, NodeBB, Mbin): the group re-broadcasts each
+  member post as `Announce(Create)` to its followers. It is written for public groups. Lemmy's
+  private communities add `manuallyApprovesFollowers` and signed fetch on top of it.
+- **FEP-400e, Publicly-appendable collections**, and **FEP-171b, Conversation Containers** (the
+  streams family): the group owns each conversation as a collection, and posts are added to it
+  with `Add`. Hubzilla's `target: Collection` plus `Add` follows this model. Private groups
+  already exist on top of it.
+- **FEP-db0e, Authentication mechanism for non-public groups**: a draft add-on to 400e. Fetches
+  from a private group's server must carry an HTTP signature (from any actor on the fetching
+  server) so the server can check membership. Whether it has been finalised is unverified.
 
-- No transient in-app toast system currently exists (the Notifications settings section is about the
-  persistent Alerts bucket, not ephemeral UI toasts). **`solid-toast`** is the common choice if one is
-  ever needed.
+So the real gap is **two competing group models**, not public versus private: Hubzilla is
+400e/171b-style, Lemmy is 1b12. A pubcrawl bridge has to speak 1b12 (`Announce`) to Lemmy servers
+and keep `Add`/collections towards Zot and streams servers. The SocialHub discussions agree on the
+shape of a private group: a public profile, approval to join, content only to approved followers,
+signed fetch. Lemmy's RFC and FEP-db0e both follow it. Read "How do we handle Groups (Reconciling
+FEP-400e and FEP-1b12)?" before writing the patch; someone may have settled this already.
 
-### Magicui-solid (https://axuj.github.io/magicui-solid/)
+**That thread (read 2026-12-08; 61 posts, 2024-04 to 2024-11)** reached no consensus ("evenly
+split", in the last informal poll). Participants: Lemmy (nutomic), NodeBB, Mitra (silverpill),
+Friendica, Discourse, Smithereen. No Hubzilla maintainer took part. Useful points:
+- **Lemmy won't change**: "we are not going to rewrite the Lemmy federation". So 1b12 `Announce`
+  is what Lemmy will always need from us. The thread never says how Lemmy treats an incoming `Add`.
+- **silverpill's reconciliation proposal (post 41)**: both camps support FEP-7888 `context`;
+  400e implementations move to Conversation Containers (FEP-171b, published 2024-11); 1b12
+  implementations add a `target` (the context collection) to their `Announce`. "Consumers can
+  easily accept both." A second suggestion (post 43) is to send both: the group sends `Announce`,
+  and the context owner sends `Add`.
+- **Moderation**: a group removing someone else's post should send `Remove`, not `Delete`. This
+  was broadly agreed, and Lemmy already does it ("Delete for your own posts, Remove for mod
+  actions"). Check what a Hubzilla group's moderator delete federates as.
+- **Friendica's private groups** (1b12-based) get the member list from the group's `followers`
+  collection with a signed request. This is the same signed-fetch idea as FEP-db0e and Lemmy's RFC.
+- **Hubzilla is a hybrid, not plain 1b12** (checked in core). nutomic counted Hubzilla as a 1b12
+  user in 2024, but the code shows otherwise:
+  - top-level relays are a new `Create` by the group, with the original wrapped in `[share]` and
+    `target` set to the conversation collection (`items.php:~3420-3465`);
+  - only comments go out as `Announce` (`tag_deliver`, `items.php:~2745`).
 
- - magicui-solid is a port of Magic UI components for SolidJS. It provides beautifully designed, animated UI components that you can copy, paste, and customize into your SolidJS projects.
+  So the bridge work is the top-level post: send 1b12's `Announce(Create)` to AP followers, maybe
+  alongside the current object, as in post 43.
 
-## More overlay themes
+Links: https://w3id.org/fep/1b12 ·
+https://socialhub.activitypub.rocks/t/fep-db0e-authentication-mechanism-for-non-public-groups/4197 ·
+https://socialhub.activitypub.rocks/t/how-we-handle-groups-reconciling-fep-400e-and-fep-1b12/4088
 
-Six theme concepts built the same way as `stardate`: a `THEME=<slug>` overlay build with
-`themes/<slug>/src/` shadowing `Layout.tsx`, `index.css` and `ui/WidgetShell.tsx` as needed, plus
-an optional locked palette (`scheme-lock.ts`) and font. See `5-extending/theme-scaffold.md`,
-"Overlay themes". Mockups (same Network page in each look):
-https://claude.ai/artifact/PqZySB1o49vYj5AvVa4WZ6
+### Follow-up: Lemmy private communities (Lemmy 1.0, alpha as of 2026-12)
 
-Suggested order: Brutalist first (mostly CSS, so it tests the pipeline cheaply), then Broadsheet or
-Desktop OS (the heaviest `Layout.tsx` and `@ui` overrides).
+Design: LemmyNet/rfcs `0005-private-communities.md` (merged 2024-07).
+- The Group is publicly fetchable and marked `manuallyApprovesFollowers: true`. A `Follow` stays
+  pending until a mod sends `Accept`.
+- Content goes only to approved followers and is **not public**. `verify_is_public()` rejects
+  public content in a private community, and non-public content in a public one.
+- Fetches must carry an HTTP signature, and access is effectively per instance.
 
-- **Brutalist** — *started 2026-12-04* (`themes/brutalist`, `npm run build:brutalist`). CSS-only
-  v1: keeps the user's colour schemes (every border/shadow is `--color-txt`), zeroes the
-  `--radius-*` tokens, bundles Archivo Black + Space Grotesk, one WidgetShell look (ink title
-  band); font and widget style are fixed. Top nav done: overlay `Layout.tsx` + `TopBar.tsx`
-  replace the left rail at lg+ (favorites as tabs, the rest in an Apps menu, account menu;
-  leftBottom slot moves to the right sidebar; tabs drag-reorder in edit-layout mode; the channel
-  switcher is flattened into the account menu). Raw-button + composer pass done (segmented
-  controls/chips/pressed buttons invert on ARIA state, `rounded-full` buttons go square, the
-  composer modal gets an ink title band, `hz-submit-*` hooks on the editor's split button).
-  Module pass done 2026-12-04 (admin, wiki, cart, directory, messenger, articles, cards,
-  webpages, bookmarks, chat, tools, photos, settings, manage, notifications): the notifications
-  widget got `hz-notify-*` hooks and a ruled/inverting look. Left on purpose: the editor's
-  round dictation wrapper. Not checked: inbox/graph/pubstream (not installed for any demo
-  channel on ddev). Mobile nav (bottom bar, sheets, drawer, tiles, floating buttons) done
-  2026-12-04: ink-ruled cells, inverting when open.
-- **Broadsheet** — *built 2026-12-04 as `gazette`* (`themes/gazette`, `npm run build:gazette`).
-  Keeps colour schemes; Playfair Display + Source Serif 4 + Libre Franklin bundled; square
-  corners. `Masthead.tsx` (dateline + site name, compacts on scroll) over the shared `TopBar`
-  restyled as a centred text section nav; WidgetShell = open column item, kicker over an ink
-  rule; lead story (first FeedView post: drop cap, headline + 2 columns when titled and
-  expanded) via new `hz-feed`/`hz-post-title`/`hz-post-body` hooks. Module pass done 2026-12-04
-  (network, channel, profile, hq, articles + article view, cards, wiki + page, webpages,
-  bookmarks, notepad, chat, messenger, tools, cloud, photos, calendar, directory, settings,
-  manage, cart, siteinfo; apps/account menus, palette, inline composer, comments; mobile
-  hq/calendar/articles/drawer; dark/gruvbox-dark/nord): selected segments (Tabs, sort, view
-  switcher) are accent text over an underline instead of a filled pill; the drop cap needs a
-  titled lead too. Composer themed 2026-12-04 ("copy desk": ink frame, kicker over a double rule,
-  title as a Playfair headline via new `hz-composer-title`, summary as an italic standfirst via
-  `hz-composer-summary`, editor surface unfilled with an accent-on-focus underline). Not checked:
-  admin, inbox, graph, games, pubstream, visitor pages. Mobile masthead + mobile nav done
-  2026-12-04.
-- **Desktop OS** (retro windowed, invented look — don't copy a real OS): widgets/pages as bevelled
-  windows with title bars, desktop icons or start menu as nav, taskbar at the bottom. Shadow
-  `WidgetShell`, `Button`, `Modal`, `Menu` in `src/ui/`.
-- **Terminal** — *built 2026-12-04* (`themes/terminal`, `npm run build:terminal`). JetBrains
-  Mono (solidified's copy), square 1px phosphor frames, no shadows, inverted selection,
-  scanlines + faint glow (off under prefers-contrast/reduced-transparency). Palette locked to
-  `matrix` + new shared presets `phosphor-amber`/`phosphor-white` (in `theme.css`, THEMES,
-  `ColorSchemes.php`; TUI regenerated). Widgets = `legend` look, squared. Prompt-line nav = the
-  shared `TopBar.tsx` (moved out of brutalist) with `[n]` tab numbers; `KeyHints.tsx` status line
-  listing the live keys of the shared keymap (`keymap.json`, bound app-wide in every theme since
-  2026-12-04; the hint line is module-aware). Module pass done 2026-12-04 (network,
-  channel, profile, hq, articles, cards, wiki, webpages, bookmarks, notepad, chat, messenger,
-  tools, cloud, photos, calendar, directory, settings, manage, cart, siteinfo, notifications;
-  menus, palette, post modal, composer; mobile hq/drawer/calendar): primary/danger buttons
-  outlined (fill on hover), every `rounded-full` squared (avatars too), palette/menu rows invert,
-  Settings hides scheme + corner radius (new `hz-setting-corner-radius` hook). Fixed in both
-  overlays: the corner-roundness setting's inline `--radius-*` beat the theme's zeroed tokens
-  (now `!important`). Not checked: admin, inbox, graph, games, pubstream (no demo channel with
-  them / no admin login). Mobile nav done 2026-12-04 (status-bar cells inverting when open, dashed sheet
-  handle, `> ` prompts on sheet/group titles). Not done: box-drawing characters for posts (frames are CSS borders).
-- **Field notebook**: ruled paper, posts as taped-in cards, handwriting fonts, sticky-note
-  widgets, binder-margin left nav. Builds on the `sketchy` presets; mostly CSS + WidgetShell.
-- **Instrument panel**: dark panels, indicator-light nav, LCD counters (shadow `CountBadge`,
-  `Stat`), gauges for quota (`ProgressBar`). Overlaps stardate's sci-fi niche — lowest priority.
+What Hubzilla needs:
+- **Advertising its own private groups**: already done. `Activity.php:~1337` emits
+  `manuallyApprovesFollowers = !autoperms`, so `forum_restricted`/`forum_private` look right.
+- **Following and receiving**: should work as is. Follow/Accept is ordinary pubcrawl connect, and
+  non-public announces are stored as `item_private = 1`, allowed by `send_stream`. Verify.
+- **Posting into a private Lemmy community**: `group_only` keeps posts public, so Lemmy will reject
+  them. When the mentioned group has `manuallyApprovesFollowers`, send a non-public post with ACL
+  = that community. pubcrawl's `pubcrawl_encode_addressing()` (`pubcrawl.php:1284`, "private
+  activity" branch) addresses it. It may also need `audience` = community added there. The flag
+  isn't cached on the xchan today: store it at follow time, or read the actor.
+- **Signed fetch**: Lemmy authorises the instance whose follower was approved, so confirm Hubzilla
+  signs those fetches as the following channel (or at least from the same instance).
+- **Lemmy users posting into a Hubzilla restricted forum**: the pubcrawl inbox change above covers
+  this; it applies to non-public posts as well as public ones.
 
-Each needs a slug that isn't an existing folder in `utsukta-themes/` and a `build:<slug>` script
-like `build:stardate`.
+### Verification (when this gets picked up)
+
+- ddev: `utsuktaspike` as a group; a public post from `utsuktafriend` mentioning it (not a DM)
+  must reach `utsuktathird`, a member who isn't connected to the author.
+- A `*.test.php` beside the handler: public+mention+`post_wall` → relayed; without `post_wall`,
+  inside a `[share]`, or over `max_tagged_forums` → not relayed; group setting off → not relayed.
+
+

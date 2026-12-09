@@ -26,6 +26,7 @@ final class SpaTheme
         ['item_stored', 'forumnotify', 'forum_item_stored'],
         ['encode_person', 'chatids', 'chatids_encode_person'],
         ['cron', 'cartsubs', 'cartsubs_cron'],
+        ['collect_public_recipients', 'grouponly', 'grouponly_collect'],
     ];
 
     public static function owner(): ?string

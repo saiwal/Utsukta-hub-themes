@@ -85,6 +85,7 @@
       <div id="collapseThree" class="accordion-collapse collapse" data-bs-parent="#accordionExample">
         <div class="accordion-body">
           {{include file="field_checkbox.tpl" field=$feed_contacts}}
+					{{include file="field_checkbox.tpl" field=$fetch_replies}}
           {{include file="field_checkbox.tpl" field=$force_publish}}
           {{include file="field_checkbox.tpl" field=$disable_discover_tab}}
           {{include file="field_checkbox.tpl" field=$site_firehose}}

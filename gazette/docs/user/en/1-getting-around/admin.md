@@ -123,7 +123,7 @@ Fields** (shown on the full form).
 like `my_custom_field`), a visible **Field Name**, **Help text** and an
 **Input type**. A field with a set of options also needs its **Choices**.
 
-<!-- db-updates -->
+<!-- dbsync -->
 ## DB Updates
 
 The history of database structure updates, with each one's result. After

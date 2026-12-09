@@ -51,9 +51,9 @@ All mutation endpoints (POST/DELETE) require CSRF protection (see `csrf` endpoin
 | **announcements** | `GET /announcements` | Latest site-wide announcements (public) | list of announcements |
 | | `POST /announcements` `{ action:'create'\|'delete', ... }` | Admin: create/delete announcement | updated list/status |
 | **channel** | `GET /channel[/:nick]` | Channel wall: posts, categories, tags for a nick | `{ ...posts/meta }` |
-| **profile** | `GET /profile/:nick[/connections\|posts]` | Public profile fields, or profile's connections/post list | profile / `{ connections, total, hidden }` |
+| **profile** | `GET /profile/:nick[/connections\|posts][?preview=<id>]` | Public profile fields (the observer's assigned profile, or with `preview` the owner's own profile `<id>`, as core's `/profile/<id>/view`), or profile's connections/post list | profile / `{ connections, total, hidden }` |
 | **profiles** | `GET /profiles[/:id[/contacts]]` | List/get multi-profiles for own channel, or contacts assigned to one | profile(s) |
-| | `POST /profiles[/:id[/set-default\|assign\|unassign]]` | Create/update/delete a profile; assign contacts to it | `{ status, id }` |
+| | `POST /profiles/new\|/:id\|/:id/delete\|/:id/contacts` | Create, update (partial: unsent fields are kept; includes location `address`/`locality`/`region`/`postal_code`/`country_name`, `partner`, `howlong` YYYY-MM-DD), delete (empty body), assign contacts. An update rebuilds the vCard, linkifies tags, fires `profile_post`, and on the default profile posts `profile_activity` if `post_profilechange` is on | `{ status, id }` |
 | **xchan** | `GET /xchan?hash=` | Look up a federated actor (xchan) by hash/address | xchan record |
 | **connections** | `GET /connections[?address=][/permcats]` | List connections (`order=name\|name_desc\|connected\|connected_desc\|recent\|unseen`; `unseen=1` adds per-connection unread counts, `order=unseen` sorts most-unread first), exact lookup by address, or permission-role catalog | connections / permcats |
 | | `POST /connections/:id/:action` | Approve/ignore/archive/etc. a connection | updated connection |
@@ -70,6 +70,7 @@ All mutation endpoints (POST/DELETE) require CSRF protection (see `csrf` endpoin
 | **display** | `GET /display/:item_hash` | Permalink: single post + full thread | `{ ...post, thread }` |
 | **item** | `GET /item/:mid[/comments[/:count]\|likes\|dislikes\|repeats]` | Item + thread root; comments (all or last N); reaction lists | item/comments/actor lists |
 | | `POST /item[/:mid[/like\|dislike\|repeat\|star\|pin\|comment\|delete\|edit\|follow\|unfollow]]` | Create post/comment, or toggle a reaction/action on an item | `{ post, comments }` / `{ success }` |
+| | `POST /item` `{ …, scope: "public", group_only: 1 }` | Public post pushed only to the groups it @-mentions, not to all followers ([Group-only delivery](group-only-delivery)) | `{ post, comments }` |
 | **item-source** | `GET /item-source/:iid` | Raw ActivityPub source object for a post/comment | AP object |
 | **drafts** | `GET /drafts[?type=]` | List saved drafts (post/article) | list of drafts |
 | | `POST /drafts[/:mid[/delete]]` | Create, update, or delete a draft | draft object / `{ status }` |

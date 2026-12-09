@@ -93,7 +93,18 @@ class Profile
             }
         }
 
-        if ($effective_hash) {
+        // ?preview=<id>: the owner looks at one of their own profiles as it
+        // renders (core's /profile/<id>/view). Otherwise the profile assigned
+        // to this observer, if any, replaces the default.
+        $assigned = null;
+        $preview  = intval($_GET['preview'] ?? 0);
+        if ($preview && intval(local_channel()) === $uid) {
+            $assigned = q(
+                "SELECT * FROM profile WHERE id = %d AND uid = %d LIMIT 1",
+                $preview,
+                $uid
+            );
+        } elseif ($effective_hash) {
             $abook_row = q(
                 "SELECT abook_profile FROM abook
                  WHERE abook_channel = %d AND abook_xchan = '%s' AND abook_self = 0 LIMIT 1",
@@ -107,16 +118,16 @@ class Profile
                     dbesc($abook_row[0]['abook_profile']),
                     intval($uid)
                 );
-                if ($assigned) {
-                    $profile = array_merge($assigned[0], [
-                        'permission_to_view' => $profile['permission_to_view'],
-                        // Use the assigned profile's fullname as the display name
-                        'channel_name'       => $assigned[0]['fullname'] ?: ($channel['channel_name'] ?? ($profile['channel_name'] ?? '')),
-                        'channel_address'    => $channel['channel_address'] ?? ($profile['channel_address'] ?? ''),
-                        'profile_uid'        => $uid,
-                    ]);
-                }
             }
+        }
+        if ($assigned) {
+            $profile = array_merge($assigned[0], [
+                'permission_to_view' => $profile['permission_to_view'],
+                // Use the assigned profile's fullname as the display name
+                'channel_name'       => $assigned[0]['fullname'] ?: ($channel['channel_name'] ?? ($profile['channel_name'] ?? '')),
+                'channel_address'    => $channel['channel_address'] ?? ($profile['channel_address'] ?? ''),
+                'profile_uid'        => $uid,
+            ]);
         }
 
         // hidewall — mirrors profile_sidebar logic
@@ -175,6 +186,8 @@ class Profile
             'keywords'        => $block ? [] : preg_split('/[\s,]+/', $profile['keywords'] ?? '', -1, PREG_SPLIT_NO_EMPTY),
             'gender'          => $block ? '' : ($profile['gender']    ?? ''),
             'marital'         => $block ? '' : ($profile['marital']   ?? ''),
+            'partner'         => $block ? '' : strip_tags($profile['partner'] ?? ''),
+            'howlong'         => $block || ($profile['howlong'] ?? '') <= '0001-01-01' ? '' : substr($profile['howlong'], 0, 10),
             'sexual'          => $block ? '' : ($profile['sexual']    ?? ''),
             'politic'         => $block ? '' : ($profile['politic']   ?? ''),
             'religion'        => $block ? '' : ($profile['religion']  ?? ''),
