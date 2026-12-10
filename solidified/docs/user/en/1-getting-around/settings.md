@@ -184,7 +184,7 @@ follow you to any device you log in on.
 - **Font size** and **Font family**: the fonts are grouped by style. The Accessibility group includes OpenDyslexic.
 - **Corner roundness**: how rounded cards, buttons and panels are.
 - **Background**: a preset image or pattern, or a **Custom URL**. **Clear** removes it.
-- **Widget style**: how sidebar and page widgets are framed (card, section, rail, fold and more). Visitors to your pages see your choice.
+- **Widget style**: how sidebar and page widgets are framed (card, section, rail, fold and more). Visitors to your pages see your choice. **Bauhaus** gives each widget a red, blue or yellow title band; **Zine** makes widgets tilted paper cut-outs with sticker labels. They pair with the **Bauhaus** colour scheme and the **Josefin Sans** font, and with the **Special Elite** typewriter font.
 - **Surfaces**: how cards, panels and sidebars sit over your background image. *Solid* (the default) hides it, *See-through* lets it show faintly through a tint at no performance cost, and *Frosted glass* blurs it. Blur is heavy on slower devices, so low-end phones get See-through instead.
 - **Theme**: the classic Hubzilla server theme. It needs a page reload.
 

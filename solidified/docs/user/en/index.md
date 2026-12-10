@@ -25,6 +25,20 @@ You don't need to learn all of this up front, but these words come up everywhere
 - **It works like an app.** Install it on your phone or desktop, get notifications, and keep reading even when you're offline.
 - **It's still Hubzilla.** Everything you post reaches everyone, exactly as before. Solidified changes how the hub looks, not how it works.
 
+## Solidified and the themes built on it
+
+Solidified was the first theme of its kind, and the other themes below are built on it. They share every feature, app, setting and page in this guide and change only how things look, so this guide applies to all of them. Where it says "Solidified", read it as whichever of these you are using.
+
+| Theme | Look |
+|-------|------|
+| **Solidified** | The original: a left menu, a right sidebar of widgets and your choice of colour scheme. |
+| **Stardate** | LCARS-style panels in orange and lavender, with elbow frames, chirping controls and a live stardate. |
+| **Brutalist** | Thick ink borders, hard offset shadows, square corners and all-caps menus, in any colour scheme. |
+| **Terminal** | A phosphor screen: monospace type, a prompt-line menu with numbered tabs and a status line of keyboard hints, in green, amber or white. |
+| **Gazette** | A daily newspaper: a serif masthead, section menu, column rules and a lead story with a drop cap, in any colour scheme. |
+
+To switch, pick one under **Settings → Display → Theme**. You will only see the themes your hub's administrator has made available.
+
 ## Start here
 
 1. **[Find your way around](getting-started).** Logging in, the layout of the screen, and how to move between pages.
@@ -68,6 +82,7 @@ After that, your **[HQ](hq)** is your home page, and the **[Network](network)** 
 - [Bookmarks](bookmarks): links you've saved, in folders
 - [Calendar](calendar): events and invitations
 - [Links and graph](links-and-graph): `[[links]]` between your pages, "Linked from", and a map of how it all connects
+- [Writing workflow](workflow): using Notes, Cards, Wiki, Articles and Webpages together, from first idea to published piece
 
 ### Creative tools
 

@@ -40,14 +40,26 @@ touch("view/theme/$tmp/mod/spa.php");
 
 $routes  = Route::get();
 $allowed = Config::Get('system', 'allowed_themes', '');
+// Every theme's hook rows, restored as-is in finally: a handover can land on
+// any spa-core theme, and deleting only $tmp's rows once left a second,
+// live hook set behind (every push and notice fired twice).
+$hooks   = q("SELECT * FROM hook WHERE file LIKE 'view/theme/%%/hooks/%%'") ?: [];
+// The count to expect is whatever SpaTheme registers, not a copy of it.
+$n = count((new ReflectionClassConstant(SpaTheme::class, 'HOOKS'))->getValue());
 
 try {
+    // Only the two themes under test are enabled, so a handover can only go
+    // to the other one — a hub with more spa-core themes (ddev has five)
+    // otherwise hands over to whichever is listed first.
+    Config::Set('system', 'allowed_themes', $me);
+    // test-php.sh runs every deployed theme's copy, and enable() is a no-op
+    // while another theme owns /spa: start from no owner (finally restores).
+    if (($o = SpaTheme::owner()) !== null) Route::unregister("view/theme/$o/mod/spa.php", 'spa');
     SpaTheme::enable($me);
-    $n = hookRows($me);
     check("$me owns /spa", SpaTheme::owner() === $me && spaRoutes() === 1);
-    check("$me has its hooks ($n)", $n === 8);
+    check("$me has its hooks ($n)", hookRows($me) === $n);
 
-    Config::Set('system', 'allowed_themes', "$allowed,$tmp");
+    Config::Set('system', 'allowed_themes', "$me,$tmp");
     SpaTheme::enable($tmp);
     check('second enable leaves owner', SpaTheme::owner() === $me && spaRoutes() === 1 && hookRows($tmp) === 0);
 
@@ -62,17 +74,21 @@ try {
     check('hands back on the other disable', SpaTheme::owner() === $me && hookRows($me) === $n && hookRows($tmp) === 0);
 
     // Owner vanished from disk without a disable: next enable takes over.
-    Config::Set('system', 'allowed_themes', $allowed);
+    Config::Set('system', 'allowed_themes', $me);
     SpaTheme::disable($me);
     SpaTheme::enable($tmp);
     unlink("view/theme/$tmp/mod/spa.php");
     SpaTheme::enable($me);
     check('dead owner is replaced', SpaTheme::owner() === $me && spaRoutes() === 1 && hookRows($tmp) === 0);
 } finally {
-    q("DELETE FROM hook WHERE file LIKE '%s'", dbesc("view/theme/$tmp/%"));
+    q("DELETE FROM hook WHERE file LIKE 'view/theme/%%/hooks/%%'");
+    foreach ($hooks as $h) {
+        q("INSERT INTO hook (id, hook, file, fn, priority, hook_version) VALUES (%d, '%s', '%s', '%s', %d, %d)",
+            intval($h['id']), dbesc($h['hook']), dbesc($h['file']), dbesc($h['fn']),
+            intval($h['priority']), intval($h['hook_version']));
+    }
     Config::Set('system', 'routes', $routes);
     Config::Set('system', 'allowed_themes', $allowed);
-    SpaTheme::enable($me);
     @unlink("view/theme/$tmp/mod/spa.php");
     @rmdir("view/theme/$tmp/mod");
     @rmdir("view/theme/$tmp");

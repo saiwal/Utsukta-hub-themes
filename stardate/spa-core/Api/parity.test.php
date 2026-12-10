@@ -653,29 +653,24 @@ function runCases(string $nick, string $pass): void
     }
 
     if ($cPoll && $sPoll) {
-        // Voting on your OWN poll is broken in core on this build, and the
-        // conversation Collection is why: core emits an 'Add' activity as a
-        // child of every post it stores, and Activity::update_poll() treats
-        // *any* child of the poll by the voter as a prior vote
-        // (Zotlabs/Lib/Activity.php ~2105, "already voted"). Both sides hit it,
-        // so the check is that they agree — if core is ever fixed, this case
-        // starts diffing two real Answer rows instead.
-        echo "\n[$pass] poll vote\n";
+        // An owner vote, which is all one channel can cast here, is not a
+        // parity case. The SPA refuses it on purpose: canVoteOn()
+        // (Concerns/FormatsItems.php) mirrors core's format_poll, which shows
+        // the poll's owner no vote controls; Poll.test.php pins that rule.
+        // Core's vote module has no such check and stores an Answer, once its
+        // own "already voted" bug (Activity::update_poll() counted the
+        // conversation 'Add' child as a prior vote) stopped refusing it. So:
+        // the SPA must refuse, whatever core does.
+        // ponytail: no Answer-row diff; needs a second channel holding a copy
+        // of the poll to vote as a non-owner.
+        echo "\n[$pass] poll vote (owner — the spa refuses, as core's UI does)\n";
         $before = maxItemId();
-        $out = stepMod($nick, ['vote', intval($cPoll['id'])], ['answer' => $answers[0]]);
-        $cVote = latest("id > $before AND uid = $uid AND obj_type = 'Answer'");
-
-        $before = maxItemId();
-        step('spa', $nick, ['answer' => $answers[0]], [$sPoll['uuid'], 'vote']);
+        $sOut = step('spa', $nick, ['answer' => $answers[0]], [$sPoll['uuid'], 'vote']);
         $sVote = latest("id > $before AND uid = $uid AND obj_type = 'Answer'");
-
-        $probes[] = intval($cVote['id'] ?? 0); $probes[] = intval($sVote['id'] ?? 0);
-        echo "  core id=" . ($cVote['id'] ?? 0) . "  spa id=" . ($sVote['id'] ?? 0) . "\n";
-        if (!$cVote && !$sVote) {
-            ok("[$pass] poll vote — both sides refused (core's own 'already voted' bug)");
-        } else {
-            diff("[$pass] poll vote", $cVote, $sVote);
-        }
+        $probes[] = intval($sVote['id'] ?? 0);
+        (!$sVote && ($sOut['error'] ?? '') === 'You cannot vote on this poll')
+            ? ok("[$pass] poll vote — spa refuses the owner's vote")
+            : bad("[$pass] poll vote — spa let the owner vote", "      spa said: " . json_encode($sOut) . "\n");
     }
 
     // --- event ----------------------------------------------------------------

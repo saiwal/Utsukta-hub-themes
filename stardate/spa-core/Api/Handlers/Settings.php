@@ -93,6 +93,8 @@ class Settings
         foreach ($allowed_themes_raw as $x)
             if (strlen(trim($x)) && is_dir("view/theme/$x"))
                 $allowed_themes[] = trim($x);
+        // allowed_themes is in the order themes were enabled; the picker lists them A–Z.
+        sort($allowed_themes, SORT_NATURAL | SORT_FLAG_CASE);
 
         $font_size     = HubDefaults::pref($uid, 'font_size');
         $font_family   = HubDefaults::pref($uid, 'font_family');
