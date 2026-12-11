@@ -870,12 +870,10 @@ class Admin
                 $info     = get_plugin_info($name);
                 $addons[] = [
                     'slug'        => $name,
-                    'name'        => $info['name'] ?? $name,
-                    'description' => $info['description'] ?? '',
-                    'version'     => $info['version'] ?? '',
-                    'author'      => is_array($info['author'] ?? null)
-                        ? implode(', ', array_column($info['author'], 'name'))
-                        : ($info['author'] ?? ''),
+                    'name'        => self::plainHeader($info['name'] ?? $name),
+                    'description' => self::plainHeader($info['description'] ?? ''),
+                    'version'     => self::plainHeader($info['version'] ?? ''),
+                    'author'      => self::addonAuthors($info['author'] ?? []),
                     'installed'   => plugin_is_installed($name),
                     'active'      => in_array($name, App::$plugins, true),
                     'has_settings' => isset($with_admin[$name]),
@@ -892,6 +890,29 @@ class Admin
     // _uninstall() hook functions (hook table registration), not just a
     // config flip, so we call them the same way core does rather than only
     // touching the "system.addon" list ourselves.
+    /**
+     * get_plugin_info() runs escape_tags() over the whole addon header before
+     * parsing it, so every value arrives HTML-escaped (the SPA renders text, so
+     * it would show "&lt;"), and its "Name <email>" split never matches: each
+     * author comes back as one escaped "Name &lt;email&gt;" string.
+     */
+    private static function plainHeader(string $s): string
+    {
+        return trim(html_entity_decode($s, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+    }
+
+    /** Author names only, comma-joined: the e-mail part is dropped. */
+    public static function addonAuthors(array|string $authors): string
+    {
+        $names = [];
+        foreach ((array) $authors as $a) {
+            $raw = self::plainHeader(is_array($a) ? ($a['name'] ?? '') : (string) $a);
+            $raw = trim(preg_replace('/\s*<[^>]*>/', '', $raw));
+            if ($raw !== '') $names[] = $raw;
+        }
+        return implode(', ', $names);
+    }
+
     private function postAddons(): void
     {
         $data   = Auth::$parsedBody;

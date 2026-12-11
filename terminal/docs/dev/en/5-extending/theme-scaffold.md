@@ -255,6 +255,33 @@ full) two columns. Selected segmented tabs are underlined, not filled.
 The composer is restyled through `hz-composer*` plus `hz-composer-title` (every
 composer's title input) and `hz-composer-summary` (`SummaryField`).
 
+### Restyling a widget or component in an overlay
+
+Pick the lightest of three ways:
+
+1. **CSS on a hook class.** If the change is only visual, add an `hz-*` class to
+   the base element (no visual change in solidified) and style it in the
+   overlay's `index.css`. Gazette does post cards this way: the byline
+   (`hz-post-head`/`-avatar`/`-author`/`-date`), the reaction row
+   (`hz-post-actions`), the read-more link (`hz-post-more`) and comments signed
+   like letters (`hz-comment-inner`/`-head`/`-body`/`-actions`, reordered with
+   flex `order`). The same goes for messages (`hz-msg-*`), the profile name
+   and bio (`hz-profile-*`), event dates (`hz-date-badge*`, `hz-ev-*`,
+   `hz-event-when`), heatmap cells (`hz-heat-cell[data-level]`), empty states
+   (`hz-empty`) and loading lines (`hz-skeleton-line`). Don't shadow
+   `PostCard.tsx` (thousands of lines): a copy drifts from every later fix.
+2. **Shadow a small file whole.** When the markup changes and the file is
+   mostly markup, put a copy at the same path under `themes/<slug>/src/`.
+   Keep the default export and props. Gazette's `BirthdaysWidget` does this.
+3. **Split, then shadow.** When a file mixes real logic with its markup, move
+   the logic into a `use<Name>` hook beside it and keep the base `.tsx` as
+   markup only. The overlay then shadows the `.tsx` and calls the same hook
+   through `@/…`. Examples: `hq/widgets/useHqComposer.ts` (gazette's letters
+   desk) and `shared/stream/components/usePollCard.ts` (the Readers' Poll).
+
+Widget ids, slots and labels live in the module's `index.ts`. Don't shadow
+it: saved layouts and the TUI's `gen-widgets.py` key off those ids.
+
 The mobile nav (below `lg`) has hooks too, and all three overlays restyle it:
 `hz-mobilebar` / `hz-mobilebar-btn` (the bottom bar; open = `aria-expanded`),
 `#favorites-sheet` and `#app-drawer` with `hz-sheet-handle` / `hz-sheet-title`,
