@@ -86,6 +86,8 @@ All mutation endpoints (POST/DELETE) require CSRF protection (see `csrf` endpoin
 | | `POST /bookmarks/chat-push` `{ id, push }` | Web Push on/off for a chat bookmark on another hub (`push` is also on each `GET /bookmarks/chat` row) | `{ success }` |
 | | `POST /bookmarks/item` `{ item, urls?, menu_id?, menu_name? }` | Save links out of a post; a `/chat/<nick>/<id>` link is stored as a chatroom bookmark (`MENU_ITEM_CHATROOM`), so a saved invite lands in Bookmarked Rooms | `{ count }` |
 | | `DELETE /bookmarks/:id` | Remove a bookmark item | `{ status }` |
+| **delivery** | `GET /delivery` | The channel's recent outgoing deliveries (dreport, ~10 days): counts and the 10 worst failing sites with each one's last result | `{ ok, pending, failed, total, oldest, sites[] }` |
+| | `GET /delivery?site=<host>` | Every failed delivery to that site, newest first (zot `dreport_site` is a host, AP an inbox URL — matched by host) | `{ site, failures: [{ name, recip, result, time, mid }] }` |
 | **notes** | `GET /notes` | List personal notes | list |
 | | `POST /notes` `{ body, mimetype? }` | Create a note directly (bypasses `/item`) | note object |
 | **notify** | `GET /notify/:id` | Look up + mark seen one `notify` row; return redirect target | `{ url, ... }` |
