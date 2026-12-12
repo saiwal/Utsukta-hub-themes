@@ -1,0 +1,1 @@
+import{c as e}from"./app-solid-CrEvjDmY.js";import{t}from"./app-ProfileView-DHs3aP1N.js";function n(){return e(t,{})}export{n as default};
