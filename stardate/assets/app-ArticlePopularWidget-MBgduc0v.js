@@ -1,0 +1,1 @@
+import{c as e}from"./app-solid-CrEvjDmY.js";import{t}from"./app-PopularPostsWidget-B2BRw-_D.js";import{i as n}from"./app-site-config-yTw-H5i5.js";function r(){return e(t,{get channelNick(){return n()()},type:`articles`})}export{r as default};
