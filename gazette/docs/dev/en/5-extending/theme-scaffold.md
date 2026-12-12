@@ -234,11 +234,13 @@ offers the four in a menu and saves the pick, so Settings hides its scheme field
 `ui/WidgetShell.tsx` is the default `legend` look with square corners.
 `KeyHints.tsx` is the lg+ status line. It binds nothing: the keys are the
 app-wide keymap (`packages/spa-core/src/keymap.json`, bound in every theme by
-`shared/views/layout/KeyShortcuts.tsx` and each view's `useShortcuts`), and
+`shared/views/layout/KeyShortcuts.tsx`, each view's `useShortcuts` and the `data-key` controls, with
+the user's own keys from Settings → Keyboard laid over it by `bindings()`), and
 the line renders `activeHints()` — the global keys plus the scopes on screen,
 so the player keys only while Jellyfin plays and the calendar and messenger
-keys only on those pages. j/k/enter, c (the page's main action), s (find on
-page) and [ ] (page tabs) work in every module. 1–9 open the nth visible link of `nav[data-tour="nav.primary"]` (the
+keys only on those pages. j/k/enter, g g/G, c (new post), n (the page's main
+action), s (find on page), [ ] (page tabs), ? (the shortcuts list) and the
+g …/u … sequences work in every module. 1–9 open the nth visible link of `nav[data-tour="nav.primary"]` (the
 top bar's tabs here, the rail's links in solidified).
 
 `gazette` (`npm run build:gazette`) is brutalist's recipe in newsprint: it keeps

@@ -94,6 +94,7 @@ All mutation endpoints (POST/DELETE) require CSRF protection (see `csrf` endpoin
 | | `POST /notifications/seen` `{ids}` | Mark items read by uuid or `b64.` mid (max 500) — core's `/sse_bs?sse_rmids=` marking, without its notification counts | `{ ok }` |
 | **stream-widgets** | `GET /stream-widgets[/tags\|categories\|popular]` | Sidebar widget data for the current stream view | widget data |
 | **widget-layout** | `POST /widget-layout` `{ layout }` | Save (or `null` to clear) the owner's custom widget arrangement | `{ status }` |
+| **keymap** | `POST /keymap` `{ keymap }` | Save (or `null` to clear) the user's keyboard-shortcut overrides: `{version: 1, enabled, keys: {<action>: <key>}}`, only what differs from `keymap.json`, `""` = action off. Keys in the map's v2 notation (`G` = shift+g, `g n` two keys); the TUI applies them too. Stored in pconfig `spa/keymap`, returned by `GET /pconfig` | `{ status }` |
 | **widget-templates** | `GET /widget-templates` | Owner's saved widget-layout templates | list |
 | | `POST /widget-templates` | Create/rename/delete a template or replace its widget list | template object |
 | **push-subscription** | `GET /push-subscription` | VAPID public key (generated once, site-wide) | `{ publicKey }` |

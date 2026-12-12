@@ -27,6 +27,7 @@ class Router
         'new-channel' => Handlers\NewChannel::class,
         'stream-widgets' => Handlers\StreamWidgets::class,
         'widget-layout' => Handlers\WidgetLayout::class,
+        'keymap'        => Handlers\Keymap::class,
         'widget-templates' => Handlers\WidgetTemplates::class,
         'push-subscription' => Handlers\PushSubscription::class,
         'drafts' => Handlers\Drafts::class,
