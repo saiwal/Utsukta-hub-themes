@@ -216,7 +216,7 @@ plus a `Layout.tsx` copy whose only change is a top bar in place of the left
 rail. That bar, `src/shared/views/layout/TopBar.tsx`, lives in solidified's
 tree (which never imports it) so brutalist and terminal share one copy; each
 restyles it through its `hz-topbar-*` hook classes. A file that exists only in
-an overlay (like terminal's `KeyHints.tsx`) is imported relatively: srcShadow
+an overlay (like terminal's `scheme-lock.ts`) is imported relatively: srcShadow
 only swaps files that exist in `src/`, so an `@/` path to it doesn't resolve. Router 2 marks every `<a>` whose href matches
 the current page with `aria-current`/`data-active`, so two links to one URL
 both highlight. It keeps the user's colour scheme by drawing every
@@ -232,13 +232,10 @@ falls back to the site theme.
 get them too) and pins anything else to matrix; a shadowed `ThemeToggle.tsx`
 offers the four in a menu and saves the pick, so Settings hides its scheme field.
 `ui/WidgetShell.tsx` is the default `legend` look with square corners.
-`KeyHints.tsx` is the lg+ status line. It binds nothing: the keys are the
+It has no key-hint line of its own (the `?` sheet lists them). The keys are the
 app-wide keymap (`packages/spa-core/src/keymap.json`, bound in every theme by
 `shared/views/layout/KeyShortcuts.tsx`, each view's `useShortcuts` and the `data-key` controls, with
-the user's own keys from Settings → Keyboard laid over it by `bindings()`), and
-the line renders `activeHints()` — the global keys plus the scopes on screen,
-so the player keys only while Jellyfin plays and the calendar and messenger
-keys only on those pages. j/k/enter, g g/G, c (new post), n (the page's main
+the user's own keys from Settings → Keyboard laid over it by `bindings()`). j/k/enter, g g/G, c (new post), n (the page's main
 action), s (find on page), [ ] (page tabs), ? (the shortcuts list) and the
 g …/u … sequences work in every module. 1–9 open the nth visible link of `nav[data-tour="nav.primary"]` (the
 top bar's tabs here, the rail's links in solidified).
