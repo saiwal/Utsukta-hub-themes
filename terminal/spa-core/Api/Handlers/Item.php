@@ -876,8 +876,14 @@ class Item
     // POST /spa/item — create a top-level post
     private function createPost(): void
     {
-        $uid  = Auth::requireLocalJson();
+        // A visitor (remote or guest-token) may post to someone else's wall:
+        // core's Item::post() checks post_wall for the observer, as with jot.
+        Auth::requireLoggedInJson();
+        $uid  = intval(local_channel());
         $body = Auth::$parsedBody;
+        if (!$uid && intval($body['profile_uid'] ?? 0) <= 0) {
+            Response::error(400, 'profile_uid is required');
+        }
 
         $content = trim($body['body'] ?? '');
         if (!$content) {
@@ -897,11 +903,11 @@ class Item
         // Notifier. Gated server-side on the poster's own pconfig opt-in, so a
         // disabled toggle cannot be bypassed by calling the API directly.
         // Expressed to core as nopush, since core owns the summon now.
-        $localOnly = (!empty($body['local_only']) && get_pconfig($uid, 'spa', 'local_only_posts')) ? 1 : 0;
+        $localOnly = ($uid && !empty($body['local_only']) && get_pconfig($uid, 'spa', 'local_only_posts')) ? 1 : 0;
 
         // "Only to mentioned groups" (GroupOnly.php): public posts only. Held
         // back from core's Notifier so the marker is stored before it runs.
-        $groupOnly = !$localOnly && $profileUid === $uid && !empty($body['group_only']) && ($body['scope'] ?? '') === 'public';
+        $groupOnly = $uid && !$localOnly && $profileUid === $uid && !empty($body['group_only']) && ($body['scope'] ?? '') === 'public';
 
         // Markdown is an input format, not a storage format: store bbcode, and
         // edits start from that bbcode, as in core.
@@ -916,7 +922,10 @@ class Item
             $content = $this->expandCardTags($content);
             // [[target]] → absolute [url]: a post federates, and a [[ ]] or a
             // relative link would resolve against whoever displays it.
-            $content = Links::rewriteWikilinks($content, 'text/bbcode', \App::get_channel(), null, true);
+            // A visitor has no channel here to resolve [[ ]] against.
+            if (local_channel()) {
+                $content = Links::rewriteWikilinks($content, 'text/bbcode', \App::get_channel(), null, true);
+            }
         }
 
         $fields = self::coreAclFields($body, $profileUid) + [
@@ -1033,7 +1042,10 @@ class Item
             $content = $this->expandCardTags($content);
             // [[target]] → absolute [url]: a post federates, and a [[ ]] or a
             // relative link would resolve against whoever displays it.
-            $content = Links::rewriteWikilinks($content, 'text/bbcode', \App::get_channel(), null, true);
+            // A visitor has no channel here to resolve [[ ]] against.
+            if (local_channel()) {
+                $content = Links::rewriteWikilinks($content, 'text/bbcode', \App::get_channel(), null, true);
+            }
         }
 
         // parent (the id), never parent_mid: core's parent_mid branch is gated

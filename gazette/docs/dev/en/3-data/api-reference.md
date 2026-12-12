@@ -50,7 +50,7 @@ All mutation endpoints (POST/DELETE) require CSRF protection (see `csrf` endpoin
 | **rss-feed** | `GET /rss-feed?url=&limit=` | Server-side fetch/parse of an RSS/Atom feed (SSRF-guarded) | feed items |
 | **announcements** | `GET /announcements` | Latest site-wide announcements (public) | list of announcements |
 | | `POST /announcements` `{ action:'create'\|'delete', ... }` | Admin: create/delete announcement | updated list/status |
-| **channel** | `GET /channel[/:nick]` | Channel wall: posts, categories, tags for a nick | `{ ...posts/meta }` |
+| **channel** | `GET /channel[/:nick]` | Channel wall: posts, categories, tags for a nick. `meta.can_post_wall`; for a visitor holding `post_wall`, `meta.wall_compose` (`uid` = the `profile_uid` to post with, `name`, `is_group`, `allow_location`, `write_storage`, `features`) | `{ ...posts/meta }` |
 | **profile** | `GET /profile/:nick[/connections\|posts][?preview=<id>]` | Public profile fields (the observer's assigned profile, or with `preview` the owner's own profile `<id>`, as core's `/profile/<id>/view`), or profile's connections/post list | profile / `{ connections, total, hidden }` |
 | **profiles** | `GET /profiles[/:id[/contacts]]` | List/get multi-profiles for own channel, or contacts assigned to one | profile(s) |
 | | `POST /profiles/new\|/:id\|/:id/delete\|/:id/contacts` | Create, update (partial: unsent fields are kept; includes location `address`/`locality`/`region`/`postal_code`/`country_name`, `partner`, `howlong` YYYY-MM-DD), delete (empty body), assign contacts. An update rebuilds the vCard, linkifies tags, fires `profile_post`, and on the default profile posts `profile_activity` if `post_profilechange` is on | `{ status, id }` |
@@ -70,6 +70,7 @@ All mutation endpoints (POST/DELETE) require CSRF protection (see `csrf` endpoin
 | **display** | `GET /display/:item_hash` | Permalink: single post + full thread | `{ ...post, thread }` |
 | **item** | `GET /item/:mid[/comments[/:count]\|likes\|dislikes\|repeats]` | Item + thread root; comments (all or last N); reaction lists | item/comments/actor lists |
 | | `POST /item[/:mid[/like\|dislike\|repeat\|star\|pin\|comment\|delete\|edit\|follow\|unfollow]]` | Create post/comment, or toggle a reaction/action on an item | `{ post, comments }` / `{ success }` |
+| | `POST /item` `{ …, profile_uid }` | Wall-to-wall post. Open to remote and guest-token (atoken) visitors too, who must send `profile_uid`; core checks `post_wall`. `local_only`/`group_only` apply to local posters only | `{ post, comments }` |
 | | `POST /item` `{ …, scope: "public", group_only: 1 }` | Public post pushed only to the groups it @-mentions, not to all followers ([Group-only delivery](group-only-delivery)) | `{ post, comments }` |
 | **item-source** | `GET /item-source/:iid` | Raw ActivityPub source object for a post/comment | AP object |
 | **drafts** | `GET /drafts[?type=]` | List saved drafts (post/article) | list of drafts |
@@ -109,8 +110,10 @@ All mutation endpoints (POST/DELETE) require CSRF protection (see `csrf` endpoin
 | | `DELETE /photos/:nick/...` | Delete a photo or album | `{ status }` |
 | **avatar** | `POST /avatar` `{ type: 'avatar'\|'cover' }` (multipart) | Upload + resize a new avatar or cover photo | `{ url(s) }` |
 | **site-logo** | `POST /site-logo` (multipart, admin) | Upload a new site logo (multi-scale) | `{ url(s) }` |
-| **files** | `GET /files/:nick[/folder/:hash\|meta/:hash\|quota\|download/:hash]` | Cloud file browser: list root/folder, file metadata+ACL, storage quota, download (file or zip) | file/folder listing |
+| **files** | `GET /files/:nick[/folder/:hash\|meta/:hash\|quota\|download/:hash]` | Cloud file browser: list root/folder, file metadata+ACL, storage quota, download (file or zip). Each entry carries `can_delete` — core's WebDAV rule: the owner deletes anything, another `write_storage` holder only non-folders they created | file/folder listing |
 | | `POST /files/:nick/...` | Upload a file, create a folder, move/rename, set ACL | updated entry |
+| | `POST /files/:nick/delete` `{ hash }` | Delete a file or folder (recursive) by core's WebDAV rule, which `/cloud` itself can't apply to non-owners (its `FileData()` never reads `creator`): owner anything, other `write_storage` holders only their own files. 403 otherwise | `{ deleted }` |
+| | `POST /files/:nick/claim` `{ folder, names[] }` | After a visitor's WebDAV upload/mkdir into `folder` (hash, `""` = root): adds the caller to the ACL of the named items *they created*, which otherwise inherit the parent's or the channel's default ACL and can hide from their own uploader. No-op for the owner | `{ claimed }` |
 | **folders** | `GET /folders` | Flat folder tree for pickers (e.g. attachment/file dialogs) | folder tree |
 | **webpages** | `GET /webpages/:nick[?pagelink=\|mid=]` | List an owner's webpages, or render one public page | page list / rendered page |
 | | `POST /webpages/:nick` | Create/update/delete a webpage | page object |

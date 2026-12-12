@@ -261,6 +261,8 @@ class Channel
         $wall_compose = null;
         if ($can_post_wall && $channel_uid !== $uid) {
             $wall_compose = [
+                // profile_uid for POST /spa/item: a visitor's own uid is 0.
+                'uid'            => $channel_uid,
                 'name'           => Response::decodeEntities($channel['channel_name']),
                 'is_group'       => (bool) get_pconfig($channel_uid, 'system', 'group_actor'),
                 'allow_location' => (bool) intval(get_pconfig($channel_uid, 'system', 'use_browser_location')),
