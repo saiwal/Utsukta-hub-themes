@@ -1787,6 +1787,8 @@ class Item
         // them perform a real, federated delete. Mirrors core's
         // Zotlabs/Module/Item.php::get() (/item/drop/:id).
         $local_delete = ($uid && $uid == $i['uid']);
+        if (intval($i['item_type']) === ITEM_TYPE_CARD)
+            \Utsukta\SpaCore\Api\Live::cardsChanged(intval($i['uid']));
 
         $can_delete = (
             $ob_hash && in_array($ob_hash, [$i['author_xchan'], $i['owner_xchan'], $i['source_xchan']], true)

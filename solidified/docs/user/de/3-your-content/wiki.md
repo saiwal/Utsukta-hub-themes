@@ -30,6 +30,8 @@ Wiki-Seiten werden in BBCode oder Markdown geschrieben und als formatiertes HTML
 
 Hast du die Berechtigung (Kanalbesitzer oder freigegebene Bearbeiter), klick auf einer Seite auf **Bearbeiten**, um ihren Inhalt zu ändern. Änderungen werden beim Absenden sofort gespeichert.
 
+Auf Hubs mit dem Live-Dienst bearbeiten alle, die dieselbe Seite bearbeiten, einen gemeinsamen **Live-Entwurf**: Ihr seht das Tippen der anderen sofort, und eine Zeile unter dem Text nennt, wer sonst dabei ist. Der Entwurf ist geteilt, nicht veröffentlicht: Ins Wiki kommt er, wenn jemand auf **Speichern** klickt, als eine Revision. Beim Live-Bearbeiten kannst du in der visuellen Ansicht bleiben, außer die Seite enthält Formatierungen, die diese Ansicht umschreiben würde; dann wechselt sie in die Quelltextansicht. Rückgängig nimmt nur deine eigenen Änderungen zurück.
+
 ![Bearbeitungsansicht einer Wiki-Seite mit Texteditor](../../en/3-your-content/wiki/edit.png)
 
 <!-- creating_new_pages -->

@@ -27,6 +27,8 @@ Wiki pages are written in BBCode or Markdown and rendered as formatted HTML. A b
 
 If you have permission (channel owner or granted editor), click **Edit** on a page to modify its content. Changes are saved immediately on submit.
 
+On hubs that run the live sidecar, everyone editing the same page edits one **live draft**: you see each other's typing as it happens, and a line under the text says who else is in it. The draft is shared, not published: it reaches the wiki when someone clicks **Save**, as one revision. You can stay in the visual view while editing live, unless the page has formatting the visual view would rewrite; then it switches to the source view. Undo only takes back your own changes.
+
 ![Wiki page edit view with text editor](wiki/edit.png)
 
 ## Creating New Pages

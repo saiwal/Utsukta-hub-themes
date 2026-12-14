@@ -20,6 +20,8 @@ Open the composer's formatting toolbar and click the **Excalidraw** button (a sm
 
 The **Tools** app also has a standalone Excalidraw canvas (Tools → Excalidraw) for sketching without starting a post — draw, then click **Download** to save the result as a PNG to your device.
 
+A drawing saved to your cloud as an `.excalidraw` file can be opened again: **Open…** in the tool, or **Edit drawing** in the file's preview in Cloud. **Save** then writes it back to the same file. On hubs that run the live sidecar, everyone with the drawing open edits it together: shapes appear on the others' canvases as you draw, and images you add are stored next to the drawing in the cloud. People who may only view the file see the drawing update but can't change it. Changes are shared, not saved, until someone clicks **Save**.
+
 ## Enabling or Disabling
 
 Excalidraw is a frontend-only feature (it doesn't need a matching Hubzilla app). Toggle it on or off from **Settings → Integrations**; turning it off removes both the composer toolbar button and the Tools entry.

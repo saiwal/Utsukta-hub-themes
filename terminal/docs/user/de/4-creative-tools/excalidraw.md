@@ -21,6 +21,8 @@ Excalidraw ist ein Whiteboard im Handzeichnungsstil für Skizzen, Diagramme, sch
 
 Die App **Werkzeuge** hat auch eine eigenständige Excalidraw-Zeichenfläche (Werkzeuge → Excalidraw) zum Skizzieren, ohne einen Beitrag zu beginnen – zeichne und klick dann auf **Herunterladen**, um das Ergebnis als PNG auf deinem Gerät zu speichern.
 
+Eine als `.excalidraw`-Datei in deiner Cloud gespeicherte Zeichnung lässt sich wieder öffnen: **Öffnen…** im Werkzeug oder **Zeichnung bearbeiten** in der Vorschau der Datei in der Cloud. **Speichern** schreibt sie dann in dieselbe Datei zurück. Auf Hubs mit dem Live-Dienst bearbeiten alle, die die Zeichnung offen haben, sie gemeinsam: Formen erscheinen beim Zeichnen sofort auf den Zeichenflächen der anderen, und eingefügte Bilder werden neben der Zeichnung in der Cloud abgelegt. Wer die Datei nur ansehen darf, sieht die Zeichnung sich ändern, kann sie aber nicht bearbeiten. Änderungen sind geteilt, aber erst gespeichert, wenn jemand auf **Speichern** klickt.
+
 <!-- enabling_or_disabling -->
 ## Ein- und ausschalten
 

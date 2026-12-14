@@ -18,6 +18,8 @@ Drück **Strg+Enter**, um zu speichern, ohne zur Maus zu greifen.
 
 Fahr über eine Notizkarte, um die Schaltfläche **Bearbeiten** zu sehen. Der Editor lädt den vorhandenen Inhalt; speichere zum Aktualisieren oder **Abbrechen** zum Verwerfen.
 
+Auf Hubs mit dem Live-Dienst ist eine Notiz, die in zwei deiner Tabs oder Geräte offen ist, ein gemeinsamer Live-Entwurf: Was du in einem tippst, erscheint sofort im anderen. Gespeichert wird sie, wenn du in einem davon speicherst.
+
 <!-- deleting_a_note -->
 ## Eine Notiz löschen
 

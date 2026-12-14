@@ -65,17 +65,23 @@ class Auth
             // Form submission — PHP populates $_POST automatically.
             self::$parsedBody = $_POST;
         } else {
-            // JSON body — try php://input, then the PSR-7 stream buffered by Hubzilla.
-            $raw = file_get_contents('php://input');
-            if (empty($raw) && \App::$request) {
-                $stream = \App::$request->getBody();
-                if ($stream->isSeekable()) {
-                    $stream->rewind();
-                }
-                $raw = (string) $stream;
-            }
-            self::$parsedBody = json_decode($raw ?: '', true) ?? [];
+            self::$parsedBody = json_decode(self::rawBody() ?: '', true) ?? [];
         }
+    }
+
+    // The request body as sent — php://input, then the PSR-7 stream buffered
+    // by Hubzilla. For callers that verify a signature over the exact bytes.
+    public static function rawBody(): string
+    {
+        $raw = file_get_contents('php://input');
+        if (empty($raw) && \App::$request) {
+            $stream = \App::$request->getBody();
+            if ($stream->isSeekable()) {
+                $stream->rewind();
+            }
+            $raw = (string) $stream;
+        }
+        return (string) $raw;
     }
 
     // Account-level auth — for endpoints that may run before any channel is

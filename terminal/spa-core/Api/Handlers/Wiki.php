@@ -83,6 +83,46 @@ class Wiki
     }
 
     /**
+     * A page's editable source, as GET serves it in `raw` — and what the live
+     * layer seeds a co-editing room with (Handlers/Live::seed), so the two
+     * can't drift apart. `$args` is get_page_content()'s; `$w` the wiki row
+     * with its `typelock`. Null when the page doesn't exist.
+     *
+     * @return array{raw: string, mime: string, page: array}|null
+     */
+    public static function pageSource(array $args, array $w): ?array
+    {
+        $p = \NativeWikiPage::get_page_content($args);
+        if (!$p || !$p['success']) {
+            return null;
+        }
+
+        // A wiki carries a default format (iconfig wiki/mimeType) and a
+        // 'typelock' flag saying whether pages may deviate from it. When
+        // pages are locked, the wiki's format wins; otherwise the page's own
+        // item.mimetype does, which is what core renders from
+        // (Mod_Wiki.php:326 uses $p['pageMimeType']). Falling back to the
+        // wiki default covers pages whose stored mimetype is empty or was
+        // left stale from before the wiki's format was finalized.
+        $wikiMime = $p['mimeType'] ?? 'text/bbcode';
+        $pageMime = $p['pageMimeType'] ?? '';
+        $mimeType = (!empty($w['typelock']) || !$pageMime) ? $wikiMime : $pageMime;
+        $raw      = $p['content'] ?? '';
+
+        $hookinfo = ['content' => $raw, 'mimetype' => $mimeType];
+        call_hooks('wiki_preprocess', $hookinfo);
+        $raw = $hookinfo['content'];
+
+        // Markdown is stored htmlspecialchars-escaped (MarkdownSoap). Unescape
+        // once here so the editor gets real source ("-->", not "--&gt;") and
+        // the renderer the same text — as core's Mod_Wiki does.
+        if ($mimeType === 'text/markdown') {
+            $raw = MarkdownSoap::unescape($raw);
+        }
+        return ['raw' => $raw, 'mime' => $mimeType, 'page' => $p];
+    }
+
+    /**
      * Check that the addon is installed for this channel.
      */
     private function requireAddon(int $uid): void
@@ -364,35 +404,12 @@ class Wiki
             $pageArgs['revision'] = $revisionParam;
         }
 
-        $p = \NativeWikiPage::get_page_content($pageArgs);
-
-        if (!$p || !$p['success']) {
+        $src = self::pageSource($pageArgs, $w);
+        if ($src === null) {
             // Page missing — return a 404 with enough info for the frontend to offer creation
             Response::error(404, 'Page not found');
         }
-
-        // A wiki carries a default format (iconfig wiki/mimeType) and a
-        // 'typelock' flag saying whether pages may deviate from it. When
-        // pages are locked, the wiki's format wins; otherwise the page's own
-        // item.mimetype does, which is what core renders from
-        // (Mod_Wiki.php:326 uses $p['pageMimeType']). Falling back to the
-        // wiki default covers pages whose stored mimetype is empty or was
-        // left stale from before the wiki's format was finalized.
-        $wikiMime = $p['mimeType'] ?? 'text/bbcode';
-        $pageMime = $p['pageMimeType'] ?? '';
-        $mimeType = (!empty($w['typelock']) || !$pageMime) ? $wikiMime : $pageMime;
-        $raw      = $p['content'] ?? '';
-
-        $hookinfo = ['content' => $raw, 'mimetype' => $mimeType];
-        call_hooks('wiki_preprocess', $hookinfo);
-        $raw = $hookinfo['content'];
-
-        // Markdown is stored htmlspecialchars-escaped (MarkdownSoap). Unescape
-        // once here so the editor gets real source ("-->", not "--&gt;") and
-        // the renderer the same text — as core's Mod_Wiki does.
-        if ($mimeType === 'text/markdown') {
-            $raw = MarkdownSoap::unescape($raw);
-        }
+        [$raw, $mimeType, $p] = [$src['raw'], $src['mime'], $src['page']];
 
         $rendered = $this->renderContent($raw, $mimeType, $wikiPath, $owner, $wikiName);
 

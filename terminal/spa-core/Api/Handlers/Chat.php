@@ -7,7 +7,7 @@
  *   GET  /spa/chat/:nick/acl-options  → connections + groups for create form
  *   GET  /spa/chat/:nick/:room_id     → room detail + presence
  *   POST /spa/chat/:nick/:room_id/send   → post message
- *   POST /spa/chat/:nick/:room_id/messages → fetch messages (paginated)
+ *   POST /spa/chat/:nick/:room_id/messages → fetch messages {after_id? | since?, limit}
  *   POST /spa/chat/:nick/:room_id/join    → enter room (set presence)
  *   POST /spa/chat/:nick/:room_id/leave   → leave room (clear presence)
  *   POST /spa/chat/:nick/new              → create chatroom (owner only)
@@ -441,6 +441,8 @@ class Chat
         if (!$x)
             Response::error(403, 'Cannot join room');
 
+        // Live members refresh their presence list now (a no-op without the sidecar).
+        \Utsukta\SpaCore\Api\Live::publish('room:' . $this->roomId, 'presence');
         Response::send(['success' => true]);
     }
 
@@ -451,6 +453,7 @@ class Chat
         $ob_hash  = $observer ? $observer['xchan_hash'] : '';
         if ($ob_hash) {
             Chatroom::leave($ob_hash, $this->roomId, $_SERVER['REMOTE_ADDR'] ?? '');
+            \Utsukta\SpaCore\Api\Live::publish('room:' . $this->roomId, 'presence');
         }
         Response::send(['success' => true]);
     }
@@ -481,10 +484,28 @@ class Chat
         $raw  = file_get_contents('php://input');
         $body = $raw ? (json_decode($raw, true) ?? []) : [];
 
-        $since  = notags(trim($body['since'] ?? ''));   // ISO datetime
-        $limit  = max(1, min(100, intval($body['limit'] ?? 50)));
+        $since   = notags(trim($body['since'] ?? ''));   // ISO datetime (second precision)
+        $afterId = intval($body['after_id'] ?? 0);        // chat_id is monotonic: exact, no same-second misses
+        $limit   = max(1, min(100, intval($body['limit'] ?? 50)));
 
-        if ($since) {
+        // Keep the poller present: core's cron drops presence older than 3
+        // minutes, and only a poll proves the viewer still has the room open.
+        q("UPDATE chatpresence SET cp_last = '%s' WHERE cp_room = %d AND cp_xchan = '%s'",
+            dbesc(datetime_convert()), intval($this->roomId), dbesc($ob_hash));
+
+        if ($afterId) {
+            $msgs = q(
+                "SELECT chat.*, xchan.xchan_name, xchan.xchan_photo_m, xchan.xchan_url
+                 FROM chat
+                 LEFT JOIN xchan ON xchan.xchan_hash = chat.chat_xchan
+                 WHERE chat.chat_room = %d AND chat.chat_id > %d
+                 ORDER BY chat.chat_id ASC
+                 LIMIT %d",
+                intval($this->roomId),
+                intval($afterId),
+                intval($limit)
+            );
+        } elseif ($since) {
             $msgs = q(
                 "SELECT chat.*, xchan.xchan_name, xchan.xchan_photo_m, xchan.xchan_url
                  FROM chat

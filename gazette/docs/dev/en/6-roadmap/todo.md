@@ -482,9 +482,202 @@ both run spa-core (`chat-federation.md`). Left:
 - **Rooms on plain Hubzilla hubs** stay dot-less: core has no data API for chat.
 - **Seen state per browser** (`hz-chat-seen`); pconfig + a write endpoint would sync it.
 
+## Live layer (Bun sidecar, solidified-plus)
+
+**Status: all five phases done (2026-12-15).** Decided 2026-12-14.
+
+Realtime chat, DMs, notifications and collaborative editing, delivered by an **optional** Bun
+process beside PHP. The theme must keep working on classic Hubzilla hubs that will never run it, so
+every live feature is an *upgrade of an existing module* that switches on when the hub reports a
+live endpoint, and switches off (back to today's behaviour) when it doesn't.
+
+Today's liveness is polling: chatrooms every 3s (`src/modules/chat/store.ts:108`), remote-room
+unread (`chat/unread.ts:86`), a DM every 15s (`messenger/DmPane.tsx:239`), the Messenger list every
+30s (`messenger/views/MessengerView.tsx:167`), HQ messages (`hq/widgets/MessageList.tsx:899`).
+Long-held connections in PHP are ruled out: each pins a PHP-FPM worker, the failure that once took a
+production hub down.
+
+Files (`/cloud`) is out of scope: no live features planned (decided 2026-12-15).
+
+### Design decisions already made
+
+- **Same modules, upgraded in place.** No `messenger+`/`files+` modules: a parallel module doubles
+  every view, and widget ids and keymap action ids are persisted in user layouts and read by the TUI
+  (never rename, never fork). A module subscribes with `liveSubscribe()` and keeps its current polling path,
+  slowed while `liveOpen()`. Live-only features (co-editing, typing indicators, presence) render
+  only while it is true.
+- **No themes as feature switches.** A theme is per channel (`channel.channel_theme`), so it can't
+  be an admin control, it would multiply every overlay (`stardate+`, `brutalist+`…), and only one
+  spa-core theme may own `/spa` and the hooks (`SpaTheme.php`). Themes stay looks.
+- **Admin control is site config**: an Admin → Live section — master switch, sidecar URL, status,
+  and one switch per feature (`chat`, `dm`, `notify`, `collab`). Config cat `spa`: `live_enabled`,
+  `live_url`, `live_secret` (auto-generated, `random_bytes(32)`), `live_features`.
+- **solidified-plus is a distribution, not a code fork**: `hubzilla-docker` + a `live` service +
+  the proxy rule + live features on by default. Same theme code as everywhere else.
+- **Bun, not Node.** `Bun.serve` has WebSockets with pub/sub topics built in (no `ws` dep), and
+  idles at ~30–50 MB — about one PHP-FPM worker. This supersedes the Node choice in the
+  collaborative-editing entry below.
+- **PHP stays the source of truth and the only permission check.** The sidecar never holds content
+  and never reads the DB:
+  - *Auth*: PHP mints a short-lived HMAC token listing the topics the viewer may join (the scheme
+    already designed in the collab entry, generalised); the sidecar only verifies it.
+  - *Notify, then fetch*: PHP tells the sidecar "topic X changed" (ids only, no bodies); clients
+    then fetch through the existing `/spa/*` endpoints. ACLs stay where they are, and a leaked
+    sidecar frame reveals nothing. Exception: ephemeral client-to-client signals (typing, presence,
+    Yjs updates and awareness) are relayed by the sidecar and never stored by PHP.
+- **Topics**: `user:<channel_hash>` (DMs, notifications), `room:<chatroom id>` (chat),
+  `doc:<type>:<id>` (collab). The token lists them; the sidecar rejects anything else.
+- **Capability is advertised, never assumed.** `/spa/siteinfo` returns
+  `live: {url, protocol, features}` only when the admin switch is on **and** the sidecar's heartbeat
+  is fresh. The sidecar POSTs `/spa/live/heartbeat` every 30s; PHP stores the time — no outbound
+  probe from a PHP request. The client still drops to polling if the socket fails.
+- **Versioned protocol from day one, shaped like the TUI's proposal** (`hz-rust-tui/docs/SERVER-GAPS.md`
+  G8, written for a planned Go service; this replaces that service). Every frame is
+  `{"v":1,"type":…,"id":…,"data":{…}}`; delivery is at least once, and clients drop repeats by
+  `id`. The token is requested with `POST /spa/live/token` (session + CSRF, which the TUI already
+  handles). A `v` the client doesn't know makes it fall back to polling.
+- **Every client supports it: web and TUI** (decided 2026-12-14). Nothing in the protocol is
+  browser-only; the TUI's daemon swaps its polling transport for the socket.
+- **No polling transport for collab.** Without the sidecar, documents stay single-user, as today.
+  Chat keeps polling as its fallback, and also as a slow (60s) safety net while live, so a dropped
+  publish is never a lost message.
+
+### Implementation shape
+
+**Phase 1 — foundation** — done 2026-12-15. As built (`3-data/live-protocol.md` is the spec):
+
+- [x] `packages/spa-live/server.ts`: one dependency-free file (`bun server.ts`), deployed by the
+      build to `<theme>/spa-live/`; token check on upgrade, `sub`/`unsub`/`signal` frames,
+      signed `/publish`, 30s heartbeat, backpressure cap. `server.test.ts` (`npx bun@1 test`).
+      No README: Admin → Live generates the systemd unit and the nginx/Apache rule, and the
+      protocol doc covers the env vars.
+- [x] `Handlers/Live.php`: `POST /spa/live/token` (any logged-in observer; `user:` local only,
+      `room:` via Chat's checks; `null` when unavailable) and the signed `POST /spa/live/heartbeat`.
+      `Live.test.php` covers both kinds of observer.
+- [x] `Api/Live.php`: tokens, signatures, `available()`, `capability()`, `publish()` (no-op unless
+      available; 200ms connect / 300ms total otherwise).
+- [x] `Siteinfo.php`: `live` block.
+- [x] `lib/live.ts`: `liveSubscribe(topic, fn)` → unsubscribe, `liveOpen()` signal, `liveSignal()`.
+      Not a `useLive()` hook: no component state is involved, and the web discovers the layer from
+      the token request (`null` = none) rather than siteinfo, which the app doesn't load at boot.
+- [x] Admin → Live (`admin/views/sections/LiveSection.tsx`, `Admin.php` `live`): switch, features,
+      URLs, status, secret replacement, setup snippets; user docs in en/de/hi `admin.md`.
+- [x] ddev: bun via `.ddev/web-build/Dockerfile`, `web_extra_daemons` → `.ddev/live-sidecar.sh`,
+      `location = /live` in `nginx_full/nginx-site.conf`. No Vite proxy needed: the token carries
+      the hub's absolute `wss://` URL, and WebSockets aren't bound by CORS.
+- [x] Docs: `3-data/live-protocol.md`, `api-reference.md`, both `CLAUDE.md`s.
+
+**Phase 2 — chat, DMs, notifications** — done 2026-12-15. As built:
+
+- [x] Hooks (`hooks/live.php`, three `SpaTheme::HOOKS` rows): `chat_post` → `room:<id>` + owner's
+      `user:`, sent at request shutdown because core fires the hook before inserting the row;
+      `item_stored` (`item_private = 2`) → `dm`; `enotify_store_end` → `notify`. Saving Admin → Live
+      re-registers the hook table, so existing hubs need no theme re-enable.
+- [x] `Chat.php`: `after_id` on messages (closes SERVER-GAPS G3 item 3); `presence` published on
+      join/leave; the poll now refreshes `chatpresence.cp_last` (before, core's cron dropped an SPA
+      chatter after 3 minutes — a pre-existing bug).
+- [x] `chat/store.ts`: events poll at once; 60s safety poll while live; typing indicator via
+      `ChatComposer`'s new `onTyping` prop (a bubbling `onInput` wrapper broke the editor's own input).
+- [x] `DmPane`, `MessengerView`, HQ `MessageList`, chat nav badge, notifications panel (poll mode).
+- [x] `ChatFed.php` `notice()` → `chat_remote` on the bookmark owner's `user:`.
+- Verified on ddev with two demo users (temporary room, then dropped; DM deleted): typing shows,
+  a chat message arrives in ~85ms, a DM lists in ~1s; with live off, chat falls back to the 3s poll.
+  Not exercised in a browser: the chat badge, ChatFed notices and the notifications panel's poll
+  mode (ddev's SSE works, so the panel never polls there); their hooks are checked from the CLI.
+
+**Phase 3 — TUI** — done 2026-12-15 (in `hz-rust-tui`, no server edits). As built:
+
+- [x] `solidified-sync/src/live.rs`: one socket task per account beside the `PollingTransport`
+      (not a second `Transport`: frames carry ids, so a `notify` frame just kicks the poll, which
+      drops to every 10 min while the socket is up). `tokio-tungstenite` (rustls, native roots).
+- [x] `solidified-api`: `live_token()` (`None` on `data: null` or a 404 from an older hub),
+      `channel_hash()` (`/spa/pconfig` `data.hash`), chat `after_id` (sent with `since`, so older
+      hubs still work).
+- [x] `chat_watch` joins `room:<id>` with a fresh token; `chat`/`presence` fetch at once, the 5 s
+      poll drops to 60 s while joined. `dm` pulls the DM stream; `notify` polls notifications.
+- [x] Typing: IPC `chat_typing` out (every 3 s at most, false on send), event `typing` in, shown
+      above the input. Presence already came with each fetch.
+- [x] Docs: G8 closed; API-ASSUMPTIONS §8; ARCHITECTURE §6/§8.
+- Tests: unit + a wiremock hub with a local websocket server (`tests/live.rs`); frames are inline
+  there, not captured fixtures. Live on ddev: a chat message 172 ms, typing ~60 ms each way,
+  `notify`/`dm` fetched within the second.
+
+**Phase 4 — collaborative editing** — first pass done 2026-12-15: the engine, wiki and notes.
+Decided with the user: shared draft + Save (no autosave: a wiki save is a revision), Yjs in the
+sidecar, the existing source textarea (no CodeMirror). As built:
+
+- [x] Sidecar rooms (`packages/spa-live/server.ts`): a Y.Doc + awareness per `doc:` topic, seeded
+      from `POST /spa/live/seed` (signed), y-protocols binary frames prefixed with the topic,
+      read-only enforced (claim `w`), `gen` per room, 10-minute grace after the last member. The
+      build bundles it with yjs/y-protocols/lib0 into one `spa-live/server.js` (rolldown, a Vite 8
+      dep), so it still deploys as one file.
+- [x] PHP (`Handlers/Live.php`): `doc:wiki:<nick>:<rid>:<b64u page>` (view_wiki + the wiki's
+      read/write) and `doc:note:<b64u mid>` (owner only); the `collab` feature switch;
+      `docSource()` shares `Wiki::pageSource()` with the page GET.
+- [x] Client: `lib/coedit.ts` (loads Yjs only once admitted), `lib/collab.ts` (session),
+      `RichEditor` `collab` prop (source only, caret-preserving remote edits, every body change
+      spliced in, `Y.UndoManager` for our own edits, a "who's here" line). Wiki pages and notes.
+- Verified on ddev (two browsers, a temporary wiki): ~50 ms each way, undo keeps the other's text,
+  Save publishes the shared text; with live off the editor is unchanged and Yjs never loads;
+  Solid dev runtime clean.
+- Known ceilings: a sidecar restart or a room past its grace drops unsaved shared edits (clients
+  restart from the saved version; their own unsynced copy is discarded by `gen`); awareness names
+  are client-supplied; a format change (FormatSelect) isn't shared; no remote cursors.
+- [x] Excalidraw (2026-12-15): cloud `.excalidraw` files (decided with the user over a
+      link-shared board), `doc:file:<nick>:<b64u path>`, images uploaded beside the scene. Verified
+      on ddev (two browsers): shapes both ways at full size, a pasted image reaches the other
+      canvas, Save writes the file; live off opens and saves as before; dev runtime clean.
+      Ceilings: no remote pointers; every pointer move with a changed version goes out (no
+      throttle); a renamed file starts a new room; images pasted while live stay in the cloud
+      even if deleted from the drawing.
+- [x] Cards kanban (2026-12-15): an ids-only `cards:<nick>` event topic, not a `doc:` room — the
+      board's state is the cards themselves, so "changed, refetch" is all it needs. Verified on
+      ddev: sam's open board shows robin's new card in ~135 ms, follows a move, drops a delete.
+      The writer refetches its own echo once (harmless).
+- [x] WYSIWYG co-editing in `RichEditor` (2026-12-15): kept the source text as the shared state
+      — the surface echoes into it on every input (no debounce while co-editing), a remote change
+      re-renders with the caret mapped through the rendered-text diff, undo stays Yjs's. Offered
+      only while the text round-trips cleanly. Verified on ddev (two browsers, one at 360px): ~30 ms,
+      concurrent edits at different spots both kept, undo only our own words. Ceilings: a remote
+      change mid-IME-composition ends the composition; the whole surface re-renders per remote
+      change (embeds re-hydrate).
+
+**Phase 5 — solidified-plus**
+
+- [x] `hubzilla-docker` (2026-12-15): the sidecar runs **inside the app container** rather than as a
+      compose service — same web root, same secret, PHP's default `127.0.0.1:7789` — so nothing
+      needs seeding. Bun (amd64/arm64; arm/v7 has no build and runs without live) +
+      `mod_proxy_wstunnel` in the image, `ProxyPass /live` in `apache-config.conf`, `hz-live`
+      (`live-sidecar.sh`) kept alive by `startup.sh`. Verified: image builds, a token's `hello`
+      arrives through Apache. Not yet run against a full compose stack with a cloned hub.
+- [ ] Optional, off by default: theme `cron` hook that starts the sidecar where `proc_open` is
+      allowed and `bun` exists (for VPS hubs without systemd access).
+
+### Known ceilings (deliberate — mark with `ponytail:` comments when built)
+
+- Live presence and typing live only in the sidecar; classic Hubzilla's `chatpresence` still comes
+  from polling, so classic and SPA viewers can disagree about who is in a room.
+- Publish is fire-and-forget: an event lost on a sidecar restart is caught by the 60s safety poll,
+  not replayed. Upgrade path: per-topic sequence numbers with a catch-up fetch.
+- One sidecar process per hub; no horizontal scaling. Fine at Hubzilla hub sizes.
+
+### Verification (when this gets picked up)
+
+- Sidecar stopped: siteinfo has no `live` block within 60s, every module behaves exactly as before.
+- Tampered or expired token → upgrade refused; a token for room A can't subscribe to room B.
+- A remote (OWA) visitor gets a token for a room they may chat in, is refused one they may not,
+  and is refused any `user:` topic.
+- Two browsers in one room: a message appears in the other in <200ms; kill the sidecar mid-chat,
+  confirm messages still arrive via polling, and that the client reconnects when it's back.
+- Memory: 300 simulated clients in one room, RSS stays under ~100 MB; a stalled client gets dropped.
+
 ## Collaborative editing (Yjs + y-websocket)
 
-**Status: planned, not started.** This entry covers the transport and authorization layer only —
+**Status: engine + wiki/notes built (2026-12-15, Live layer Phase 4); the design below is the original plan, kept for its reasoning — where they differ, Phase 4's notes and `3-data/live-protocol.md` win (shared draft + Save instead of the 5 s persist, no y-leveldb, no y-indexeddb: a client's local copy would merge twice into a re-seeded room).** Delivered by the Live layer above, which changes three
+things here: the server is Bun (`packages/spa-live/`), not Node (`packages/collab-server/`, `ws`,
+and the ddev Node bump are dropped); the token is `/spa/live/token` with a `doc:` topic, not
+`/spa/collab/token`; and the feature only switches on when siteinfo advertises `live`. The design
+below otherwise stands. This entry covers the transport and authorization layer only —
 no editor is bound to it. Wiring an actual surface is a follow-up per surface.
 
 Several editing surfaces are single-user today (notepad, wiki, articles, webpages, excalidraw

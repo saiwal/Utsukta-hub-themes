@@ -83,6 +83,8 @@ class Siteinfo
             'federated' => array_values(is_array($federated) ? $federated : []),
             'registration' => (int) \Zotlabs\Lib\Config::Get('system', 'register_policy'),
             'service_classes' => $this->buildServiceClasses(),
+            // The optional live layer (Bun sidecar): {url, v, features} while it runs, else null.
+            'live' => \Utsukta\SpaCore\Api\Live::capability(),
         ]);
         exit;
     }

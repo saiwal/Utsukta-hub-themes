@@ -2,6 +2,7 @@
 namespace Utsukta\SpaCore\Api\Handlers;
 
 use Utsukta\SpaCore\Api\Auth;
+use Utsukta\SpaCore\Api\Live;
 use Utsukta\SpaCore\Api\Response;
 use Zotlabs\Lib\Config;
 use Zotlabs\Lib\Queue as LibQueue;
@@ -146,6 +147,7 @@ class Admin
             case 'service-classes': $this->getServiceClasses(); break;
             case 'db-updates':     $this->getDbUpdates();     break;
             case 'logs':           $this->getLogs();          break;
+            case 'live':           $this->getLive();          break;
             default:
                 Response::error(404, "Unknown admin section: {$section}");
         }
@@ -171,6 +173,7 @@ class Admin
             case 'logs':            $this->postLogs();           break;
             case 'queueworker':     $this->postQueueworker();    break;
             case 'inspect-queue':   $this->postQueue();          break;
+            case 'live':            $this->postLive();           break;
             default:
                 Response::error(404, "Unknown admin section: {$section}");
         }
@@ -785,6 +788,53 @@ class Admin
             if (isset($data[$k]))
                 Config::Set('system', $k, intval((bool) $data[$k]));
 
+        Response::send(['status' => 'ok']);
+    }
+
+    // ── Live (the optional Bun sidecar) ────────────────────────────────────────
+
+    private function getLive(): void
+    {
+        $seen = Live::lastSeen();
+        Response::send([
+            'enabled'      => Live::enabled(),
+            'url'          => (string) Config::Get('spa', 'live_url', ''),
+            'internal'     => (string) Config::Get('spa', 'live_internal', ''),
+            'features'     => Live::features(),
+            'all_features' => Live::FEATURES,
+            'secret'       => Live::secret(),
+            'hub_url'      => z_root(),
+            // Deployed by the theme build next to spa-core/ (packages/spa-live, bundled).
+            'server_path'  => dirname(__DIR__, 3) . '/spa-live/server.js',
+            'public_url'   => Live::publicUrl(),
+            'internal_url' => Live::internalUrl(),
+            'running'      => Live::running(),
+            'last_seen'    => $seen ? datetime_convert('UTC', 'UTC', '@' . $seen, 'c') : null,
+            'connections'  => (int) Config::Get('spa', 'live_conns', 0),
+        ]);
+    }
+
+    private function postLive(): void
+    {
+        $d = Auth::$parsedBody;
+        if (isset($d['enabled']))
+            Config::Set('spa', 'live_enabled', intval((bool) $d['enabled']));
+        foreach (['url' => 'live_url', 'internal' => 'live_internal'] as $in => $key) {
+            if (!isset($d[$in])) continue;
+            $v = trim((string) $d[$in]);
+            if ($v !== '' && !preg_match('#^(wss?|https?)://#', $v))
+                Response::error(400, "$in must be a ws(s):// or http(s):// URL");
+            Config::Set('spa', $key, $v);
+        }
+        if (isset($d['features']) && is_array($d['features']))
+            Config::Set('spa', 'live_features', array_values(array_intersect(Live::FEATURES, $d['features'])));
+        // A new secret: the sidecar must be restarted with it before it can check in again.
+        if (!empty($d['regenerate_secret']))
+            Config::Set('spa', 'live_secret', bin2hex(random_bytes(32)));
+        // Register the live hooks on hubs that enabled the theme before they existed
+        // (idempotent: SpaTheme re-registers its whole table).
+        if (($owner = \Utsukta\SpaCore\Api\SpaTheme::owner()) !== null)
+            \Utsukta\SpaCore\Api\SpaTheme::enable($owner);
         Response::send(['status' => 'ok']);
     }
 

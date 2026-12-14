@@ -135,3 +135,18 @@ Eine Live-Ansicht des Hub-Protokolls, neueste zuerst.
 - **Nachrichten durchsuchen…**, die Stufen- und Dateifilter, oder klick einen Request- oder Funktionsnamen an, um nur dessen Einträge zu zeigen. **Filter zurücksetzen** setzt sie zurück.
 - Einen Eintrag **Kopieren** oder das ganze Protokoll **Herunterladen**.
 - **Einstellungen**: **Debugging** ein- oder ausschalten und **Protokollstufe** und **Protokolldatei** wählen. Solange Debugging aus ist, wird nichts protokolliert. Hohe Stufen lassen die Datei schnell wachsen, also dreh sie zurück, wenn du fertig bist.
+
+<!-- live -->
+## Live
+
+Ein optionales Hilfsprogramm, der *Live-Dienst*, durch den Chat, Direktnachrichten
+und Benachrichtigungen sofort ankommen statt alle paar Sekunden und mit dem
+Wiki-Seiten und Notizen gemeinsam live bearbeitet werden können. Ohne ihn
+funktioniert der Hub genau wie bisher.
+
+- Die obere Karte zeigt, ob der Dienst **läuft** und wie viele Personen verbunden sind.
+- **Live-Dienst verwenden** schaltet ihn für alle ein. Clients nutzen ihn nur, solange er läuft, und fragen sonst wie gewohnt regelmäßig nach.
+- **Live-Funktionen** legt fest, wofür er genutzt wird.
+- **Den Dienst betreiben** liefert fertige Einrichtung für deinen Server: einen systemd-Dienst und die Regel für nginx oder Apache. Dafür muss [Bun](https://bun.sh) installiert sein. Der Dienst enthält das Geheimnis des Hubs, halte ihn privat; **Neues Geheimnis** ersetzt es, danach muss der Dienst damit neu gestartet werden.
+
+Bei einer Docker-Installation (solidified-plus) ist der Dienst schon eingerichtet.

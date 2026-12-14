@@ -16,6 +16,8 @@ Press **Ctrl+Enter** to save without reaching for the mouse.
 
 Hover a note card to reveal the **Edit** button. The composer loads with the existing content; save to update or **Cancel** to discard.
 
+On hubs that run the live sidecar, a note open in two of your tabs or devices is one live draft: what you type in one shows in the other at once. It's saved when you click save in either.
+
 ## Deleting a Note
 
 Hover a note card and click **Delete**. A confirmation prompt appears inline — click **Delete** again to confirm, or **Cancel** to go back.

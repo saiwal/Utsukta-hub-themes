@@ -27,6 +27,11 @@ final class SpaTheme
         ['encode_person', 'chatids', 'chatids_encode_person'],
         ['cron', 'cartsubs', 'cartsubs_cron'],
         ['collect_public_recipients', 'grouponly', 'grouponly_collect'],
+        // The live layer: each returns at once unless Admin → Live is on and the sidecar runs.
+        // Saving Admin → Live re-registers these, so no theme re-enable is needed for them.
+        ['chat_post', 'live', 'live_chat_post'],
+        ['item_stored', 'live', 'live_item_stored'],
+        ['enotify_store_end', 'live', 'live_notify'],
     ];
 
     public static function owner(): ?string

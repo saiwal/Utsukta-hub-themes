@@ -40,7 +40,10 @@ All mutation endpoints (POST/DELETE) require CSRF protection (see `csrf` endpoin
 | **nav** | `GET /nav` | Global nav: menu items, `installed_apps`, identity summary (`viewer`, and `subject` for a visited channel; both carry `created`, the channel's creation date or null) | nav/app config |
 | **userconfig** | `GET /userconfig` | Viewer identity, pconfig, pinned/featured/system app lists (safe for anon) | config object |
 | **pconfig** | `GET /pconfig` | Per-channel client-side config (with derived defaults) | config object |
-| **siteinfo** | `GET /siteinfo` | Public site stats & metadata | site info object |
+| **siteinfo** | `GET /siteinfo` | Public site stats & metadata. `live` is `{url, v, features}` while the live sidecar runs and is switched on, else `null` | site info object |
+| **live** | `POST /live/token` `{ topics: string[] }` | Any logged-in observer (remote visitors too): a signed token for the topics it may join (`user:<own hash>` local only, `room:<id>` as Chat's checks, `cards:<nick>` as `view_pages`, `doc:wiki:…`/`doc:note:…` co-editing rooms as their editors' checks). `data: null` when the hub has no live layer. See `live-protocol.md` | `{ url, v, token, topics, write, features }` \| `null` |
+| | `POST /live/heartbeat` | The sidecar checks in every 30s; HMAC-signed body (`X-Live-Sig`), no session | `{ ok, enabled }` |
+| | `POST /live/seed` `{ ts, topic }` | The sidecar opens a co-editing room: the doc's source as its editor loads it. Signed like the heartbeat, no session | `{ text }` / 404 |
 | **manifest** | `GET /manifest` | PWA web app manifest | manifest JSON |
 | **sw** | `GET /sw` | Service worker script/config | SW payload |
 | **help** | `GET /help[/:page]` | Rendered docs page from `src/docs/` | help content |
@@ -126,7 +129,7 @@ All mutation endpoints (POST/DELETE) require CSRF protection (see `csrf` endpoin
 | | `GET /cal/:nick?start=&end=` | Channel event feed for a date range (default: next 60 days) | event list |
 | | `POST /cal/:nick/:action/:id` (`toggle`/`edit`/`delete`/`share`/`unshare`) | Manage calendar visibility/sharing, edit or delete an event | `{ status }` |
 | **chat** | `GET /chat/:nick[/acl-options\|:room_id]` | Room list, ACL picker options, or one room's detail + presence. Each listed room carries `last_msg` and `last_other` (newest message *not* by the observer — what the SPA's unread dot compares against its per-browser `hz-chat-seen` timestamps, see `src/modules/chat/unread.ts`) | rooms / room detail |
-| | `POST /chat/:nick/:room_id/(send\|messages\|join\|leave\|drop)`, `POST /chat/:nick/new` | Send/fetch messages, join/leave presence, create/delete a room (owner). `messages` carries `bookmark_url` for a visitor from another hub — their own hub's `/rbmark` link | message(s) / `{ status }` |
+| | `POST /chat/:nick/:room_id/(send\|messages\|join\|leave\|drop)`, `POST /chat/:nick/new` | Send/fetch messages, join/leave presence, create/delete a room (owner). `messages` takes `{after_id?, since?, limit}` (`after_id`: exact, by `chat_id`; `since`: second precision, kept for older clients) and refreshes the poller's presence; join/leave publish `presence` to live members. `messages` carries `bookmark_url` for a visitor from another hub — their own hub's `/rbmark` link | message(s) / `{ status }` |
 | **cart** | `GET /cart/:nick/(catalog\|order\|payment-config\|my-orders\|my-subscriptions)` | Storefront: catalog, the buyer's open cart, enabled payment providers, the buyer's placed orders and subscriptions | cart data |
 | | `GET /cart/:nick/(payment-settings\|orders[/:hash]\|summary\|subscribers\|groups)` | Owner: provider settings (secrets masked), orders, sales figures, subscribers, privacy groups for the product form | cart data |
 | | `POST /cart/:nick/item[/qty\|/remove\|/options]`, `POST /cart/:nick/checkout`, `POST /cart/:nick/(paypal\|razorpay\|cashfree)/…` | Buyer (local or remote): edit the cart, place the order, pay | the cart / `{ paid }` |

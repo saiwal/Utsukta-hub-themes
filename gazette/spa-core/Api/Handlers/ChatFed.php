@@ -199,6 +199,8 @@ class ChatFed
         $k = md5($room['url']);
         if ((string)get_pconfig($uid, 'spa_chat_last', $k, '') < $created) {
             set_pconfig($uid, 'spa_chat_last', $k, $created);
+            // A tab of the bookmark's owner shows the unread dot now, not at its next poll.
+            \Utsukta\SpaCore\Api\Live::publish('user:' . $recipient['channel_hash'], 'chat_remote', ['room' => $k]);
             if (get_pconfig($uid, 'spa_chat_push', $k))
                 self::push($recipient, $room, $title, (string)($data['sender_name'] ?? ''));
         }

@@ -213,6 +213,7 @@ class Cards
     public function post(): void
     {
         [$uid, , $channel, $input] = $this->collectionPostPreamble();
+        \Utsukta\SpaCore\Api\Live::cardsChanged($uid);
 
         $action = \App::$argv[3] ?? '';
         if ($action === 'deck-rename') {

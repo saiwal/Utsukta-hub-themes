@@ -92,6 +92,7 @@ class Router
         'moderate'       => Handlers\Moderate::class,
         'links'          => Handlers\Links::class,
         'find'           => Handlers\Find::class,
+        'live'           => Handlers\Live::class,
     ];
 
     public static function dispatch(string $method): void

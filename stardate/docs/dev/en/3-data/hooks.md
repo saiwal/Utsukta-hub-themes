@@ -60,6 +60,9 @@ payload by reference and a literal is a PHP fatal. Assign it to a variable first
 | `encode_person` | `chatids.php` `chatids_encode_person` | `ChatAddresses::encodePerson` | Publishes a public profile's Matrix / Delta Chat addresses as ActivityPub actor fields. [Chat apps](chat-apps) |
 | `cron` | `cartsubs.php` `cartsubs_cron` | `Handlers\Cart::onCron` | Expires cart subscriptions and purges abandoned carts. [Cart](cart) |
 | `collect_public_recipients` | `grouponly.php` `grouponly_collect` | `GroupOnly::collect` | Narrows a group-only public post's delivery to the groups it mentions. [Group-only delivery](group-only-delivery) |
+| `chat_post` | `live.php` `live_chat_post` | `Live::onChatPost` | Live layer: `chat` on `room:<id>` and the owner's `user:<hash>`, sent at request shutdown (core fires the hook *before* inserting the row). Returns at once without the sidecar. [Live protocol](live-protocol) |
+| `item_stored` | `live.php` `live_item_stored` | `Live::onItemStored` | Live layer: `dm` on the local channel's `user:<hash>` for a stored DM copy (`item_private = 2`), sent or received. |
+| `enotify_store_end` | `live.php` `live_notify` | `Live::onNotify` | Live layer: `notify` on the recipient's `user:<hash>`. |
 
 ### Per-request, not registered
 
