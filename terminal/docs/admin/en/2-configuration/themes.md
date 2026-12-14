@@ -27,7 +27,7 @@ The default theme — for visitors and for users who haven't chosen one — is s
 
 ## Installing New Themes
 
-Put the theme's folder in `view/theme/` (or `extend/theme/`) on the server, then reload this page.
+Put the theme's folder in `view/theme/` (or `extend/theme/`) on the server, then reload this page. For a theme repository use `util/add_theme_repo`; see [Installing on a server](bare-metal) for the Utsukta themes.
 
 ## After Upgrading This Interface
 

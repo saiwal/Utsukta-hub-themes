@@ -152,4 +152,4 @@ Without it the hub works exactly as before.
 - **Live features** chooses what it's used for.
 - **Running the sidecar** gives ready-made setup for your server: a systemd service and the web-server rule for nginx or Apache. It needs [Bun](https://bun.sh) installed. The service contains the hub's secret, so keep it private; **New secret** replaces it, after which the sidecar must be restarted with the new one.
 
-On a Docker install (solidified-plus) the sidecar comes preconfigured.
+On a Docker install (solidified-plus) the sidecar comes preconfigured. Installation: see the admin guide, [Live sidecar](/help/admin/live-sidecar).

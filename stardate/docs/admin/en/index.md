@@ -4,6 +4,12 @@ This guide covers the Admin panel at `/admin`. It is visible only to accounts wi
 
 ## Contents
 
+### Installation
+
+- [Docker](docker): A hub with this interface from the hubzilla-docker image
+- [On a server](bare-metal): Hubzilla on a Linux server, then the Utsukta themes; also for adding this interface to an existing hub
+- [Live sidecar](live-sidecar): The optional realtime helper, on Docker and bare metal
+
 ### Monitoring
 
 - [Summary](summary): Site overview: account counts, queue, version, plugins
