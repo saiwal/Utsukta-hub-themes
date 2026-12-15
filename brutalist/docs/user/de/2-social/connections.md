@@ -13,7 +13,7 @@ ist (siehe **Einstellungen → Integrationen**).
 Alle, mit denen du verbunden bist.
 
 - **Verbindungen durchsuchen…** findet jemanden nach Name oder Adresse. **Filter** grenzt die Liste nach **Status** ein (ausstehend, Forum, unerreichbar…), und **Sortieren nach** ordnet sie neu.
-- **Verbinden** schickt eine Verbindungsanfrage: Adresse eintippen und darauf klicken. **Aus CSV importieren** fügt viele auf einmal hinzu.
+- **Verbindung hinzufügen** (die Hauptschaltfläche oben; mobil der schwebende Knopf) schickt eine Verbindungsanfrage: Adresse eintippen und auf **Verbinden** klicken. **Aus CSV importieren** fügt viele auf einmal hinzu.
 - Ein Abzeichen **Ausstehend** heißt, dass eine Anfrage auf dich wartet. Klick auf **Annehmen**, um sie anzunehmen.
 - **Unerreichbar** heißt, dass jeder Hub, auf dem dieser Kontakt lebt, keine Zustellungen mehr annimmt.
 - In jeder Zeile startet **Direktnachricht** eine private Unterhaltung. **Weitere Aktionen** enthält **Bearbeiten** (Rolle, Nähe und Berechtigungen), **Details**, **Chatroom starten** und **Entfernen**.

@@ -1,6 +1,8 @@
 <?php
 namespace Utsukta\SpaCore\Api\Handlers;
 
+use Utsukta\SpaCore\Api\ArticleCollab;
+use Utsukta\SpaCore\Api\Auth;
 use Utsukta\SpaCore\Api\Concerns\ItemCollection;
 use Utsukta\SpaCore\Api\Concerns\SetsConversationTarget;
 use Utsukta\SpaCore\Api\Response;
@@ -37,6 +39,10 @@ class Articles
             $this->getGroupOverview($profile_uid, $permission_sql . $item_normal);
         }
 
+        if ($sub === 'history') {
+            $this->getHistory($profile_uid, $ob_hash, \App::$argv[4] ?? '');
+        }
+
         $identifier = $sub ?: ($_GET['uuid'] ?? '');
         if ($identifier) {
             $this->getSingle($identifier, $profile_uid, $ob_hash, $permission_sql, $nick);
@@ -57,6 +63,16 @@ class Articles
     /** Siblings sharing this article's translation group. */
     private function afterSingle(array &$root, int $profile_uid, string $permission_sql, string $nick): void
     {
+        // Co-authoring: who wrote it besides the owner, whether this observer
+        // may edit, and (for the owner's composer) the editor list.
+        $row = q("SELECT id, uid FROM item WHERE id = %d LIMIT 1", intval($root['iid']));
+        $observer = get_observer_hash();
+        $root['authors']  = ArticleCollab::people(ArticleCollab::hashList(ArticleCollab::iconfig(intval($root['iid']), 'authors')));
+        $root['can_edit'] = $row ? ArticleCollab::canEdit($row[0], $observer) : false;
+        $root['editors']  = local_channel() === $profile_uid
+            ? ArticleCollab::people(ArticleCollab::hashList(ArticleCollab::iconfig(intval($root['iid']), 'editors')))
+            : [];
+
         $root['translations'] = [];
 
         if (empty($root['translation_group'])) {
@@ -96,9 +112,18 @@ class Articles
 
     public function post(): void
     {
+        // Anyone but the owner can only be an editor: their own, narrower path.
+        $target = channelx_by_nick(\App::$argv[2] ?? '');
+        if ($target && local_channel() !== intval($target['channel_id'])) {
+            $this->editorPost($target);
+        }
+
         [$uid, , $channel, $input] = $this->collectionPostPreamble();
 
         $action = \App::$argv[3] ?? '';
+        if ($action === 'restore') {
+            $this->restore($this->editableArticle($uid, $input, $channel['channel_hash']), $input, $channel['channel_hash']);
+        }
         if ($action === 'series-rename') {
             $this->renameGroup($uid, $input);
         }
@@ -147,6 +172,8 @@ class Articles
 
         // ── Edit existing article ─────────────────────────────────────────────
         if ($post_id) {
+            $orig = q("SELECT * FROM item WHERE id = %d AND uid = %d AND item_type = %d LIMIT 1",
+                intval($post_id), intval($uid), ITEM_TYPE_ARTICLE);
             $datarray = $this->buildEditDatarray($post_id, $uid, [
                 'title'    => $title,
                 'summary'  => $summary,
@@ -160,6 +187,7 @@ class Articles
                 $this->setSlugIconfig($datarray, $slug);
             }
             $this->setGroupIconfig($datarray, $series, $seriesOrder);
+            $this->setEditors($datarray, $input, $channel['channel_hash']);
 
             $result = item_store_update($datarray);
 
@@ -174,6 +202,9 @@ class Articles
                 dbesc($lang), intval($post_id), intval($uid));
 
             \Zotlabs\Daemon\Master::Summon(['Notifier', 'edit_post', $post_id]);
+            if ($orig) {
+                ArticleCollab::record($orig[0], $datarray, $channel['channel_hash']);
+            }
 
             Response::send(['uuid' => $datarray['uuid'], 'iid' => $post_id]);
         }
@@ -273,6 +304,7 @@ class Articles
             \Zotlabs\Lib\IConfig::Set($datarray, 'article', 'translation_group', $translationGroup);
         }
         $this->setEmbedIconfig($datarray, $body);
+        $this->setEditors($datarray, $input, $channel['channel_hash']);
 
         $result = item_store($datarray);
 
@@ -297,6 +329,134 @@ class Articles
             'uuid' => $result['item']['uuid'] ?? $uuid,
             'iid'  => intval($result['item_id']),
         ], [], 201);
+    }
+
+    // ── Co-authoring ─────────────────────────────────────────────────────────
+    // Editors change title, summary and body only. Everything else — the ACL,
+    // slug, series, language, categories, editor list, publishing — stays the
+    // owner's. Docs: src/docs/dev/en/4-features/article-coauthoring.md.
+
+    /** The owner's editor list, from the save body. Absent = keep the stored one. */
+    private function setEditors(array &$datarray, array $input, string $ownerHash): void
+    {
+        if (!array_key_exists('editors', $input)) {
+            return;
+        }
+        $editors = ArticleCollab::cleanEditors((array) $input['editors'], $ownerHash);
+        if ($editors) {
+            \Zotlabs\Lib\IConfig::Set($datarray, 'article', 'editors', json_encode($editors));
+        } else {
+            \Zotlabs\Lib\IConfig::Delete($datarray, 'article', 'editors');
+        }
+    }
+
+    /** POST /spa/articles/:nick (save) or /restore from someone other than the owner. */
+    private function editorPost(array $channel): never
+    {
+        require_once 'include/items.php';
+        $observer = Auth::requireLoggedInJson();
+        $input    = Auth::$parsedBody;
+        $orig     = $this->editableArticle(intval($channel['channel_id']), $input, $observer);
+
+        match (\App::$argv[3] ?? '') {
+            ''        => null,
+            'restore' => $this->restore($orig, $input, $observer),
+            default   => Response::error(403, 'Permission denied'),
+        };
+
+        $body = trim($input['body'] ?? '');
+        if (!$body) {
+            Response::error(400, 'Body is required');
+        }
+        $this->saveText($orig, [
+            'title'    => escape_tags(trim($input['title'] ?? '')),
+            'summary'  => escape_tags(trim($input['summary'] ?? '')),
+            'body'     => $body,
+            // The format is the owner's: an editor's body is saved as the article's.
+            'mimetype' => $orig['mimetype'],
+        ], $observer);
+    }
+
+    /** The article named by post_id (or uuid), if $observer may edit it; otherwise a 403/404. */
+    private function editableArticle(int $uid, array $input, string $observer): array
+    {
+        $r = !empty($input['post_id'])
+            ? q("SELECT * FROM item WHERE id = %d AND uid = %d AND item_type = %d AND item_deleted = 0 LIMIT 1",
+                intval($input['post_id']), $uid, ITEM_TYPE_ARTICLE)
+            : q("SELECT * FROM item WHERE uuid = '%s' AND uid = %d AND item_type = %d AND item_deleted = 0 LIMIT 1",
+                dbesc((string) ($input['uuid'] ?? '')), $uid, ITEM_TYPE_ARTICLE);
+        if (!$r) {
+            Response::error(404, 'Article not found');
+        }
+        if (!ArticleCollab::canEdit($r[0], $observer)) {
+            Response::error(403, 'Permission denied');
+        }
+        return $r[0];
+    }
+
+    /** Store new text on an article, keeping everything else as it is; record it. */
+    private function saveText(array $orig, array $f, string $by): never
+    {
+        $acl = [$orig['allow_cid'], $orig['allow_gid'], $orig['deny_cid'], $orig['deny_gid'],
+            intval($orig['item_private']), $orig['public_policy']];
+        $f['body'] = $this->expandEmbedTokens($f['mimetype'], $f['body']);
+        $datarray  = $this->buildEditDatarray(intval($orig['id']), intval($orig['uid']), $f, [], false, $acl);
+        ArticleCollab::addAuthor($datarray, $by);
+
+        $result = item_store_update($datarray);
+        if (!$result['success']) {
+            logger('Articles::saveText error: ' . ($result['message'] ?? ''), LOGGER_DEBUG);
+            Response::error(500, 'Failed to update article');
+        }
+        // As the owner's save: item_store_update() re-detects the language.
+        q("UPDATE item SET lang = '%s' WHERE id = %d", dbesc($orig['lang']), intval($orig['id']));
+        \Zotlabs\Daemon\Master::Summon(['Notifier', 'edit_post', intval($orig['id'])]);
+        ArticleCollab::record($orig, $datarray, $by);
+
+        Response::send(['uuid' => $orig['uuid'], 'iid' => intval($orig['id'])]);
+    }
+
+    /** POST /spa/articles/:nick/restore { uuid, at }: save a past revision as the current text. */
+    private function restore(array $orig, array $input, string $by): never
+    {
+        $at = (string) ($input['at'] ?? '');
+        foreach (ArticleCollab::history(intval($orig['uid']), $orig['uuid']) as $v) {
+            if ($v['at'] === $at) {
+                $this->saveText($orig, [
+                    'title'    => $v['title'],
+                    'summary'  => $v['summary'],
+                    'body'     => $v['body'],
+                    'mimetype' => $v['mimetype'],
+                ], $by);
+            }
+        }
+        Response::error(404, 'Revision not found');
+    }
+
+    /** GET /spa/articles/:nick/history/:uuid — the revisions, newest first, for whoever may edit. */
+    private function getHistory(int $uid, string $observer, string $uuid): never
+    {
+        $r = q("SELECT * FROM item WHERE uuid = '%s' AND uid = %d AND item_type = %d AND item_deleted = 0 LIMIT 1",
+            dbesc($uuid), $uid, ITEM_TYPE_ARTICLE);
+        if (!$r) {
+            Response::error(404, 'Article not found');
+        }
+        if (!ArticleCollab::canEdit($r[0], $observer)) {
+            Response::error(403, 'Permission denied');
+        }
+        $h = array_reverse(ArticleCollab::history($uid, $uuid));
+        $people = [];
+        foreach (ArticleCollab::people(array_values(array_unique(array_column($h, 'by')))) as $p) {
+            $people[$p['hash']] = $p;
+        }
+        Response::send(['revisions' => array_map(fn($v) => [
+            'at'       => $v['at'],
+            'by'       => $people[$v['by']] ?? ['hash' => $v['by'], 'name' => ''],
+            'title'    => Response::decodeEntities($v['title']),
+            'summary'  => Response::decodeEntities($v['summary']),
+            'body'     => $v['body'],
+            'mimetype' => $v['mimetype'],
+        ], $h)]);
     }
 
     /**

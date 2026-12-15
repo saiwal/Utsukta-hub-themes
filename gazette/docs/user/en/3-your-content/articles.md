@@ -43,6 +43,17 @@ If you are the channel owner, look for a **New article** or **Write** button. Ar
 
 ![Article editor with title, summary, and body fields](articles/editor.png)
 
+## Writing Together
+
+An article can have more than one author. While editing your article, open **Editors** in the row of optional fields and pick the people who may edit it. They can be your connections on this hub or on other hubs (they edit while signed in through their own hub). Editors must be able to see the article, so check its audience too.
+
+- **What editors can change:** the title, the summary and the text. The audience, slug, series, language, categories, attachments, the editor list and deleting stay yours.
+- **Editing at the same time:** when the hub runs the live service, everyone who opens the editor works on one shared draft and sees each other's typing. **Save** publishes the shared text. Without the live service, the last save wins.
+- **Credit:** everyone who saved a change is listed under your name as "with …". This shows in this interface only; the classic Hubzilla pages and a shared copy of the article show only you.
+- **History:** **History** (in the article's ⋯ menu) lists the saved versions with who saved each. Pick one and **Restore this version** to save it again as the newest version; nothing is lost by restoring. Only you and your editors see the history.
+
+> **Note:** Editing the article on the classic Hubzilla pages (for example with the redbasic theme) resets its editor list and its co-author credits. The history is kept.
+
 ## Visiting Someone Else's Articles
 
 Navigate to `/articles/<their-nick>` to see their published articles. Only public articles are visible to visitors.

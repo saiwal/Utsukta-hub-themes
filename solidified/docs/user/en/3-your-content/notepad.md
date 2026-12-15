@@ -8,13 +8,13 @@ Navigate to `/notepad` or open **Notepad** from the sidebar.
 
 ## Writing a Note
 
-Type in the composer at the top of the page and click **Save**. Notes support BBCode, Markdown, or plain HTML — choose the format from the dropdown next to the save button.
+Click **New note** at the top of the page (on mobile, the floating button), type, and click **Save**. The composer opens in its own window: dock it to the corner to keep reading your notes, keep it as a dialog, or expand it to a full page. Notes support BBCode, Markdown, or plain HTML — choose the format from the dropdown next to the save button.
 
 Press **Ctrl+Enter** to save without reaching for the mouse.
 
 ## Editing a Note
 
-Hover a note card to reveal the **Edit** button. The composer loads with the existing content; save to update or **Cancel** to discard.
+Hover a note card to reveal the **Edit** button. The note opens in the composer window with its content and notebooks; save to update or **Cancel** to discard.
 
 On hubs that run the live sidecar, a note open in two of your tabs or devices is one live draft: what you type in one shows in the other at once. It's saved when you click save in either.
 

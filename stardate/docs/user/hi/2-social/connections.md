@@ -13,7 +13,7 @@ Connections क्षेत्र (`/directory`, या nav में **Director
 हर वह व्यक्ति जिससे आप जुड़े हैं।
 
 - **Search connections…** नाम या पते से किसी को ढूँढता है। **Filters** सूची को **Status** (pending, forum, unreachable…) से छोटा करता है, और **Sort by** उसका क्रम बदलता है।
-- **Connect** connection request भेजता है: कोई पता टाइप करके उस पर क्लिक करें। **Import from CSV** एक साथ कई जोड़ता है।
+- **Add connection** (ऊपर का मुख्य बटन; मोबाइल पर फ़्लोटिंग बटन) connection request भेजता है: कोई पता टाइप करके **Connect** पर क्लिक करें। **Import from CSV** एक साथ कई जोड़ता है।
 - **Pending** बैज का मतलब कोई request आपका इंतज़ार कर रही है। स्वीकार करने के लिए **Approve** पर क्लिक करें।
 - **Unreachable** का मतलब है कि वह contact जिन भी हब पर रहता है, सबने deliveries लेना बंद कर दिया है।
 - हर पंक्ति पर **Direct message** निजी बातचीत शुरू करता है। **More actions** में **Edit** (role, निकटता और अनुमतियाँ), **Details**, **Start chatroom** और **Remove** हैं।

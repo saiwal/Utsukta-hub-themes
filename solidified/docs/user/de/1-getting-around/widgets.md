@@ -108,6 +108,7 @@ Widgets mit einem ⚙ im Bearbeitungsmodus haben eigene Einstellungen: Kategorie
 | pomodoro              | any                                            | right, contentTop                             | -      | ✅       |
 | popular posts         | channel, profile, articles                     | right                                      | -      | -        |
 | popular articles      | channel, profile                               | right                                      | -      | -        |
+| quick actions         | hq                                             | contentTop                                 | -      | -        |
 | quick compose buttons | any                                            | contentTop                                    | -      | -        |
 | quick composer        | any (hq*, network*)                            | contentTop                                    | -      | -        |
 | quick note            | any (hq*)                                      | right                                      | -      | -        |
@@ -443,11 +444,16 @@ Listet die Artikel des Kanals mit der meisten Resonanz und hebt die meistgelesen
 ### Beliebte Karten
 
 Listet die Karten des Kanals mit der meisten Resonanz und hebt die hervor, auf die Leute am meisten reagiert oder über die sie am meisten gesprochen haben.
+<!-- quick_actions -->
+
+### Schnellaktionen
+
+Einschritt-Abkürzungen auf HQ (standardmäßig eine Viertelzeile breit): **Beitrag importieren** holt einen Beitrag von einem anderen Hubzilla- oder Fediverse-Server über seinen Link und öffnet ihn samt Antworten; **Verbinden** schickt eine Verbindungsanfrage an eine Adresse; **Datei hochladen** legt Dateien im obersten Ordner deiner Cloud ab; **Link merken** speichert einen Link in deinen Lesezeichen; **Neuer Chatraum** erstellt einen Raum und öffnet ihn. Jede Kachel erscheint nur, solange ihre App installiert ist. Für neue Beiträge, Artikel und Notizen gibt es **Schnell verfassen**.
 <!-- quick_compose_btns -->
 
 ### Schnell verfassen
 
-Eine Reihe von Schnellstart-Schaltflächen für einen neuen Beitrag, eine Direktnachricht, Webseite, Wiki-Seite oder einen Artikel – jede Schaltfläche erscheint nur, wenn die passende App installiert ist.
+Eine Reihe von Schnellstart-Schaltflächen für einen neuen Beitrag, eine Direktnachricht, einen Artikel, eine Karte, Notiz oder einen Termin – jede Schaltfläche erscheint nur, wenn die passende App installiert ist.
 <!-- quick_composer -->
 
 ### Beitragseditor

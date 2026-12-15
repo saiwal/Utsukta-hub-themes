@@ -108,6 +108,7 @@
 | pomodoro              | any                                            | right, contentTop                             | -      | ✅       |
 | popular posts         | channel, profile, articles                     | right                                      | -      | -        |
 | popular articles      | channel, profile                               | right                                      | -      | -        |
+| quick actions         | hq                                             | contentTop                                 | -      | -        |
 | quick compose buttons | any                                            | contentTop                                    | -      | -        |
 | quick composer        | any (hq*, network*)                            | contentTop                                    | -      | -        |
 | quick note            | any (hq*)                                      | right                                      | -      | -        |
@@ -443,11 +444,16 @@ Graph के बगल में बैठता है और तय करत�
 ### Popular Cards
 
 चैनल के सबसे ज़्यादा engagement वाले cards की सूची, वे सामने लाते हुए जिन पर लोगों ने सबसे ज़्यादा प्रतिक्रिया या चर्चा की।
+<!-- quick_actions -->
+
+### त्वरित कार्य
+
+HQ पर एक-कदम वाले शॉर्टकट (डिफ़ॉल्ट रूप से पंक्ति की एक-चौथाई चौड़ाई): **पोस्ट आयात करें** किसी दूसरे Hubzilla या फ़ेडिवर्स सर्वर की पोस्ट उसके लिंक से लाकर जवाबों सहित खोलता है; **कनेक्ट करें** किसी पते पर connection request भेजता है; **फ़ाइल अपलोड करें** फ़ाइलें आपके क्लाउड के सबसे ऊपर के फ़ोल्डर में रखता है; **लिंक बुकमार्क करें** लिंक को आपके बुकमार्क में सहेजता है; **नया चैटरूम** रूम बनाकर खोलता है। हर टाइल तभी दिखती है जब उसका ऐप इंस्टॉल हो। नई पोस्ट, लेख और नोट्स के लिए **Quick compose** इस्तेमाल करें।
 <!-- quick_compose_btns -->
 
 ### Quick Compose
 
-नई पोस्ट, direct message, webpage, wiki पेज या article शुरू करने के लिए जल्दी खोलने वाले बटनों की पंक्ति — हर बटन तभी दिखता है जब उसका ऐप इंस्टॉल हो।
+नई पोस्ट, direct message, article, card, note या event शुरू करने के लिए जल्दी खोलने वाले बटनों की पंक्ति — हर बटन तभी दिखता है जब उसका ऐप इंस्टॉल हो।
 <!-- quick_composer -->
 
 ### Post Composer

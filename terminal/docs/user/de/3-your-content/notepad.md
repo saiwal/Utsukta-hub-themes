@@ -9,7 +9,7 @@ Geh zu `/notepad` oder öffne **Notizblock** in der Seitenleiste.
 <!-- writing_a_note -->
 ## Eine Notiz schreiben
 
-Tippe in den Editor oben auf der Seite und klick auf **Speichern**. Notizen unterstützen BBCode, Markdown oder einfaches HTML – das Format wählst du im Auswahlfeld neben der Speichern-Schaltfläche.
+Klick oben auf der Seite auf **Neue Notiz** (mobil der schwebende Knopf), tippe und klick auf **Speichern**. Der Editor öffnet sich in einem eigenen Fenster: dock ihn in die Ecke, um weiter deine Notizen zu lesen, lass ihn als Dialog oder vergrößere ihn zur ganzen Seite. Notizen unterstützen BBCode, Markdown oder einfaches HTML – das Format wählst du im Auswahlfeld neben der Speichern-Schaltfläche.
 
 Drück **Strg+Enter**, um zu speichern, ohne zur Maus zu greifen.
 

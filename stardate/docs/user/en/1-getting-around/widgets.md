@@ -98,6 +98,7 @@ Widgets with a ⚙ in edit mode have their own settings: Categories, Tags, Archi
 | pomodoro              | any                                            | right, contentTop                             | -      | ✅       |
 | popular posts         | channel, profile, articles                     | right                                      | -      | -        |
 | popular articles      | channel, profile                               | right                                      | -      | -        |
+| quick actions         | hq                                             | contentTop                                 | -      | -        |
 | quick compose buttons | any                                            | contentTop                                    | -      | -        |
 | quick composer        | any (hq*, network*)                            | contentTop                                    | -      | -        |
 | quick note            | any (hq*)                                      | right                                      | -      | -        |
@@ -432,11 +433,16 @@ Lists the channel's articles with the most engagement, surfacing the most-read o
 ### Popular Cards
 
 Lists the channel's cards with the most engagement, surfacing the ones people have reacted to or discussed most.
+<!-- quick_actions -->
+
+### Quick Actions
+
+One-step shortcuts on HQ (a quarter of the row by default): **Import post** fetches a post from another Hubzilla or fediverse server by its link and opens it with its replies; **Connect** sends a connection request to an address; **Upload file** puts files in your cloud's top folder; **Bookmark link** saves a link to your bookmarks; **New chatroom** creates a room and opens it. Each tile shows only while its app is installed. For new posts, articles and notes, use **Quick compose**.
 <!-- quick_compose_btns -->
 
 ### Quick Compose
 
-A row of quick-launch buttons for starting a new post, direct message, webpage, wiki page, or article — each button only appears if its corresponding app is installed.
+A row of quick-launch buttons for starting a new post, direct message, article, card, note or event — each button only appears if its corresponding app is installed.
 <!-- quick_composer -->
 
 ### Post Composer

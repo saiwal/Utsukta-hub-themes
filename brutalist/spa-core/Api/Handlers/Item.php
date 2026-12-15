@@ -1805,6 +1805,9 @@ class Item
             json_return_and_die(['error' => 'Permission denied']);
         }
 
+        if (intval($i['item_type']) === ITEM_TYPE_ARTICLE)
+            \Utsukta\SpaCore\Api\ArticleCollab::forget(intval($i['uid']), $i['uuid']);
+
         if ($local_delete && !$can_delete) {
             // Local-only removal: just this one row (drop_item()'s internal
             // cascade also removes same-uid child comments under it). No sync

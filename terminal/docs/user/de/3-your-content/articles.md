@@ -49,6 +49,18 @@ Als Kanalbesitzer findest du eine Schaltfläche **Neuer Artikel** oder **Schreib
 
 ![Artikeleditor mit Feldern für Titel, Zusammenfassung und Text](../../en/3-your-content/articles/editor.png)
 
+<!-- writing_together -->
+## Gemeinsam schreiben
+
+Ein Artikel kann mehrere Autorinnen und Autoren haben. Öffne beim Bearbeiten deines Artikels in der Zeile der optionalen Felder **Mitwirkende** und wähle die Personen aus, die ihn bearbeiten dürfen. Das können deine Verbindungen auf diesem Hub oder auf anderen Hubs sein (sie bearbeiten, während sie über ihren eigenen Hub angemeldet sind). Mitwirkende müssen den Artikel sehen können, prüfe also auch sein Publikum.
+
+- **Was Mitwirkende ändern können:** Titel, Zusammenfassung und Text. Publikum, Kurzname, Serie, Sprache, Kategorien, Anhänge, die Liste der Mitwirkenden und das Löschen bleiben bei dir.
+- **Gleichzeitig bearbeiten:** Wenn der Hub den Live-Dienst betreibt, arbeiten alle, die den Editor öffnen, an einem gemeinsamen Entwurf und sehen, was die anderen tippen. **Speichern** veröffentlicht den gemeinsamen Text. Ohne Live-Dienst gilt die letzte Speicherung.
+- **Nennung:** Alle, die eine Änderung gespeichert haben, stehen unter deinem Namen als „mit …“. Das zeigt nur diese Oberfläche; die klassischen Hubzilla-Seiten und eine geteilte Kopie des Artikels nennen nur dich.
+- **Verlauf:** **Verlauf** (im ⋯-Menü des Artikels) listet die gespeicherten Versionen und wer sie gespeichert hat. Wähle eine aus und **Diese Version wiederherstellen**, um sie erneut als neueste Version zu speichern; dabei geht nichts verloren. Den Verlauf sehen nur du und deine Mitwirkenden.
+
+> **Hinweis:** Wird der Artikel auf den klassischen Hubzilla-Seiten bearbeitet (zum Beispiel mit dem Theme redbasic), werden die Liste der Mitwirkenden und ihre Nennung zurückgesetzt. Der Verlauf bleibt erhalten.
+
 <!-- visiting_someone_elses_articles -->
 ## Die Artikel von jemand anderem lesen
 

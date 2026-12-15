@@ -41,6 +41,7 @@ client                          PHP (/spa)                         sidecar (Bun)
 | `doc:wiki:<nick>:<wiki resource_id>:<base64url page URL name>` | `view_wiki` plus the wiki's own read (`NativeWiki::get_permissions`); writers per its write | A co-editing room (below) |
 | `cards:<nick>` | `view_pages` on the channel (visitors too); off with the `collab` feature | `cards` (no data): a card was created, edited, moved, reordered or deleted, or the boards changed — `Cards::post()` and card deletes in `Item.php`, via `Live::cardsChanged()` at shutdown. `KanbanBoard` refetches |
 | `doc:note:<base64url mid>` | the note's owner, signed in locally (notes are owner-only) | A co-editing room |
+| `doc:article:<base64url mid>` | the article's owner and the editors it names (`ArticleCollab::canEdit`); everyone admitted writes, readers never join | A co-editing room (`ArticleComposer`) |
 | `doc:file:<nick>:<base64url display path>` | an `.excalidraw` file: `view_storage` + the file's ACL; writers need `write_storage` (what core's DAV put checks) | A co-editing room (Excalidraw) |
 
 Where they come from: `chat_post` / `item_stored` / `enotify_store_end` hooks (`hooks/live.php` →

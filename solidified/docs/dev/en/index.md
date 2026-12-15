@@ -40,6 +40,7 @@ This is the developer reference for **hubzilla-spa**, a Solid.js single-page app
 
 - [Jellyfin](jellyfin): Jellyfin player: browser-direct architecture, player store, remote/WebSocket, SyncPlay parties, video/HLS, clips, profile card, API quirks
 - [Drafts](drafts): Draft storage, the composer autosave/pending-draft mechanism, and the HQ DraftsWidget
+- [Co-authored articles](article-coauthoring): Editors, live co-editing, co-author credits and revision history for articles
 - [Cards and kanban](cards-kanban): Card metadata, the card face, and the kanban board (boards as categories, columns as decks)
 - [Stream sorting](stream-sorting): Post sort orders, the ranked (top/hot/discussed/controversial) algorithms, and the shared SortSelect control
 - [Cart](cart): The shop on the cart addon's storage: access products (privacy groups), subscriptions and their cron, tax, buyer options, payment settlement

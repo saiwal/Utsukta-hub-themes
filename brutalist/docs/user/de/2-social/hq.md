@@ -11,9 +11,12 @@ Eine Reihe von Schaltflächen über dem vollen Editor, um schnell in andere Inha
 
 - **Neuer Beitrag** – öffnet den Beitragseditor.
 - **Neue Nachricht** – öffnet eine leere Direktnachricht.
-- **Neue Webseite** – öffnet den Webseiten-Editor für eine neue Seite.
-- **Neue Wiki-Seite** – öffnet deine Wikis, damit du eines wählen oder anlegen und eine Seite hinzufügen kannst.
 - **Neuer Artikel** – öffnet den Artikel-Editor.
+- **Neue Karte** – öffnet den Karten-Editor.
+- **Neue Notiz** – öffnet den Notiz-Editor, damit du eine private Notiz festhalten kannst, ohne HQ zu verlassen.
+- **Neuer Termin** – öffnet den Termin-Editor.
+
+Jeder öffnet sich im Editor-Fenster, das du andocken, als Dialog lassen oder zur ganzen Seite vergrößern kannst. Beitrag importieren, Verbinden, Hochladen und Lesezeichen findest du im Widget **Schnellaktionen**.
 
 ![Widget Schnell verfassen mit seiner Schaltflächenreihe](../../en/2-social/hq/quick-compose.png)
 

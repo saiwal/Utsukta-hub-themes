@@ -106,6 +106,7 @@ class Live
     // ── Co-editing docs: `doc:<type>:<ref>` ────────────────────────────────
     //   doc:wiki:<nick>:<wiki resource_id>:<base64url of the page's URL name>
     //   doc:note:<base64url of the note's mid>
+    //   doc:article:<base64url of the article's mid>
     //   doc:file:<nick>:<base64url of an .excalidraw file's display path>
     // The same permission checks as the endpoints that read and save them.
 
@@ -119,6 +120,10 @@ class Live
             return '';
         if ($d['type'] === 'note')
             return local_channel() === $d['uid'] ? 'w' : '';
+        if ($d['type'] === 'article')
+            // As Articles' save: the owner and the editors they named. Readers
+            // never join: the shared draft is unpublished text.
+            return \Utsukta\SpaCore\Api\ArticleCollab::canEdit($d['row'], $observer) ? 'w' : '';
         if ($d['type'] === 'file') {
             // As /cloud: view_storage + the file's own ACL to read; overwriting
             // it (core's DAV put) needs only write_storage.
@@ -146,6 +151,12 @@ class Live
             $r = $mid === '' ? null : q("SELECT id, uid, body, mimetype FROM item WHERE mid = '%s'
                     AND item_type = %d AND item_deleted = 0 LIMIT 1", dbesc($mid), intval(ITEM_TYPE_CUSTOM));
             return $r ? ['type' => 'note', 'uid' => intval($r[0]['uid']), 'row' => $r[0]] : null;
+        }
+        if ($type === 'article') {
+            $mid = self::b64u($ref);
+            $r = $mid === '' ? null : q("SELECT * FROM item WHERE mid = '%s'
+                    AND item_type = %d AND item_deleted = 0 LIMIT 1", dbesc($mid), intval(ITEM_TYPE_ARTICLE));
+            return $r ? ['type' => 'article', 'uid' => intval($r[0]['uid']), 'row' => $r[0]] : null;
         }
         if ($type === 'file') {
             // An Excalidraw scene in a channel's cloud, by its display path.
@@ -188,8 +199,8 @@ class Live
         $d = self::resolveDoc(substr($topic, 4));
         if (!$d)
             return null;
-        if ($d['type'] === 'note')
-            // As Handlers/Notes serves `body` to the composer.
+        if ($d['type'] === 'note' || $d['type'] === 'article')
+            // As Handlers/Notes and Articles serve `body` to the composer.
             return \Utsukta\SpaCore\Api\ContentTypes::decode($d['row']['body'], $d['row']['mimetype'] ?? '');
         if ($d['type'] === 'file') {
             // The scene file as stored (Files::downloadFile's two storage kinds).
