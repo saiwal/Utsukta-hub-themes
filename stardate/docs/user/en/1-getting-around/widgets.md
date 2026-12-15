@@ -133,6 +133,11 @@ Shows a brief description of the hub.
 ### Activity Heatmap
 
 Displays a channels activity(posts made) as a heatmap. Activity heatmap is a visual chart that uses colour intensity to show where and when users concentrate their actions. Darker or warmer colours indicate higher activity; lighter or cooler colours show lower activity.
+<!-- bonsai -->
+
+### Bonsai
+
+A small ASCII bonsai that grows with the channel's posts. Its shape is unique to the channel, a year of posting makes it bigger, the last 30 days decide how full its leaves are, and the leaves follow the season. A quiet month leaves it bare, but it never dies.
 <!-- addons_info -->
 
 ### Addons Info

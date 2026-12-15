@@ -144,6 +144,11 @@ Zeigt eine kurze Beschreibung des Hubs.
 ### Aktivitäts-Heatmap
 
 Zeigt die Aktivität eines Kanals (verfasste Beiträge) als Heatmap. Eine Aktivitäts-Heatmap ist ein Diagramm, das mit der Farbintensität zeigt, wann jemand besonders aktiv war. Dunklere oder wärmere Farben stehen für mehr Aktivität, hellere oder kühlere für weniger.
+<!-- bonsai -->
+
+### Bonsai
+
+Ein kleiner ASCII-Bonsai, der mit den Beiträgen des Kanals wächst. Seine Form ist für jeden Kanal eigen, ein Jahr voller Beiträge lässt ihn größer werden, die letzten 30 Tage bestimmen, wie dicht sein Laub ist, und die Blätter folgen der Jahreszeit. Nach einem ruhigen Monat ist er kahl, aber er stirbt nie.
 <!-- addons_info -->
 
 ### Addons-Info
