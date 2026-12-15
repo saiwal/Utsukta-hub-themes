@@ -441,6 +441,11 @@ class Profile
 
         $sql_extra = item_normal($uid);
         $sql_extra .= item_permissions_sql($uid, $observer_xchan);
+        // Posts only: not the FEP-171b conversation-container rows (verb
+        // Add/Remove — one per comment or like on the channel's threads, stored
+        // as wall thread tops), and not DMs, so the owner and DM recipients see
+        // the same activity as everyone else.
+        $sql_extra .= " AND item.verb NOT IN ('Add', 'Remove') AND item.item_private != 2 ";
 
         $rows = q(
             "SELECT DATE(item.created) AS d, COUNT(*) AS c
