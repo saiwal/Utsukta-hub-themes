@@ -455,6 +455,19 @@ class Profile
             dbesc($since)
         );
 
+        // Oldest wall post the observer may see: the channel's age for the
+        // Bonsai widget (channel has no created column; account_created is
+        // account-wide and private).
+        $first = q(
+            "SELECT MIN(item.created) AS f
+               FROM item
+              WHERE item.uid = %d
+                AND item.item_wall = 1
+                AND item.item_thread_top = 1
+                $sql_extra",
+            $uid
+        );
+
         $counts = [];
         foreach ($rows ?: [] as $r) {
             $counts[(string) $r['d']] = intval($r['c']);
@@ -464,6 +477,7 @@ class Profile
             'days'   => self::ACTIVITY_DAYS,
             'since'  => $since,
             'counts' => $counts,
+            'first'  => $first[0]['f'] ?? null,
         ]);
     }
 }

@@ -148,7 +148,7 @@ Zeigt die Aktivität eines Kanals (verfasste Beiträge) als Heatmap. Eine Aktivi
 
 ### Bonsai
 
-Ein kleiner ASCII-Bonsai, der mit den Beiträgen des Kanals wächst. Seine Form ist für jeden Kanal eigen, ein Jahr voller Beiträge lässt ihn größer werden, die letzten 30 Tage bestimmen, wie dicht sein Laub ist, und die Blätter folgen der Jahreszeit. Nach einem ruhigen Monat ist er kahl, aber er stirbt nie.
+Ein kleiner ASCII-Bonsai, der mit den Beiträgen des Kanals wächst. Seine Form ist für jeden Kanal eigen, er wächst mit dem Alter des Kanals (anfangs ein Setzling, nach etwa drei Jahren ausgewachsen), die Beiträge des Jahres lassen ihn etwas mehr verzweigen, die letzten 30 Tage bestimmen, wie dicht sein Laub ist, und die Blätter folgen der Jahreszeit. Nach einem ruhigen Monat ist er kahl, aber er stirbt nie.
 <!-- addons_info -->
 
 ### Addons-Info
