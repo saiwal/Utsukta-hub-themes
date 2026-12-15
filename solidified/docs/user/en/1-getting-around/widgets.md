@@ -137,7 +137,7 @@ Displays a channels activity(posts made) as a heatmap. Activity heatmap is a vis
 
 ### Bonsai
 
-A small ASCII bonsai that grows with the channel's posts. Its shape is unique to the channel, it grows with the channel's age (a sapling at first, full grown after about three years), the year's posts make it branch out a little more, the last 30 days decide how full its leaves are, and the leaves follow the season. A quiet month leaves it bare, but it never dies.
+The Activity Heatmap's second view: in edit mode, open the widget's settings and pick *Bonsai* under *View*. On HQ it starts as the bonsai. A small ASCII bonsai that grows with the channel's posts. Its shape is unique to the channel, it grows with the channel's age (a sapling at first, full grown after about three years), the year's posts make it branch out a little more, the last 30 days decide how full its leaves are, and the leaves follow the season. A quiet month leaves it bare, but it never dies.
 <!-- addons_info -->
 
 ### Addons Info
