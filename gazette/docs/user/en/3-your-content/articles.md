@@ -11,7 +11,7 @@ Navigate to `/articles/<nick>` to see a channel's articles.
 The articles listing shows cards for each published article:
 - **Title**
 - **Summary / excerpt**
-- **Author** and **publish date**
+- **Authors** (you first, then everyone who saved a change) and **publish date**. Hover a name — or tap it on a phone — to see that person's card
 - **Category** and **tags** (if set)
 
 Click an article card to read the full article.
@@ -45,11 +45,11 @@ If you are the channel owner, look for a **New article** or **Write** button. Ar
 
 ## Writing Together
 
-An article can have more than one author. While editing your article, open **Editors** in the row of optional fields and pick the people who may edit it. They can be your connections on this hub or on other hubs (they edit while signed in through their own hub). Editors must be able to see the article, so check its audience too.
+An article can have more than one author. While editing your article, open **Editors** in the row of optional fields and pick the people who may edit it. They can be your connections on this hub or on other hubs (they edit while signed in through their own hub). You can also pick a **privacy group**: everyone in it may edit, and so does anyone you add to the group later; taking someone out of the group takes the right away. Editors must be able to see the article, so check its audience too.
 
 - **What editors can change:** the title, the summary and the text. The audience, slug, series, language, categories, attachments, the editor list and deleting stay yours.
 - **Editing at the same time:** when the hub runs the live service, everyone who opens the editor works on one shared draft and sees each other's typing. **Save** publishes the shared text. Without the live service, the last save wins.
-- **Credit:** everyone who saved a change is listed under your name as "with …". This shows in this interface only; the classic Hubzilla pages and a shared copy of the article show only you.
+- **Credit:** everyone who saved a change is named next to you in the byline, the way a paper lists its authors ("You, Ana and Ben"). Naming someone as an editor doesn't credit them on its own: they appear once they save a change. A long list folds into "N more". The credit shows in this interface only; the classic Hubzilla pages and a shared copy of the article show only you.
 - **History:** **History** (in the article's ⋯ menu) lists the saved versions with who saved each. Pick one and **Restore this version** to save it again as the newest version; nothing is lost by restoring. Only you and your editors see the history.
 
 > **Note:** Editing the article on the classic Hubzilla pages (for example with the redbasic theme) resets its editor list and its co-author credits. The history is kept.

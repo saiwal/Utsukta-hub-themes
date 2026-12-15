@@ -22,7 +22,9 @@ Klick auf einen Raumnamen, um ihn zu betreten.
 Im Raum siehst du:
 - **Nachrichtenverlauf** – scrollbares Protokoll der letzten Nachrichten
 - **Eingabefeld** – unten, zum Tippen und Senden
-- **Teilnehmerliste** – wer sonst im Raum ist (falls angezeigt)
+- **Teilnehmerliste** – der Personen-Knopf in der Titelleiste zeigt, wer im Raum ist
+
+Fahre mit der Maus über Bild oder Namen eines Absenders oder über jemanden in der Teilnehmerliste (am Handy: tippen), um die Karte der Person zu sehen: Profil-Link, Verbinden, Nachricht und die anderen Aktionen, die du von Beiträgen kennst. Direktnachrichten im Messenger funktionieren genauso.
 
 ![Chatraum mit Nachrichtenverlauf, Eingabefeld und Teilnehmerliste](../../en/2-social/chat/room.png)
 

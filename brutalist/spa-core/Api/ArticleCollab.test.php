@@ -4,7 +4,8 @@ if (PHP_SAPI !== 'cli') exit;   // deployed into the web root by the build; neve
  * Co-authored articles (Api/ArticleCollab.php, Handlers/Articles.php): an
  * owner names an editor, the editor saves through their own narrower path,
  * a stranger is refused, the history records every save and a restore brings
- * an old version back. Uses the throwaway channels utsuktaspike (owner),
+ * an old version back, and a privacy group named as editor lets its current
+ * members edit. Uses the throwaway channels utsuktaspike (owner),
  * utsuktafriend (editor) and utsuktathird (stranger); skips without them.
  * The probe article and its history are deleted at the end.
  *
@@ -28,6 +29,7 @@ require_once $autoload;
 
 const OWNER = 'utsuktaspike', EDITOR = 'utsuktafriend', STRANGER = 'utsuktathird';
 const TITLE = 'ArticleCollab probe';
+const GROUP_HASH = 'articlecollab-probe-group';
 
 // ── Step mode: act as <nick> and make one call ──────────────────────────────
 //   php ArticleCollab.test.php step <nick> <get|post|access> <argv3> <argv4> <json>
@@ -87,6 +89,9 @@ function cleanup(): void
         q("DELETE FROM item WHERE id = %d OR parent = %d", intval($i['id']), intval($i['id']));
         \Utsukta\SpaCore\Api\ArticleCollab::forget($uid, $i['uuid']);
     }
+    foreach (q("SELECT id FROM pgrp WHERE hash = '%s'", GROUP_HASH) ?: [] as $g)
+        q("DELETE FROM pgrp_member WHERE gid = %d", intval($g['id']));
+    q("DELETE FROM pgrp WHERE hash = '%s'", GROUP_HASH);
 }
 $single = fn(string $nick, string $uuid) => step($nick, 'get', [], $uuid)['data']['article'] ?? [];
 
@@ -131,6 +136,21 @@ try {
 
     step(OWNER, 'post', ['post_id' => $iid, 'title' => TITLE, 'body' => 'First text.', 'lang' => 'en', 'editors' => []]);
     check('removed editor may no longer save', step(EDITOR, 'post', ['post_id' => $iid, 'title' => TITLE, 'body' => 'Late.'])['error']['status'] ?? null, 403);
+
+    // A privacy group as editor: its members edit while they're in it.
+    $ouid = intval($ch[OWNER]['channel_id']);
+    q("INSERT INTO pgrp (hash, uid, visible, gname) VALUES ('%s', %d, 0, '%s')", GROUP_HASH, $ouid, dbesc(TITLE));
+    $gid = intval(q("SELECT id FROM pgrp WHERE hash = '%s'", GROUP_HASH)[0]['id']);
+    q("INSERT INTO pgrp_member (uid, gid, xchan) VALUES (%d, %d, '%s')", $ouid, $gid, dbesc($ch[STRANGER]['channel_hash']));
+    step(OWNER, 'post', ['post_id' => $iid, 'title' => TITLE, 'body' => 'First text.', 'lang' => 'en', 'editor_groups' => [GROUP_HASH, 'no-such-group']]);
+    check('editor groups: own groups only', array_column($single(OWNER, $uuid)['editor_groups'] ?? [], 'hash'), [GROUP_HASH]);
+    check('group member may edit', $single(STRANGER, $uuid)['can_edit'] ?? null, true);
+    check('group member not credited before editing', in_array($ch[STRANGER]['channel_hash'], array_column($single(STRANGER, $uuid)['authors'] ?? [], 'hash'), true), false);
+    step(STRANGER, 'post', ['post_id' => $iid, 'title' => TITLE, 'body' => 'Group member text.']);
+    check('group member credited once they edit', in_array($ch[STRANGER]['channel_hash'], array_column($single(STRANGER, $uuid)['authors'] ?? [], 'hash'), true), true);
+    check('non-member still may not', $single(EDITOR, $uuid)['can_edit'] ?? null, false);
+    q("DELETE FROM pgrp_member WHERE gid = %d", $gid);
+    check('member taken out of the group may not', $single(STRANGER, $uuid)['can_edit'] ?? null, false);
 } finally {
     cleanup();
 }

@@ -467,6 +467,7 @@ trait ItemCollection
                 'address' => $item['author']['xchan_addr']           ?? '',
                 'url'     => $item['author']['xchan_url']            ?? '',
                 'hash'    => $item['author']['xchan_hash']           ?? '',
+                'network' => $item['author']['xchan_network']        ?? '',
                 'photo'   => [
                     'src'      => $item['author']['xchan_photo_m']        ?? '',
                     'mimetype' => $item['author']['xchan_photo_mimetype'] ?? '',

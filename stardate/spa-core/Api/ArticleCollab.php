@@ -43,12 +43,47 @@ class ArticleCollab
         return array_values(array_filter($in, fn($h) => in_array($h, $known, true)));
     }
 
+    /** The owner's chosen editor groups: their own live privacy groups only, capped. */
+    public static function cleanGroups(array $in, int $uid): array
+    {
+        $in = array_slice(array_values(array_unique(array_filter($in, fn($h) => is_string($h) && $h !== ''))), 0, self::MAX_EDITORS);
+        if (!$in)
+            return [];
+        $r = q("SELECT hash FROM pgrp WHERE uid = %d AND deleted = 0 AND hash IN ("
+            . implode(',', array_map(fn($h) => "'" . dbesc($h) . "'", $in)) . ")", $uid);
+        $known = array_column($r ?: [], 'hash');
+        return array_values(array_filter($in, fn($h) => in_array($h, $known, true)));
+    }
+
+    /** Privacy-group hashes → [{hash, name}] in the given order (deleted groups dropped). */
+    public static function groups(int $uid, array $hashes): array
+    {
+        if (!$hashes)
+            return [];
+        $r = q("SELECT hash, gname FROM pgrp WHERE uid = %d AND deleted = 0 AND hash IN ("
+            . implode(',', array_map(fn($h) => "'" . dbesc($h) . "'", $hashes)) . ")", $uid);
+        $by = array_column($r ?: [], 'gname', 'hash');
+        return array_values(array_filter(array_map(
+            fn($h) => isset($by[$h]) ? ['hash' => $h, 'name' => Response::decodeEntities($by[$h])] : null, $hashes)));
+    }
+
+    /** Is $observer a current member of one of the owner's groups $hashes? */
+    private static function inGroups(int $uid, array $hashes, string $observer): bool
+    {
+        if (!$hashes)
+            return false;
+        return (bool) q("SELECT pgrp_member.id FROM pgrp_member INNER JOIN pgrp ON pgrp.id = pgrp_member.gid
+            WHERE pgrp.uid = %d AND pgrp.deleted = 0 AND pgrp_member.xchan = '%s' AND pgrp.hash IN ("
+            . implode(',', array_map(fn($h) => "'" . dbesc($h) . "'", $hashes)) . ") LIMIT 1",
+            $uid, dbesc($observer));
+    }
+
     /** xchan hashes → [{hash, name, url, photo}] in the given order. */
     public static function people(array $hashes): array
     {
         if (!$hashes)
             return [];
-        $r = q("SELECT xchan_hash, xchan_name, xchan_url, xchan_photo_s, xchan_addr FROM xchan WHERE xchan_hash IN ("
+        $r = q("SELECT xchan_hash, xchan_name, xchan_url, xchan_photo_s, xchan_addr, xchan_network FROM xchan WHERE xchan_hash IN ("
             . implode(',', array_map(fn($h) => "'" . dbesc($h) . "'", $hashes)) . ")");
         $by = [];
         foreach ($r ?: [] as $x)
@@ -58,13 +93,15 @@ class ArticleCollab
                 'address' => $x['xchan_addr'],
                 'url'     => $x['xchan_url'],
                 'photo'   => $x['xchan_photo_s'],
+                'network' => $x['xchan_network'],
             ];
         return array_values(array_filter(array_map(fn($h) => $by[$h] ?? null, $hashes)));
     }
 
     /**
      * May $observer save this article (an item row)? The owner always; an
-     * editor while they're on the list *and* may still see the article.
+     * editor while they're on the list (or in one of its editor groups, as
+     * the group stands now) *and* may still see the article.
      */
     public static function canEdit(array $item, string $observer): bool
     {
@@ -74,7 +111,8 @@ class ArticleCollab
         if (local_channel() === $uid)
             return true;
         $editors = self::hashList(self::iconfig(intval($item['id']), 'editors'));
-        if (!in_array($observer, $editors, true))
+        if (!in_array($observer, $editors, true)
+            && !self::inGroups($uid, self::hashList(self::iconfig(intval($item['id']), 'editor_groups')), $observer))
             return false;
         if (!perm_is_allowed($uid, $observer, 'view_pages'))
             return false;

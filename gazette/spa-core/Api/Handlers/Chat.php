@@ -495,7 +495,7 @@ class Chat
 
         if ($afterId) {
             $msgs = q(
-                "SELECT chat.*, xchan.xchan_name, xchan.xchan_photo_m, xchan.xchan_url
+                "SELECT chat.*, xchan.xchan_name, xchan.xchan_photo_m, xchan.xchan_url, xchan.xchan_addr, xchan.xchan_network
                  FROM chat
                  LEFT JOIN xchan ON xchan.xchan_hash = chat.chat_xchan
                  WHERE chat.chat_room = %d AND chat.chat_id > %d
@@ -507,7 +507,7 @@ class Chat
             );
         } elseif ($since) {
             $msgs = q(
-                "SELECT chat.*, xchan.xchan_name, xchan.xchan_photo_m, xchan.xchan_url
+                "SELECT chat.*, xchan.xchan_name, xchan.xchan_photo_m, xchan.xchan_url, xchan.xchan_addr, xchan.xchan_network
                  FROM chat
                  LEFT JOIN xchan ON xchan.xchan_hash = chat.chat_xchan
                  WHERE chat.chat_room = %d AND chat.created > '%s'
@@ -519,7 +519,7 @@ class Chat
             );
         } else {
             $msgs = q(
-                "SELECT chat.*, xchan.xchan_name, xchan.xchan_photo_m, xchan.xchan_url
+                "SELECT chat.*, xchan.xchan_name, xchan.xchan_photo_m, xchan.xchan_url, xchan.xchan_addr, xchan.xchan_network
                  FROM chat
                  LEFT JOIN xchan ON xchan.xchan_hash = chat.chat_xchan
                  WHERE chat.chat_room = %d
@@ -544,12 +544,14 @@ class Chat
                 'author_avatar' => $m['xchan_photo_m'] ?? '',
                 'author_url'  => $m['xchan_url'] ?? '',
                 'author_hash' => $m['chat_xchan'],
+                'author_addr' => $m['xchan_addr'] ?? '',
+                'author_network' => $m['xchan_network'] ?? '',
             ];
         }
 
         // Also return presence list
         $presence = q(
-            "SELECT cp_xchan, xchan.xchan_name, xchan.xchan_photo_m, xchan.xchan_url, cp_status
+            "SELECT cp_xchan, xchan.xchan_name, xchan.xchan_photo_m, xchan.xchan_url, xchan.xchan_addr, xchan.xchan_network, cp_status
              FROM chatpresence
              LEFT JOIN xchan ON xchan.xchan_hash = cp_xchan
              WHERE cp_room = %d",
@@ -563,6 +565,8 @@ class Chat
                 'name'   => Response::decodeEntities($p['xchan_name'] ?? ''),
                 'avatar' => $p['xchan_photo_m'] ?? '',
                 'url'    => $p['xchan_url'] ?? '',
+                'addr'    => $p['xchan_addr'] ?? '',
+                'network' => $p['xchan_network'] ?? '',
                 'status' => $p['cp_status'],
             ];
         }

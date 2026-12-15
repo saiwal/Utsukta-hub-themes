@@ -57,20 +57,25 @@ class Articles
         return [
             'lang'              => $item['lang'] ?? '',
             'translation_group' => $iconfig['article/translation_group'] ?? null,
+            // The byline's co-authors: everyone besides the owner who saved a version.
+            // ponytail: one xchan query per article that has any; batch per page if lists get slow.
+            'authors'           => ArticleCollab::people(ArticleCollab::hashList($iconfig['article/authors'] ?? null)),
         ];
     }
 
     /** Siblings sharing this article's translation group. */
     private function afterSingle(array &$root, int $profile_uid, string $permission_sql, string $nick): void
     {
-        // Co-authoring: who wrote it besides the owner, whether this observer
-        // may edit, and (for the owner's composer) the editor list.
+        // Co-authoring (authors come with every item, formatExtras): whether
+        // this observer may edit, and (for the owner's composer) the editor list.
         $row = q("SELECT id, uid FROM item WHERE id = %d LIMIT 1", intval($root['iid']));
         $observer = get_observer_hash();
-        $root['authors']  = ArticleCollab::people(ArticleCollab::hashList(ArticleCollab::iconfig(intval($root['iid']), 'authors')));
         $root['can_edit'] = $row ? ArticleCollab::canEdit($row[0], $observer) : false;
         $root['editors']  = local_channel() === $profile_uid
             ? ArticleCollab::people(ArticleCollab::hashList(ArticleCollab::iconfig(intval($root['iid']), 'editors')))
+            : [];
+        $root['editor_groups'] = local_channel() === $profile_uid
+            ? ArticleCollab::groups($profile_uid, ArticleCollab::hashList(ArticleCollab::iconfig(intval($root['iid']), 'editor_groups')))
             : [];
 
         $root['translations'] = [];
@@ -187,7 +192,7 @@ class Articles
                 $this->setSlugIconfig($datarray, $slug);
             }
             $this->setGroupIconfig($datarray, $series, $seriesOrder);
-            $this->setEditors($datarray, $input, $channel['channel_hash']);
+            $this->setEditors($datarray, $input, $channel['channel_hash'], intval($channel['channel_id']));
 
             $result = item_store_update($datarray);
 
@@ -304,7 +309,7 @@ class Articles
             \Zotlabs\Lib\IConfig::Set($datarray, 'article', 'translation_group', $translationGroup);
         }
         $this->setEmbedIconfig($datarray, $body);
-        $this->setEditors($datarray, $input, $channel['channel_hash']);
+        $this->setEditors($datarray, $input, $channel['channel_hash'], intval($channel['channel_id']));
 
         $result = item_store($datarray);
 
@@ -336,17 +341,21 @@ class Articles
     // slug, series, language, categories, editor list, publishing — stays the
     // owner's. Docs: src/docs/dev/en/4-features/article-coauthoring.md.
 
-    /** The owner's editor list, from the save body. Absent = keep the stored one. */
-    private function setEditors(array &$datarray, array $input, string $ownerHash): void
+    /** The owner's editor list and editor groups, from the save body. Absent = keep the stored one. */
+    private function setEditors(array &$datarray, array $input, string $ownerHash, int $uid): void
     {
-        if (!array_key_exists('editors', $input)) {
-            return;
-        }
-        $editors = ArticleCollab::cleanEditors((array) $input['editors'], $ownerHash);
-        if ($editors) {
-            \Zotlabs\Lib\IConfig::Set($datarray, 'article', 'editors', json_encode($editors));
-        } else {
-            \Zotlabs\Lib\IConfig::Delete($datarray, 'article', 'editors');
+        foreach (['editors', 'editor_groups'] as $k) {
+            if (!array_key_exists($k, $input)) {
+                continue;
+            }
+            $list = $k === 'editors'
+                ? ArticleCollab::cleanEditors((array) $input[$k], $ownerHash)
+                : ArticleCollab::cleanGroups((array) $input[$k], $uid);
+            if ($list) {
+                \Zotlabs\Lib\IConfig::Set($datarray, 'article', $k, json_encode($list));
+            } else {
+                \Zotlabs\Lib\IConfig::Delete($datarray, 'article', $k);
+            }
         }
     }
 

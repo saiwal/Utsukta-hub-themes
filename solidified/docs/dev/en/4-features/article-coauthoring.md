@@ -1,7 +1,9 @@
 # Co-authored articles
 
 An article's owner can name **editors**: channels on this hub or remote
-visitors signed in through OpenWebAuth. Editors change the title, summary and
+visitors signed in through OpenWebAuth, or whole privacy groups — every
+current member of the group may edit (membership is checked at edit time, so
+adding someone to the group later makes them an editor too). Editors change the title, summary and
 body; they co-edit live when the hub runs the live layer, everyone who saves
 is credited, and every save is kept in a revision history that the owner and
 editors can restore from.
@@ -51,6 +53,7 @@ revision record after each edit.
 | What | Where | Why |
 |---|---|---|
 | Editor list | iconfig `article`/`editors`, a JSON list of xchan hashes | rides with the item; `buildEditDatarray()` pre-loads all iconfig, so SPA saves keep it |
+| Editor groups | iconfig `article`/`editor_groups`, a JSON list of the owner's `pgrp.hash` | same; `canEdit()` checks `pgrp_member` live, deleted groups don't count |
 | Co-authors | iconfig `article`/`authors`, JSON list, owner excluded | same |
 | History | pconfig `spa_article_history`/`<uuid>` of the owner, one JSON list | in iconfig it would be loaded with every article of every list (`fetch_post_tags`); `PConfig::Get()` loads a whole category, so it's read and written with direct SQL |
 
@@ -72,11 +75,23 @@ of an article carries the owner as author and links back to the article.
 
 ## API
 
-- `POST /spa/articles/:nick` — owner: as before, plus `editors: string[]`.
+- `POST /spa/articles/:nick` — owner: as before, plus `editors: string[]` and
+  `editor_groups: string[]` (privacy-group hashes; absent = keep).
   Editor: `{ post_id, title, summary, body }`, anything else is ignored.
 - `POST /spa/articles/:nick/restore` `{ uuid, at }` — owner or editor: saves
   that revision as the newest.
 - `GET /spa/articles/:nick/history/:uuid` — owner or editor:
   `{ revisions: [{ at, by: {hash, name, …}, title, summary, body, mimetype }] }`, newest first.
-- Single-article `GET` adds `authors[]`, `can_edit` and, for the owner only,
-  `editors[]` (`{hash, name, address, url, photo}`). Lists are unchanged.
+- Every article (lists, series, single) carries `authors[]`: the byline's
+  co-authors, owner excluded — only people who actually saved a version.
+  Naming someone (or a group) as editor credits no one until they edit.
+- Single-article `GET` also adds `can_edit` and, for the owner only,
+  `editors[]` (`{hash, name, address, url, photo}`) and `editor_groups[]`
+  (`{hash, name}`).
+- UI: `articles/components/ArticleByline.tsx` lists the owner, then the
+  co-authors, joined by `Intl.ListFormat` ("A, B and C"); past four names the
+  rest fold into an "N more" button. Each name is wrapped in the stream's
+  `AuthorPopover` (`inline` prop), the same card DMs, chat messages and the
+  chat room's online list use. A card opened inside another popover carries
+  `data-popover-child`, which `createPopover`'s outside-press check skips, so
+  pressing it doesn't close the list under it.
