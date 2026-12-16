@@ -69,7 +69,7 @@ All mutation endpoints (POST/DELETE) require CSRF protection (see `csrf` endpoin
 | | `POST /privacy-groups[/:id]` | Create/rename a group, add/remove members | group object |
 | | `DELETE /privacy-groups/:id` | Delete a group | `{ status }` |
 | **network** | `GET /network` | Authenticated user's federated home feed (paginated) | items (paginated) |
-| **pubstream** | `GET /pubstream` | Public stream of federated posts for this hub | items |
+| **pubstream** | `GET /pubstream` | Public stream of federated posts for this hub. `?order=` as on `/network` (no `unthreaded`; default = hub's `pubstream_ordering`), `?dbegin=`, `?tag=`, `?net=`, `?page=` | items |
 | **hq-messages** | `GET /hq-messages` | HQ dashboard feed: all/direct/starred/notifications/folder, with search | message cards |
 | **display** | `GET /display/:item_hash` | Permalink: single post + full thread | `{ ...post, thread }` |
 | **item** | `GET /item/:mid[/comments[/:count]\|likes\|dislikes\|repeats]` | Item + thread root; comments (all or last N); reaction lists | item/comments/actor lists |
@@ -99,7 +99,7 @@ All mutation endpoints (POST/DELETE) require CSRF protection (see `csrf` endpoin
 | **notifications** | `GET /notifications` | Full "System Notifications" list (up to 50, unseen-first) | list |
 | | `POST /notifications/markread` `{keys}` | Mark whole buckets read (`network`, `home`, `dm`, `all_events`, `notify`, `pubs`, `forum_<abook_id>`) | `{ ok }` |
 | | `POST /notifications/seen` `{ids}` | Mark items read by uuid or `b64.` mid (max 500) — core's `/sse_bs?sse_rmids=` marking, without its notification counts | `{ ok }` |
-| **stream-widgets** | `GET /stream-widgets[/tags\|categories\|popular]` | Sidebar widget data for the current stream view | widget data |
+| **stream-widgets** | `GET /stream-widgets[/tags\|pubtags\|categories\|popular]` | Sidebar widget data for the current stream view (`pubtags`: public-stream hashtags, last 30 days, cached 15 min) | widget data |
 | **widget-layout** | `POST /widget-layout` `{ layout }` | Save (or `null` to clear) the owner's custom widget arrangement | `{ status }` |
 | **keymap** | `POST /keymap` `{ keymap }` | Save (or `null` to clear) the user's keyboard-shortcut overrides: `{version: 1, enabled, keys: {<action>: <key>}}`, only what differs from `keymap.json`, `""` = action off. Keys in the map's v2 notation (`G` = shift+g, `g n` two keys); the TUI applies them too. Stored in pconfig `spa/keymap`, returned by `GET /pconfig` | `{ status }` |
 | **widget-templates** | `GET /widget-templates` | Owner's saved widget-layout templates | list |

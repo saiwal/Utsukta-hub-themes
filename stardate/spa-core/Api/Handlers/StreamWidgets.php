@@ -24,6 +24,7 @@ class StreamWidgets
 
         match ($sub) {
             'tags'         => $this->getTags(),
+            'pubtags'      => $this->getPubTags(),
             'categories'   => $this->getCategories(),
             'popular'      => $this->getPopular(),
             'archive'      => $this->getArchive(),
@@ -64,6 +65,62 @@ class StreamWidgets
             'count' => (int) $r['total'],
         ], $rows ?: []);
 
+        Response::send(['tags' => $tags]);
+    }
+
+    // ── /spa/stream-widgets/pubtags ─────────────────────────────────────────
+    // Hashtags on the public stream's posts (core's Pubtagcloud widget), same
+    // gates as /spa/pubstream. Core's pub_tagadelic() fills its cache from a
+    // daemon and drops the counts, so this runs the query itself: thread tops
+    // only (what ?tag= on the pubstream filters), last 30 days, cached 15 min.
+    private function getPubTags(): void
+    {
+        if (\Zotlabs\Lib\Config::Get('system', 'disable_discover_tab', 1)
+            || observer_prohibited(true)
+            || (!intval(\Zotlabs\Lib\Config::Get('system', 'open_pubstream', 1)) && !get_observer_hash())) {
+            Response::send(['tags' => []]);
+        }
+
+        $sys      = get_sys_channel();
+        $sys_id   = intval($sys['channel_id']);
+        $site     = intval(\Zotlabs\Lib\Config::Get('system', 'site_firehose', 0));
+        $safemode = intval(get_xconfig(get_observer_hash(), 'directory', 'safemode', 1));
+
+        $key = 'spa:pubtags:' . $site . ':' . $safemode;
+        $hit = \Zotlabs\Lib\Cache::get($key, '15 MINUTE');
+        if ($hit !== null && is_array($tags = json_decode($hit, true))) {
+            Response::send(['tags' => $tags]);
+        }
+
+        $sql_extra = item_permissions_sql($sys_id);
+        if ($site) {
+            $sql_extra .= " AND item.owner_xchan IN (SELECT channel_hash FROM channel WHERE channel_system = 0 AND channel_removed = 0) ";
+        }
+        if ($safemode) {
+            $unsafe = \Zotlabs\Lib\Config::Get('system', 'unsafepubtags', ['boobs', 'bot', 'rss', 'girl', 'girls', 'nsfw', 'sexy', 'nude']);
+            if ($unsafe) {
+                $sql_extra .= " AND term.term NOT IN (" . stringify_array($unsafe, true) . ") ";
+            }
+        }
+
+        $rows = dbq(
+            "SELECT term.term, COUNT(term.term) AS total
+             FROM term
+             JOIN item ON term.oid = item.id AND term.uid = item.uid
+             WHERE term.uid   = $sys_id
+               AND term.ttype = " . intval(TERM_HASHTAG) . "
+               AND term.otype = " . intval(TERM_OBJ_POST) . "
+               AND item.item_private = 0
+               AND item.item_thread_top = 1
+               AND item.created > " . db_utcnow() . " - INTERVAL " . db_quoteinterval('30 DAY') . "
+               " . item_normal() . " $sql_extra
+             GROUP BY term.term
+             ORDER BY total DESC
+             LIMIT 75"
+        );
+
+        $tags = array_map(fn($r) => ['name' => $r['term'], 'count' => (int) $r['total']], $rows ?: []);
+        \Zotlabs\Lib\Cache::set($key, json_encode($tags));
         Response::send(['tags' => $tags]);
     }
 

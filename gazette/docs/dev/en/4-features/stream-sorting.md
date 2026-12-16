@@ -9,13 +9,14 @@ how the shared `SortSelect` control drives it.
 |---|---|
 | ORDER BY clauses (expression + join) | `packages/spa-core/php/Api/Concerns/StreamOrdering.php` |
 | Ranking cache | `packages/spa-core/php/Api/Concerns/CachesRanking.php` |
-| Consumers | `Handlers/Network.php`, `Handlers/Channel.php` |
+| Consumers | `Handlers/Network.php`, `Handlers/Channel.php`, `Handlers/Pubstream.php` (ranked over the sys channel, no `unthreaded`) |
 | Sort data (orders, ranges, `rangeToDbegin`) | `src/shared/stream/filters/ranked.ts` |
 | UI control | `src/shared/stream/filters/SortSelect.tsx` |
 | View-mode control (same collapse pattern) | `src/shared/stream/filters/ViewSwitcher.tsx` |
 | Panel state + floating placement | `src/shared/stream/filters/createPopover.ts` |
 | Network wiring | `modules/network/views/StreamFilters.tsx`, `modules/network/api.ts` |
 | Channel wiring | `modules/channel/widgets/ChannelFeedShell.tsx` |
+| Pubstream wiring | `modules/pubstream/store.ts` (`changeOrder`, poll off under ranked orders) |
 | Poll guard | `src/shared/stream/store/createStreamStore.ts` |
 
 The client sends `?order=<key>`; everything else about ordering is decided
