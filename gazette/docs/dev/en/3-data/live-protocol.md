@@ -40,13 +40,18 @@ client                          PHP (/spa)                         sidecar (Bun)
 | `room:<cr_id>` | any observer Chat's own checks admit: `perm_is_allowed(owner, observer, 'chat')` and the room's ACL | `chat` → `{room}` (new message: fetch `after_id`); `presence` (someone joined or left: refetch). Client signals: `{typing: true\|false}` |
 | `doc:wiki:<nick>:<wiki resource_id>:<base64url page URL name>` | `view_wiki` plus the wiki's own read (`NativeWiki::get_permissions`); writers per its write | A co-editing room (below) |
 | `cards:<nick>` | `view_pages` on the channel (visitors too); off with the `collab` feature | `cards` (no data): a card was created, edited, moved, reordered or deleted, or the boards changed — `Cards::post()` and card deletes in `Item.php`, via `Live::cardsChanged()` at shutdown. `KanbanBoard` refetches |
+| `channel:<nick>` | `view_stream` on the channel (visitors too); off with the `stream` feature | `item` (no data): a **public** item (post, comment, reaction) landed on the channel's wall. Restricted items publish nothing here — their timing isn't broadcast to every reader of the wall; the safety poll finds them |
+| `thread:<base64url thread-top mid>` | whoever can read the thread, as `Display.php`: their own copy, the wall copy behind `view_stream` + its item ACL, or any public copy; off with `stream` | `item` (no data): a comment or reaction joined the thread |
+| `pub` | the public stream's own gates (`disable_discover_tab` off, not `observer_prohibited`); off with `stream` | `item` (no data): a public top-level post reached the sys channel |
 | `doc:note:<base64url mid>` | the note's owner, signed in locally (notes are owner-only) | A co-editing room |
 | `doc:article:<base64url mid>` | the article's owner and the editors it names (`ArticleCollab::canEdit`); everyone admitted writes, readers never join | A co-editing room (`ArticleComposer`) |
 | `doc:file:<nick>:<base64url display path>` | an `.excalidraw` file: `view_storage` + the file's ACL; writers need `write_storage` (what core's DAV put checks) | A co-editing room (Excalidraw) |
 
 Where they come from: `chat_post` / `item_stored` / `enotify_store_end` hooks (`hooks/live.php` →
 `Live::on*`; Admin → Live's save registers them, no theme re-enable needed), `Chat.php`
-join/leave, and `ChatFed.php` `notice()`. `chat` is sent at request shutdown, because core fires
+join/leave, and `ChatFed.php` `notice()`. The stream topics come from `item_stored` too
+(`Live::streamEvents`), once per topic per request, with an id hashed from topic + item mid, so
+the copies one delivery stores for several local channels reach a client as one frame. `chat` is sent at request shutdown, because core fires
 `chat_post` before it inserts the row.
 
 Remote (OWA) visitors get tokens too: `Auth::requireLoggedInJson()`, not a local-only guard.
@@ -133,6 +138,12 @@ Client → server:
   on first use and returns the unsubscribe; `liveOpen()` is a signal (poll slower while true);
   `liveSignal(topic, data)` sends a signal; `liveSubscribeUser(handler)` is the viewer's own `user:` topic (a no-op for visitors). On `null` from the token endpoint it asks again after
   5 minutes; a dropped socket reconnects with backoff up to 60s.
+- Web streams: `src/shared/stream/store/livePoll.ts` — check now on an `item` (debounced 1.5s,
+  deferred to when a hidden tab is shown), poll every 5 minutes while live, else on the user's
+  update interval. The network stream (`user:` `item`), channel stream (`channel:<nick>`,
+  `createStreamStore`'s `liveTopic`), the public stream's "new posts" pill (`pub`) and a post
+  page's "new comments" (`thread:`) use it. A hub that saved its feature list before `stream`
+  existed has it off until Admin → Live turns it on.
 - Web co-editing (Phase 4): `lib/coedit.ts` `useCoEdit(() => topic)` subscribes to the doc
   topic and loads `lib/collab.ts` (Yjs, a lazy chunk) only once a `doc` frame admits it — a hub
   without the live layer or co-editing never downloads Yjs. `RichEditor`'s `collab` prop binds it:

@@ -194,4 +194,65 @@ if (!$scene) {
         check('file: only scenes', LiveHandler::access('doc:file:' . channelx_by_n(intval($plain[0]['uid']))['channel_address'] . ':' . $b64u($plain[0]['display_path']), get_observer_hash()), '');
 }
 
+
+// ── Stream nudges: who may join, and which topics an item reaches ──────────
+$pubPost = q("SELECT mid, uid FROM item WHERE item_wall = 1 AND item_thread_top = 1 AND item_private = 0
+        AND allow_cid = '' AND allow_gid = '' AND deny_cid = '' AND deny_gid = '' AND item_deleted = 0 LIMIT 1");
+$privPost = q("SELECT mid, uid FROM item WHERE item_wall = 1 AND item_thread_top = 1 AND item_private = 1
+        AND item_deleted = 0 LIMIT 1");
+if (!$pubPost) {
+    echo "SKIP  stream topics: no public wall post on this hub\n";
+} else {
+    $owner = channelx_by_n(intval($pubPost[0]['uid']));
+    $savedF = Config::Get('spa', 'live_features', null);
+    Config::Set('spa', 'live_features', Live::FEATURES);
+
+    // An outsider: no local channel, an observer hash nobody granted anything.
+    $_SESSION['uid'] = 0;
+    App::$channel = null;
+    App::set_observer(['xchan_hash' => 'not-a-member']);
+    check('thread: public post open to an outsider', LiveHandler::allowed('thread:' . $b64u($pubPost[0]['mid']), 'not-a-member'), true);
+    if ($privPost)
+        check('thread: private post closed to an outsider', LiveHandler::allowed('thread:' . $b64u($privPost[0]['mid']), 'not-a-member'), false);
+    check('thread: unknown mid', LiveHandler::allowed('thread:' . $b64u('no-such-mid'), 'not-a-member'), false);
+    check('thread: bad base64', LiveHandler::allowed('thread:%%%', 'not-a-member'), false);
+    check('pub: takes no id', LiveHandler::allowed('pub:x', 'not-a-member'), false);
+
+    $asLocal($owner);
+    check('channel: owner', LiveHandler::allowed('channel:' . $owner['channel_address'], $owner['channel_hash']), true);
+    check('channel: unknown nick', LiveHandler::allowed('channel:no-such-nick-xyz', $owner['channel_hash']), false);
+    $savedD = Config::Get('system', 'disable_discover_tab', null);
+    Config::Set('system', 'disable_discover_tab', 1);
+    check('pub: refused with the public stream off', LiveHandler::allowed('pub', $owner['channel_hash']), false);
+    $savedD === null ? Config::Delete('system', 'disable_discover_tab') : Config::Set('system', 'disable_discover_tab', $savedD);
+    Config::Set('spa', 'live_features', ['chat']);
+    check('channel: refused with stream off', LiveHandler::allowed('channel:' . $owner['channel_address'], $owner['channel_hash']), false);
+    check('thread: refused with stream off', LiveHandler::allowed('thread:' . $b64u($pubPost[0]['mid']), $owner['channel_hash']), false);
+    Config::Set('spa', 'live_features', Live::FEATURES);
+
+    // streamEvents() picks the topics; publish() is a no-op here (layer off).
+    $told = new ReflectionProperty(Live::class, 'streamTold');
+    $run = function (array $arr) use ($told): array {
+        $told->setValue(null, []);
+        (new ReflectionMethod(Live::class, 'streamEvents'))->invoke(null, $arr);
+        return array_keys($told->getValue());
+    };
+    $base = ['uid' => $owner['channel_id'], 'item_wall' => 1, 'item_private' => 0,
+        'allow_cid' => '', 'allow_gid' => '', 'deny_cid' => '', 'deny_gid' => ''];
+    check('events: public wall comment → thread + channel',
+        $run($base + ['mid' => 'c1', 'parent_mid' => 'p1']), ['thread:' . $b64u('p1'), 'channel:' . $owner['channel_address']]);
+    check('events: restricted wall comment → thread only',
+        $run(['allow_gid' => '<g>'] + $base + ['mid' => 'c1', 'parent_mid' => 'p1']), ['thread:' . $b64u('p1')]);
+    check('events: public wall post → channel only',
+        $run($base + ['mid' => 'p2', 'parent_mid' => 'p2']), ['channel:' . $owner['channel_address']]);
+    $sys = get_sys_channel();
+    check('events: public post in the sys channel → pub',
+        $run(['uid' => $sys['channel_id'], 'item_wall' => 0] + $base + ['mid' => 'p3', 'parent_mid' => 'p3']), ['pub']);
+    Config::Set('spa', 'live_features', ['chat']);
+    check('events: none with stream off', $run($base + ['mid' => 'c1', 'parent_mid' => 'p1']), []);
+    $told->setValue(null, []);
+
+    $savedF === null ? Config::Delete('spa', 'live_features') : Config::Set('spa', 'live_features', $savedF);
+}
+
 exit($fail ? 1 : 0);

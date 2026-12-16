@@ -14,7 +14,7 @@ use Zotlabs\Lib\Config;
 class Live
 {
     public const V = 1;
-    public const FEATURES = ['chat', 'dm', 'notify', 'collab'];
+    public const FEATURES = ['chat', 'dm', 'notify', 'collab', 'stream'];
     public const DEFAULT_INTERNAL = 'http://127.0.0.1:7789';
     private const FRESH = 90;       // a heartbeat this recent means "sidecar up" (it beats every 30s)
     private const TOKEN_TTL = 60;   // a token only opens a socket or adds topics; the socket outlives it
@@ -139,6 +139,7 @@ class Live
         if (!self::available())
             return;
         if (intval($arr['item_private'] ?? 0) !== 2) {
+            self::streamEvents($arr);
             self::itemArrived($arr);
             return;
         }
@@ -170,6 +171,55 @@ class Live
             return;
         self::$itemsTold[$uid] = true;
         register_shutdown_function(fn() => self::publish("user:$hash", 'item'));
+    }
+
+    /** Stream topics already told in this request. */
+    private static array $streamTold = [];
+
+    /**
+     * Stream nudges (feature `stream`), `item` with no data:
+     *   thread:<b64url parent_mid> — a comment or reaction joined the thread
+     *   channel:<nick>             — a public item landed on a channel's wall
+     *   pub                        — a public top-level post reached the public stream
+     * The id derives from the item's mid, so the copies one delivery stores
+     * for several local channels collapse into one frame on the client.
+     * channel/pub only for public items: a restricted post's timing isn't
+     * broadcast to everyone who may read the wall; the safety poll finds it.
+     */
+    private static function streamEvents(array $arr): void
+    {
+        if (!in_array('stream', self::features(), true))
+            return;
+        $mid = (string) ($arr['mid'] ?? '');
+        $parent = (string) ($arr['parent_mid'] ?? '');
+        if ($mid === '' || $parent === '')
+            return;
+        $public = intval($arr['item_private'] ?? 0) === 0 && ($arr['allow_cid'] ?? '') === ''
+            && ($arr['allow_gid'] ?? '') === '' && ($arr['deny_cid'] ?? '') === '' && ($arr['deny_gid'] ?? '') === '';
+        $top = $mid === $parent;
+        $uid = intval($arr['uid'] ?? 0);
+
+        $topics = [];
+        if (!$top)
+            $topics[] = 'thread:' . rtrim(strtr(base64_encode($parent), '+/', '-_'), '=');
+        if ($public && intval($arr['item_wall'] ?? 0)) {
+            $r = $uid ? q("SELECT channel_address FROM channel WHERE channel_id = %d LIMIT 1", $uid) : null;
+            if ($r)
+                $topics[] = 'channel:' . $r[0]['channel_address'];
+        }
+        if ($public && $top && $uid) {
+            require_once 'include/channel.php';
+            if ($uid === intval(get_sys_channel()['channel_id'] ?? 0))
+                $topics[] = 'pub';
+        }
+
+        foreach ($topics as $t) {
+            if (isset(self::$streamTold[$t]))
+                continue;
+            self::$streamTold[$t] = true;
+            $id = substr(hash('sha256', "$t|$mid"), 0, 16);
+            register_shutdown_function(fn() => self::publish($t, 'item', [], $id));
+        }
     }
 
     /** enotify_store_end — a notification was stored for a local channel. */

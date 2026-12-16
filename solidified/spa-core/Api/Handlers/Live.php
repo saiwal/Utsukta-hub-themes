@@ -98,6 +98,24 @@ class Live
             case 'room':
                 return ctype_digit($id) && self::roomAllowed(intval($id), $observer);
 
+            // Stream nudges (Live::streamEvents): ids-only "something new"; the
+            // refetch through /spa/* applies the item ACLs.
+            case 'channel':
+                // As Channel.php: view_stream on the channel.
+                if (!in_array('stream', LiveLayer::features(), true))
+                    return false;
+                $ch = $id !== '' ? channelx_by_nick($id) : null;
+                return $ch && perm_is_allowed(intval($ch['channel_id']), $observer, 'view_stream');
+
+            case 'thread':
+                return in_array('stream', LiveLayer::features(), true) && self::threadAllowed(self::b64u($id), $observer);
+
+            case 'pub':
+                // As Pubstream.php's gates (the token endpoint already wants an observer).
+                return $id === '' && in_array('stream', LiveLayer::features(), true)
+                    && !Config::Get('system', 'disable_discover_tab', 1)
+                    && !observer_prohibited(true);
+
             default:
                 return false;
         }
@@ -235,6 +253,28 @@ class Live
         if ($text === null)
             Response::error(404, 'No such document');
         Response::send(['text' => $text]);
+    }
+
+    /**
+     * A thread the observer can read, as Display.php decides: their own copy,
+     * the wall copy behind its owner's view_stream + item ACL, or any public copy.
+     */
+    private static function threadAllowed(string $mid, string $observer): bool
+    {
+        if ($mid === '')
+            return false;
+        if (local_channel() && q("SELECT id FROM item WHERE mid = '%s' AND uid = %d AND item_deleted = 0 LIMIT 1",
+                dbesc($mid), intval(local_channel())))
+            return true;
+        $w = q("SELECT uid FROM item WHERE mid = '%s' AND item_wall = 1 AND item_deleted = 0 LIMIT 1", dbesc($mid));
+        if ($w && perm_is_allowed(intval($w[0]['uid']), $observer, 'view_stream')) {
+            require_once 'include/security.php';
+            $sql = item_permissions_sql(intval($w[0]['uid']), $observer);
+            if (q("SELECT id FROM item WHERE mid = '%s' AND uid = %d $sql LIMIT 1", dbesc($mid), intval($w[0]['uid'])))
+                return true;
+        }
+        return (bool) q("SELECT id FROM item WHERE mid = '%s' AND item_private = 0 AND allow_cid = ''
+                AND allow_gid = '' AND deny_cid = '' AND deny_gid = '' AND item_deleted = 0 LIMIT 1", dbesc($mid));
     }
 
     // As Chat.php: the owner grants the observer 'chat', and the room's own ACL lets them in.
