@@ -118,9 +118,14 @@ Client → server:
   `{ts, topic, type, id, data}`, header `X-Live-Sig: <hex HMAC of the body>`. Refused when the
   signature is wrong or `ts` is more than 60s off. Only the web server's `/live` rule is public;
   `/publish` stays internal.
-- **Heartbeat**: sidecar → `POST <HUB_URL>/spa/live/heartbeat`, body `{ts, conns}`, same
-  signature. Stores `spa.live_seen` / `spa.live_conns`, even while the switch is off, so
-  Admin → Live can show the sidecar running before it's turned on.
+- **Heartbeat**: sidecar → `POST <HUB_URL>/spa/live/heartbeat`, body `{ts, conns, subs}`
+  (`subs`: open sockets per observer hash), same signature. Stores `spa.live_seen` /
+  `spa.live_conns`, even while the switch is off, so Admin → Live can show the sidecar running
+  before it's turned on, and `spa.live_hubs` (observers and sockets per home hub, from
+  `xchan_url`) for its "Connected hubs" list. The reply's `drop` names the observers core's
+  site/channel blocklists (`check_siteallowed`/`check_channelallowed`) now refuse; the sidecar
+  closes their sockets (code 4003). `POST /spa/live/token` refuses them too (403), since a
+  session can outlive the block. So a block takes effect within one heartbeat (≤30s).
 - **Seed**: sidecar → `POST <HUB_URL>/spa/live/seed`, see Co-editing rooms.
 - A slow client is dropped at 1 MB of backpressure; an idle socket closes after 120s without a
   pong (Bun pings).

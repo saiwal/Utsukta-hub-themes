@@ -38,6 +38,9 @@ class Live
         $observer = Auth::requireLoggedInJson();
         if (!LiveLayer::available())
             Response::send(null);
+        // A session that outlived a site/channel block mints nothing more.
+        if (!self::observerAllowed($observer, self::xchanUrls([$observer])[$observer] ?? ''))
+            Response::error(403, 'Blocked');
 
         $want = Auth::$parsedBody['topics'] ?? [];
         if (!is_array($want) || count($want) > self::MAX_TOPICS)
@@ -307,6 +310,44 @@ class Live
         // "the sidecar is running" before it's turned on.
         Config::Set('spa', 'live_seen', time());
         Config::Set('spa', 'live_conns', max(0, intval($body['conns'] ?? 0)));
-        Response::send(['ok' => true, 'enabled' => LiveLayer::enabled()]);
+
+        // Sockets per observer → per hub for Admin → Live, and the observers
+        // blocked since they connected, whose sockets the sidecar then closes.
+        $subs = is_array($body['subs'] ?? null) ? $body['subs'] : [];
+        $urls = self::xchanUrls(array_map('strval', array_keys($subs)));
+        $hubs = $drop = [];
+        foreach ($subs as $sub => $n) {
+            $sub = (string) $sub;
+            $url = $urls[$sub] ?? '';
+            if (!self::observerAllowed($sub, $url))
+                $drop[] = $sub;
+            $host = $url !== '' ? (parse_url($url, PHP_URL_HOST) ?: $url) : '';
+            $hubs[$host] ??= ['host' => $host, 'url' => $url !== '' ? (parse_url($url, PHP_URL_SCHEME) ?: 'https') . "://$host" : '',
+                'observers' => 0, 'conns' => 0];
+            $hubs[$host]['observers']++;
+            $hubs[$host]['conns'] += max(0, intval($n));
+        }
+        usort($hubs, fn($a, $b) => $b['conns'] <=> $a['conns']);
+        Config::Set('spa', 'live_hubs', $hubs);
+
+        Response::send(['ok' => true, 'enabled' => LiveLayer::enabled(), 'drop' => $drop]);
+    }
+
+    /** Observer hash → its xchan_url (their home hub), for the ones known here. */
+    private static function xchanUrls(array $hashes): array
+    {
+        if (!$hashes)
+            return [];
+        $in = implode(',', array_map(fn($h) => "'" . dbesc($h) . "'", $hashes));
+        $out = [];
+        foreach (q("SELECT xchan_hash, xchan_url FROM xchan WHERE xchan_hash IN ($in)") ?: [] as $r)
+            $out[$r['xchan_hash']] = (string) $r['xchan_url'];
+        return $out;
+    }
+
+    /** Core's site and channel block lists, as OWA applies them at login. */
+    private static function observerAllowed(string $hash, string $url): bool
+    {
+        return check_channelallowed($hash) && ($url === '' || check_siteallowed($url));
     }
 }

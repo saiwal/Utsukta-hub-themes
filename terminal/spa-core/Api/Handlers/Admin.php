@@ -810,6 +810,10 @@ class Admin
             'running'      => Live::running(),
             'last_seen'    => $seen ? datetime_convert('UTC', 'UTC', '@' . $seen, 'c') : null,
             'connections'  => (int) Config::Get('spa', 'live_conns', 0),
+            // Per home hub, from the last heartbeat (Handlers/Live::heartbeat). host "" = unknown xchan.
+            // blocked: on core's site blocklist now (its sockets close at the next heartbeat).
+            'hubs'         => Live::running() ? array_map(fn($h) => $h + ['blocked' => $h['url'] !== '' && !check_siteallowed($h['url'])],
+                (array) Config::Get('spa', 'live_hubs', [])) : [],
         ]);
     }
 
@@ -830,6 +834,17 @@ class Admin
         // A new secret: the sidecar must be restarted with it before it can check in again.
         if (!empty($d['regenerate_secret']))
             Config::Set('spa', 'live_secret', bin2hex(random_bytes(32)));
+        // Block a hub from Admin → Live's list: core's site blocklist (Admin → Security),
+        // which also stops its OWA logins; the next heartbeat closes its sockets.
+        if (!empty($d['block_host'])) {
+            $host = strtolower(trim((string) $d['block_host']));
+            if (!preg_match('/^[a-z0-9.-]+(:\d+)?$/', $host) || $host === strtolower(\App::get_hostname()))
+                Response::error(400, 'Not a blockable host');
+            $list = (array) (Config::Get('system', 'blacklisted_sites') ?: []);
+            if (!in_array($host, $list, true))
+                Config::Set('system', 'blacklisted_sites', array_values(array_merge($list, [$host])));
+            Response::send(['status' => 'ok']);
+        }
         // Register the live hooks on hubs that enabled the theme before they existed
         // (idempotent: SpaTheme re-registers its whole table).
         if (($owner = \Utsukta\SpaCore\Api\SpaTheme::owner()) !== null)
