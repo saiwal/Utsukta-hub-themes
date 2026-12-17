@@ -190,6 +190,14 @@ THEME=<slug> vite build && THEME=<slug> node build-sw.mjs   # e.g. npm run build
   `themes/<slug>/src/ui/`.
 - Overlay files import base code through `@/…`, never `./…`, so `tsc`
   (which includes `themes/*/src`) resolves them the same way.
+- The right-panel toggle is shared (`shared/views/layout/PanelToggle.tsx`:
+  behaviour, a11y, badge). Its look is a separate file, `panel-toggle-look.tsx`
+  (`button`/`inner`/`content`/`badge`), so a theme shadows that file alone.
+  A Layout renders `<PanelToggle chrome={chrome} />` in a `relative` content
+  row and passes `useLayoutChrome({ collapsiblePanel: true })`. The aside
+  then slides on `panelShown()` (`transition-[translate,margin]`, plus
+  `xl:-mr-[288px]` when hidden), and a collapsed docked panel is `inert`,
+  which CSS can match.
 - An overlay `index.css` `@import`s `../../../src/index.css` as its first
   statement and adds rules after it.
 - `themes/<slug>/php/` is copied next to `src/php`'s files in the deployed
