@@ -50,6 +50,25 @@ class HqMessages
         return $alias === 'item' ? $sql : str_replace('item.', $alias . '.', $sql);
     }
 
+    /**
+     * An unseen reply that makes a thread unread: the rule behind the list's
+     * per-thread dot, its unread chip and the sidebar's DM badge (Folders),
+     * so none of them can light up for a reply the others ignore - a Like
+     * hidden by vnotify, a blocked sender, a non-normal item.
+     */
+    public static function unseenReplySql(int $uid, string $alias): string
+    {
+        $sql = "$alias.item_unseen = 1 AND $alias.item_thread_top = 0 " . self::itemNormalSql($uid, $alias);
+        $vnotify = get_pconfig($uid, 'system', 'vnotify', -1);
+        if (!($vnotify & VNOTIFY_LIKE)) {
+            $sql .= " AND $alias.verb NOT IN ('Like', 'Dislike', '" . dbesc(ACTIVITY_LIKE) . "', '" . dbesc(ACTIVITY_DISLIKE) . "') ";
+        } elseif (!feature_enabled($uid, 'dislike')) {
+            $sql .= " AND $alias.verb NOT IN ('Dislike', '" . dbesc(ACTIVITY_DISLIKE) . "') ";
+        }
+        $self = new self();
+        return $sql . protect_sprintf($self->blockedItemSql($uid, $self->blockedXchans($uid), $alias));
+    }
+
     public function get(): void
     {
         $offset = max(0, intval($_GET['offset'] ?? 0));
@@ -93,15 +112,7 @@ class HqMessages
         // includes their own delayed/moderated items (see Channel.php).
         $item_normal = self::itemNormalSql($uid);
         $item_normal_i = self::itemNormalSql($uid, 'i');
-        $item_normal_c = self::itemNormalSql($uid, 'c');
-
-        $vnotify = get_pconfig($uid, 'system', 'vnotify', -1);
-        $vnotify_sql_c = '';
-        if (!($vnotify & VNOTIFY_LIKE)) {
-            $vnotify_sql_c = " AND c.verb NOT IN ('Like', 'Dislike', '" . dbesc(ACTIVITY_LIKE) . "', '" . dbesc(ACTIVITY_DISLIKE) . "') ";
-        } elseif (!feature_enabled($uid, 'dislike')) {
-            $vnotify_sql_c = " AND c.verb NOT IN ('Dislike', '" . dbesc(ACTIVITY_DISLIKE) . "') ";
-        }
+        $unseen_reply_c = self::unseenReplySql($uid, 'c');
 
         // Free-text search against the author's display name/address.
         $search_sql = '';
@@ -194,7 +205,7 @@ class HqMessages
         if ($unread) {
             $type_sql .= " AND (i.item_unseen = 1 OR EXISTS (
                 SELECT 1 FROM item cu WHERE cu.uid = " . intval($uid) . " AND cu.parent = i.parent
-                AND cu.item_unseen = 1 AND cu.item_thread_top = 0
+                AND " . self::unseenReplySql($uid, 'cu') . "
             )) ";
         }
 
@@ -217,7 +228,7 @@ class HqMessages
         $type_sql .= $f['net_query2'];
 
         $items = q("SELECT i.*,
-            (SELECT count(*) FROM item c WHERE c.uid = %d AND c.parent = i.parent AND c.item_unseen = 1 AND c.item_thread_top = 0 $item_normal_c $vnotify_sql_c) AS unseen_count
+            (SELECT count(*) FROM item c WHERE c.uid = %d AND c.parent = i.parent AND $unseen_reply_c) AS unseen_count
             FROM item i
             $abook_join
             $net_join

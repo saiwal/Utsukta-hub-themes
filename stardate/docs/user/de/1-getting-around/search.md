@@ -9,8 +9,8 @@ Ein Suchfeld findet alles, was du geschrieben oder gespeichert hast: Wiki-Seiten
 
 | Wo | Wie |
 |-------|-----|
-| **Desktop** | Drücke **Strg+K** (**⌘K** am Mac) oder klick auf die Lupe in der Symbolzeile unter dem linken Menü. Dieselben Tasten noch einmal oder **Esc** schließen es. |
-| **Handy oder Tablet** | Öffne die App-Schublade über die untere Leiste und tippe ins Suchfeld unten in der Schublade. |
+| **Desktop** | Drücke **Strg+K** (**⌘K** am Mac) oder drück **s** bzw. die Lupe oben auf der Seite einer App. Dieselben Tasten noch einmal oder **Esc** schließen es. |
+| **Handy oder Tablet** | Öffne die App-Schublade über die untere Leiste und tippe ins Suchfeld unten in der Schublade. In der eigenen Suchleiste einer App (die 🔍 im schwebenden Menü) öffnet **Vollständige Suche** diese Suche mit deiner Eingabe. |
 
 <!-- what_you_get -->
 ## Was du bekommst
@@ -25,6 +25,20 @@ Die Suche startet ab zwei Buchstaben. Sie sucht in Titeln und Text, bei Dateien 
 **Beiträge** umfasst alles in deinem Stream, nicht nur, was du geschrieben hast: deine eigenen Beiträge und Kommentare plus alles, was deine Verbindungen dir geschickt haben.
 
 <!-- moving_with_the_keyboard -->
+## Personen, Tags und Hilfe suchen
+
+Beginne mit einem Zeichen, um etwas anderes zu suchen:
+
+| Eingabe | Findet |
+|---------|--------|
+| **@name** | Personen, mit denen du verbunden bist (öffnet ihren Kanal), dazu einen Link zur Suche im ganzen Verzeichnis |
+| **#tag** | Deine Inhalte mit diesem Tag, dazu Links zu Beiträgen mit diesem Tag in deinem Stream und im öffentlichen Stream |
+| **?thema** | Hilfeseiten |
+
+## Aus einer App geöffnet
+
+Öffnest du die Suche in einer App (Strg+K, **s** oder die Lupe oben auf der Seite), beginnt sie dort. Die Lupe der App bietet außerdem **Diese Seite filtern**: Enter grenzt die angezeigte Liste ein, **Filter entfernen** hebt das wieder auf. In Artikeln, Karten, Wiki, Notizblock, Dateien, Webseiten, Lesezeichen oder deinem Stream durchsucht sie nur diese Art von Inhalt. Neben dem Feld siehst du dann einen **In: …**-Chip. Klicke auf sein **×** oder drücke **Rücktaste** im leeren Feld, um wieder alles zu durchsuchen. Im Verzeichnis beginnt sie mit **@**, in der Hilfe mit **?** und im öffentlichen Stream mit **#**.
+
 ## Mit der Tastatur
 
 | Taste | Wirkung |

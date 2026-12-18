@@ -3,11 +3,14 @@ namespace Utsukta\SpaCore\Api\Handlers;
 
 use Utsukta\SpaCore\Api\Auth;
 use Utsukta\SpaCore\Api\Response;
+use Utsukta\SpaCore\Api\Concerns\FiltersBlockedChannels;
 
 require_once 'include/items.php';
 
 class Folders
 {
+    use FiltersBlockedChannels;
+
     public function get(): void
     {
         Auth::RequireLocalGet();
@@ -32,7 +35,7 @@ class Folders
             $unseen = "(i.item_unseen = 1 OR i.parent IN (
                 SELECT cu.parent FROM item cu
                 WHERE cu.uid = " . intval($uid) . "
-                  AND cu.item_unseen = 1 AND cu.item_thread_top = 0
+                  AND " . HqMessages::unseenReplySql($uid, 'cu') . "
             ))";
 
             $not_trash = "i.id NOT IN (SELECT oid FROM term
@@ -82,11 +85,13 @@ class Folders
             // delivered to the channel, where the other two queries are
             // bounded by what you filed and what you starred. With it, this
             // rides uid_item_private and scales with your DMs.
+            // Blocked senders' threads are hidden from the list, so from the badge too.
+            $blocked = protect_sprintf($this->blockedItemSql($uid, $this->blockedXchans($uid), 'i'));
             $cr = q(
                 "SELECT COUNT(*) AS dm
                  FROM item i
                  WHERE i.uid = %d AND i.item_private = 2 AND i.item_thread_top = 1
-                   $item_normal AND $unseen AND $not_trash",
+                   $item_normal AND $unseen AND $not_trash $blocked",
                 intval($uid)
             );
 

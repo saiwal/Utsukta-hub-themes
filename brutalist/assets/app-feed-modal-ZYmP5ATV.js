@@ -1,0 +1,1 @@
+import{_ as e}from"./app-solid-CrEvjDmY.js";var[t,n]=e(null);function r(e){n(e)}function i(){return[t,n]}export{i as n,r as t};
