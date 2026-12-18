@@ -60,7 +60,7 @@ Choosing the category as the board axis means:
 
 ## Endpoints
 
-All on `Handlers/Cards.php`. Config reads are public (board and column *names* are metadata, like deck names in the deck overview); every write requires the owner.
+All on `Handlers/Cards.php`. Config reads are public (board and column *names* are metadata, like deck names in the deck overview); every board/column write requires the owner. A contributor (below) may only `deck-move` their own cards.
 
 ```
 GET  /spa/cards/:nick/kanban        → { enabled, boards: [{ name, columns[] }] }
@@ -78,6 +78,36 @@ Two notes:
 - **`board-rename` is a retag.** Because a board *is* a category, renaming one updates the `TERM_CATEGORY` rows on that channel's cards. The client calls it *before* saving the new board list, so a failure leaves both the name and the cards alone.
 
 `GET .../kanban` is dispatched from `$sub = App::$argv[3]`, which is also the card slug/uuid position — so a card slugged literally `kanban` is shadowed, exactly as one slugged `deck` already was.
+
+## Contributors (`write_cards`)
+
+A channel can let others add cards, so a board collects info or tracks issues
+together. `write_cards` joins core's permission list through the same
+`permissions_list` hook as `write_articles` (`Api/ArticlePerms.php`), so the
+owner grants it per connection in the connection editor, like any core
+permission. It starts with **nobody**: theme enable seeds only each channel's
+`perm_limits` row (specific connections), no grants.
+
+`Cards::contributorPost()` takes every card POST from anyone but the owner —
+local or OpenWebAuth visitors (`Auth::requireLoggedInJson`):
+
+- **Create**: published at once (no review queue), `author_xchan` = them,
+  `owner_xchan` = the channel, the channel's default audience. Category, deck
+  and template are theirs to set — a category puts the card on that board.
+  Slug, ACL and file attachments are ignored (the composer hides them with
+  `contributor`): those belong to the channel.
+- **Edit / `deck-move`**: their own cards only (`author_xchan`). An edit keeps
+  the card's audience.
+- **Everything else** (board/column config, deck rename/reorder, others'
+  cards): 403. Delete is `/spa/item/:mid/delete`, which already lets an author
+  drop their item.
+
+`GET` list meta carries `can_create`; every card carries `can_edit` (owner:
+all, contributor: own), which gates edit/delete in `CardView` and the drag
+grip on the board. After a contributor's drop the board renumbers only the
+cards they may move, so orders can tie with others' cards until the owner
+next drops in that column. Classic `/card_edit` still checks `write_pages`.
+Check: `npm run test:php -- Cards.contrib`.
 
 ## Frontend layout
 

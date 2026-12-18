@@ -79,7 +79,7 @@ final class SpaTheme
             $on ? register_hook($hook, "view/theme/$t/hooks/$file.php", "{$t}_$fn")
                 : unregister_hook($hook, "view/theme/$t/hooks/$file.php", "{$t}_$fn");
         }
-        // Seeds write_articles from write_pages; insert-only, so safe on every enable.
+        // Seeds write_articles from write_pages and write_cards' limit row; insert-only, so safe on every enable.
         if ($on) ArticlePerms::migrate();
     }
 }
