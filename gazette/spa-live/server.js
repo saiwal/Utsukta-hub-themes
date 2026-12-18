@@ -9610,6 +9610,7 @@ function start(opts) {
 		}
 		if (m.type === "unsub" && typeof m.topic === "string") {
 			ws.data.topics.delete(m.topic);
+			ws.data.here.delete(m.topic);
 			if (m.topic.startsWith("doc:")) leaveDoc(ws, m.topic);
 			return ws.unsubscribe(m.topic);
 		}
@@ -9622,6 +9623,12 @@ function start(opts) {
 				ws.data.count = 0;
 			}
 			if (++ws.data.count > SIGNALS_PER_SEC) return;
+			const d = m.data;
+			if (m.topic.startsWith("room:") && d && typeof d === "object" && "here" in d) {
+				if (d.here) ws.data.here.set(m.topic, d.away ? "away" : "online");
+				else ws.data.here.delete(m.topic);
+				return;
+			}
 			ws.publish(m.topic, frame("signal", {
 				topic: m.topic,
 				from: ws.data.sub,
@@ -9648,6 +9655,7 @@ function start(opts) {
 				topics: /* @__PURE__ */ new Set(),
 				write: new Set(c.w ?? []),
 				docs: /* @__PURE__ */ new Set(),
+				here: /* @__PURE__ */ new Map(),
 				win: 0,
 				count: 0
 			};
@@ -9676,13 +9684,16 @@ function start(opts) {
 	if (opts.hub) {
 		const hub = opts.hub.replace(/\/$/, "");
 		let failing = false;
+		let beats = 0;
 		const beat = async () => {
 			const subs = {};
 			for (const ws of socks) subs[ws.data.sub] = (subs[ws.data.sub] ?? 0) + 1;
+			const rooms = beats++ ? hereRooms() : void 0;
 			const body = JSON.stringify({
 				ts: Math.floor(Date.now() / 1e3),
 				conns: server.pendingWebSockets,
-				subs
+				subs,
+				rooms
 			});
 			try {
 				const res = await fetch(`${hub}/spa/live/heartbeat`, {
@@ -9705,6 +9716,15 @@ function start(opts) {
 		beat();
 		timer = setInterval(beat, HEARTBEAT_MS);
 	}
+	/** Who has which chat room open: {<room id>: {<observer>: online|away}}, online if any of their sockets is. */
+	function hereRooms() {
+		const out = {};
+		for (const ws of socks) for (const [topic, status] of ws.data.here) {
+			const room = out[topic.slice(5)] ??= {};
+			if (room[ws.data.sub] !== "online") room[ws.data.sub] = status;
+		}
+		return out;
+	}
 	/** Close every socket of these observers (blocked on the hub since they connected). */
 	function dropSubs(drop) {
 		if (!Array.isArray(drop) || !drop.length) return;
@@ -9715,6 +9735,7 @@ function start(opts) {
 		server,
 		rooms,
 		dropSubs,
+		hereRooms,
 		stop: () => {
 			clearInterval(timer);
 			for (const r of rooms.values()) {

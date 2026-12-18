@@ -1139,12 +1139,12 @@ class Item
     // Exclusive RSVP toggle: removes conflicting RSVP verbs, toggles the chosen one.
     private function toggleRsvpReaction(string $mid, string $activityVerb): void
     {
-        $this->requireLocalChannel();
+        // Remote (OWA) visitors too, like core's Like module. The RSVP lives
+        // on the event's copy (its uid), as toggleReaction() stores likes.
+        $ob_hash = Auth::requireLoggedIn();
         $this->requireCsrf();
 
         $uid = local_channel();
-        $channel = App::get_channel();
-        $ob_hash = $channel['channel_hash'];
         $item_normal = item_normal();
 
         $target = $this->resolveItem($mid, $ob_hash);
@@ -1152,12 +1152,13 @@ class Item
             json_return_and_die(['error' => 'Item not found or permission denied']);
         }
 
+        $targetUid = intval($target['uid']);
         $obHashEsc = dbesc($ob_hash);
         $targetMid = dbesc($target['mid']);
 
         // Find any existing RSVP from this viewer on this item
         $existing = dbq("SELECT id, verb FROM item
-                         WHERE uid = $uid
+                         WHERE uid = $targetUid
                            AND verb IN ('Accept','Reject','TentativeAccept')
                            AND thr_parent = '$targetMid'
                            AND author_xchan = '$obHashEsc'
@@ -1182,7 +1183,7 @@ class Item
 
         // Add the new RSVP reaction
         $datarray = self::buildReactionArray(
-            $target, $activityVerb, $ob_hash, intval($channel['channel_account_id']));
+            $target, $activityVerb, $ob_hash, intval($target['aid']));
 
         $post = item_store($datarray);
         if (!$post['success']) {
@@ -1190,7 +1191,8 @@ class Item
         }
         self::summonWithApproval('like', $post);
 
-        if (in_array($activityVerb, ['Accept', 'TentativeAccept']) && $target['obj_type'] === 'Event') {
+        // A visitor has no calendar on this hub; core adds it for local_channel() only.
+        if ($uid && in_array($activityVerb, ['Accept', 'TentativeAccept']) && $target['obj_type'] === 'Event') {
             event_addtocal($target['id'], $uid);
         }
 
@@ -1765,11 +1767,12 @@ class Item
     // Owner or admin only. Federated drop.
     private function deleteItem(string $mid): void
     {
-        $this->requireLocalChannel();
+        // Remote (OWA) visitors too: core's item/drop lets anyone delete what
+        // they authored or own, wherever it's stored (ThreadItem's $dropping).
+        $ob_hash = Auth::requireLoggedIn();
         $this->requireCsrf();
 
         $uid = local_channel();
-        $ob_hash = get_observer_hash();
 
         // Prefer the caller's own copy (needed below to correctly tell whether
         // this is really their own stream copy); falls back to any accessible

@@ -655,8 +655,8 @@ sidecar, the existing source textarea (no CodeMirror). As built:
 
 ### Known ceilings (deliberate — mark with `ponytail:` comments when built)
 
-- Live presence and typing live only in the sidecar; classic Hubzilla's `chatpresence` still comes
-  from polling, so classic and SPA viewers can disagree about who is in a room.
+- Typing lives only in the sidecar. Presence of live SPA chatters reaches `chatpresence` through
+  the heartbeat (2026-12-18), so classic viewers see them, but a leave lands up to 30s late.
 - Publish is fire-and-forget: an event lost on a sidecar restart is caught by the 60s safety poll,
   not replayed. Upgrade path: per-topic sequence numbers with a catch-up fetch.
 - One sidecar process per hub; no horizontal scaling. Fine at Hubzilla hub sizes.

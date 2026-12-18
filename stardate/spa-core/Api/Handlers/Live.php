@@ -330,7 +330,67 @@ class Live
         usort($hubs, fn($a, $b) => $b['conns'] <=> $a['conns']);
         Config::Set('spa', 'live_hubs', $hubs);
 
+        if (is_array($body['rooms'] ?? null))
+            self::syncPresence($body['rooms']);
+
         Response::send(['ok' => true, 'enabled' => LiveLayer::enabled(), 'drop' => $drop]);
+    }
+
+    /**
+     * Chat presence from the sidecar: `rooms` is {<cr_id>: {<xchan>: "online"|"away"}},
+     * the observers whose open room window said `{here: true}`. Diffed against the
+     * last beat (config spa.live_here): gone → their chatpresence rows go (a closed
+     * tab or a dead phone, which pagehide never reports); here → cp_last touched,
+     * cp_status set, row re-added if a leave or the cron removed it. A room that
+     * changed gets a `presence` event. Only observers who said `here` are ever
+     * touched: classic /chatsvc users and pollers keep core's own expiry.
+     * ponytail: leaves land within one beat (≤30s); a dedicated /spa/live/left if that's too slow.
+     */
+    public static function syncPresence(array $rooms): void
+    {
+        $prev = Config::Get('spa', 'live_here');
+        $prev = is_array($prev) ? $prev : [];
+        $now = [];
+        foreach ($rooms as $room => $members) {
+            if (intval($room) > 0 && is_array($members))
+                foreach ($members as $xchan => $status)
+                    $now[intval($room)][(string) $xchan] = $status === 'away' ? 'away' : 'online';
+        }
+
+        $changed = [];
+        foreach ($prev as $room => $members) {
+            foreach ($members as $xchan => $_) {
+                if (isset($now[$room][$xchan]))
+                    continue;
+                q("DELETE FROM chatpresence WHERE cp_room = %d AND cp_xchan = '%s'", intval($room), dbesc($xchan));
+                ChatFed::clearThrottle(intval($room), (string) $xchan);
+                $changed[$room] = true;
+            }
+        }
+        foreach ($now as $room => $members) {
+            foreach ($members as $xchan => $status) {
+                $row = q("SELECT cp_status FROM chatpresence WHERE cp_room = %d AND cp_xchan = '%s' LIMIT 1",
+                    intval($room), dbesc($xchan));
+                if (!$row) {
+                    // No Chatroom::enter(): its ACL check reads the session observer,
+                    // and a heartbeat has none. The room: token already ran roomAllowed().
+                    // From chatroom, so a room deleted since gets no orphan row.
+                    q("INSERT INTO chatpresence (cp_room, cp_xchan, cp_last, cp_status, cp_client)
+                       SELECT cr_id, '%s', '%s', '%s', '' FROM chatroom WHERE cr_id = %d",
+                        dbesc($xchan), dbesc(datetime_convert()), dbesc($status), intval($room));
+                    $changed[$room] = true;
+                    continue;
+                }
+                q("UPDATE chatpresence SET cp_last = '%s', cp_status = '%s' WHERE cp_room = %d AND cp_xchan = '%s'",
+                    dbesc(datetime_convert()), dbesc($status), intval($room), dbesc($xchan));
+                if ($row[0]['cp_status'] !== $status)
+                    $changed[$room] = true;
+            }
+        }
+
+        Config::Set('spa', 'live_here', $now);
+        foreach (array_keys($changed) as $room)
+            LiveLayer::publish("room:$room", 'presence');
     }
 
     /** Observer hash → its xchan_url (their home hub), for the ones known here. */
@@ -346,7 +406,7 @@ class Live
     }
 
     /** Core's site and channel block lists, as OWA applies them at login. */
-    private static function observerAllowed(string $hash, string $url): bool
+    public static function observerAllowed(string $hash, string $url): bool
     {
         return check_channelallowed($hash) && ($url === '' || check_siteallowed($url));
     }

@@ -98,17 +98,27 @@ namespace {
 			}
 		}
 
+		// flush() is where the payload is encrypted and signed (EC keygen via
+		// openssl, ECDH, VAPID JWT), so a malformed subscription key or a
+		// host whose openssl can't make EC keys throws here. This hook runs
+		// inside whatever stored the notification — a comment, a DM — and an
+		// uncaught throw turned that request into an empty 500.
 		$stale = [];
-		foreach ($webPush->flush() as $report) {
-			if ($report->isSuccess()) {
-				continue;
+		try {
+			foreach ($webPush->flush() as $report) {
+				if ($report->isSuccess()) {
+					continue;
+				}
+				$endpoint = $report->getEndpoint();
+				if ($report->isSubscriptionExpired()) {
+					$stale[] = $endpoint;
+				} else {
+					logger('webpush: delivery failed for ' . $endpoint . ': ' . $report->getReason());
+				}
 			}
-			$endpoint = $report->getEndpoint();
-			if ($report->isSubscriptionExpired()) {
-				$stale[] = $endpoint;
-			} else {
-				logger('webpush: delivery failed for ' . $endpoint . ': ' . $report->getReason());
-			}
+		} catch (\Throwable $e) {
+			logger('webpush: send failed: ' . $e->getMessage());
+			return;
 		}
 
 		if ($stale) {

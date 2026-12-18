@@ -99,8 +99,8 @@ class ArticleCollab
     }
 
     /**
-     * May $observer save this article (an item row)? The owner always; an
-     * editor while they're on the list (or in one of its editor groups, as
+     * May $observer save this article (an item row)? The owner always; its
+     * contributing author while they hold write_articles; an editor while they're on the list (or in one of its editor groups, as
      * the group stands now) *and* may still see the article.
      */
     public static function canEdit(array $item, string $observer): bool
@@ -109,6 +109,10 @@ class ArticleCollab
             return false;
         $uid = intval($item['uid']);
         if (local_channel() === $uid)
+            return true;
+        // A contributor's own article (Articles::contributorCreate), while
+        // they may still write to the channel's pages.
+        if ($observer === ($item['author_xchan'] ?? '') && perm_is_allowed($uid, $observer, ArticlePerms::PERM))
             return true;
         $editors = self::hashList(self::iconfig(intval($item['id']), 'editors'));
         if (!in_array($observer, $editors, true)
@@ -195,13 +199,48 @@ class ArticleCollab
     /** Drop an article's history (it was deleted). */
     public static function forget(int $uid, string $uuid): void
     {
+        ArticleReview::forget($uid, $uuid);
         q("DELETE FROM pconfig WHERE uid = %d AND cat = '%s' AND k = '%s'", $uid, self::HISTORY_CAT, dbesc($uuid));
+    }
+
+    /**
+     * An in-app notice to local channel $uid from $from about an article.
+     * $template is bbcode with %1$s for the sender's linked name.
+     *
+     * Written straight to `notify`, not through Enotify::submit(): its nearest
+     * type, NOTIFY_WALL, is stored already seen (no badge) and worded "posted
+     * to your wall". enotify_store_end still runs, so Web Push and the live
+     * layer fire as for any notice. No email (core's mailer is inside submit()).
+     */
+    public static function notice(int $uid, string $from, string $template, string $link): void
+    {
+        $x  = q("SELECT xchan_name, xchan_url, xchan_photo_s FROM xchan WHERE xchan_hash = '%s' LIMIT 1", dbesc($from));
+        $ch = channelx_by_n($uid);
+        if (!$x || !$ch)
+            return;
+        $msg = sprintf($template, '[zrl=' . $x[0]['xchan_url'] . ']' . $x[0]['xchan_name'] . '[/zrl]');
+        $d = [
+            'hash' => $from, 'xname' => $x[0]['xchan_name'], 'url' => $x[0]['xchan_url'], 'photo' => $x[0]['xchan_photo_s'],
+            'created' => datetime_convert(), 'msg' => $msg, 'aid' => intval($ch['channel_account_id']), 'uid' => $uid,
+            'link' => $link, 'parent' => '', 'seen' => 0, 'ntype' => NOTIFY_WALL, 'verb' => 'Create', 'otype' => 'spa_article',
+        ];
+        q("INSERT INTO notify (hash, xname, url, photo, created, msg, aid, uid, link, parent, seen, ntype, verb, otype)
+            VALUES ('%s', '%s', '%s', '%s', '%s', '%s', %d, %d, '%s', '%s', %d, %d, '%s', '%s')",
+            dbesc($d['hash']), dbesc($d['xname']), dbesc($d['url']), dbesc($d['photo']), dbesc($d['created']), dbesc($msg),
+            $d['aid'], $uid, dbesc($link), '', 0, NOTIFY_WALL, 'Create', 'spa_article');
+        $r = q("SELECT id FROM notify WHERE uid = %d AND hash = '%s' AND link = '%s' ORDER BY id DESC LIMIT 1",
+            $uid, dbesc($from), dbesc($link));
+        if (!$r)
+            return;
+        $d['id'] = intval($r[0]['id']);
+        call_hooks('enotify_store_end', $d);
     }
 
     /** Add a contributor (not the owner) to the authors list on a datarray. */
     public static function addAuthor(array &$datarray, string $by): void
     {
-        if ($by === $datarray['owner_xchan'])
+        // The owner and the article's own author are on the byline already.
+        if ($by === $datarray['owner_xchan'] || $by === $datarray['author_xchan'])
             return;
         $cur = null;
         foreach ((array) ($datarray['iconfig'] ?? []) as $c)

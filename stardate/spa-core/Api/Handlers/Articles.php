@@ -2,6 +2,8 @@
 namespace Utsukta\SpaCore\Api\Handlers;
 
 use Utsukta\SpaCore\Api\ArticleCollab;
+use Utsukta\SpaCore\Api\ArticlePerms;
+use Utsukta\SpaCore\Api\ArticleReview;
 use Utsukta\SpaCore\Api\Auth;
 use Utsukta\SpaCore\Api\Concerns\ItemCollection;
 use Utsukta\SpaCore\Api\Concerns\SetsConversationTarget;
@@ -43,12 +45,30 @@ class Articles
             $this->getHistory($profile_uid, $ob_hash, \App::$argv[4] ?? '');
         }
 
+        // Held articles (under review, or declined) also show to their author,
+        // and the ones under review to the reviewers, whatever their audience:
+        // the owner named those people. getSingle() still applies mayViewHeld().
+        $isOwner  = local_channel() === $profile_uid;
+        $canWrite = $ob_hash && !$isOwner && perm_is_allowed($profile_uid, $ob_hash, ArticlePerms::PERM);
+        $held     = '';
+        if ($ob_hash && !$isOwner) {
+            // The article row only: a held *comment* (core moderation) stays hidden.
+            $held = "(item.author_xchan = '" . dbesc($ob_hash) . "' AND item.item_blocked IN ("
+                . intval(ITEM_MODERATED) . ", " . intval(ITEM_BLOCKED) . "))";
+            if (ArticleReview::isReviewer($profile_uid, $ob_hash)) {
+                $held .= " OR item.item_blocked = " . intval(ITEM_MODERATED);
+            }
+            $held = " OR (item.item_thread_top = 1 AND item.item_type = " . intval(ITEM_TYPE_ARTICLE) . " AND ($held))";
+        }
+        $orHeld = fn(string $sql) => $held ? " AND ((1 = 1 $sql)$held) " : $sql;
+
         $identifier = $sub ?: ($_GET['uuid'] ?? '');
         if ($identifier) {
-            $this->getSingle($identifier, $profile_uid, $ob_hash, $permission_sql, $nick);
+            $this->getSingle($identifier, $profile_uid, $ob_hash, $orHeld($permission_sql), $nick);
         }
 
-        $this->getList($profile_uid, $ob_hash, $permission_sql . $item_normal, $nick);
+        $visible = $orHeld($permission_sql . $item_normal);
+        $this->getList($profile_uid, $ob_hash, $visible, $nick, ['can_create' => $isOwner || $canWrite]);
     }
 
     /** Article-only response keys: the translation group and the chosen language. */
@@ -60,7 +80,17 @@ class Articles
             // The byline's co-authors: everyone besides the owner who saved a version.
             // ponytail: one xchan query per article that has any; batch per page if lists get slow.
             'authors'           => ArticleCollab::people(ArticleCollab::hashList($iconfig['article/authors'] ?? null)),
-        ];
+            // A contributor's article (author ≠ owner): awaiting the owner's
+            // approval, and the channel it appears in, for "in <channel>".
+            'pending'           => intval($item['item_blocked']) === ITEM_MODERATED,
+            'declined'          => intval($item['item_blocked']) === ITEM_BLOCKED,
+        ] + ($item['author_xchan'] !== $item['owner_xchan'] && !empty($item['owner']) ? ['owner' => [
+            'name'    => Response::decodeEntities($item['owner']['xchan_name'] ?? ''),
+            'address' => $item['owner']['xchan_addr'] ?? '',
+            'url'     => $item['owner']['xchan_url'] ?? '',
+            'hash'    => $item['owner']['xchan_hash'] ?? '',
+            'photo'   => ['src' => $item['owner']['xchan_photo_m'] ?? ''],
+        ]] : []);
     }
 
     /** Siblings sharing this article's translation group. */
@@ -68,7 +98,7 @@ class Articles
     {
         // Co-authoring (authors come with every item, formatExtras): whether
         // this observer may edit, and (for the owner's composer) the editor list.
-        $row = q("SELECT id, uid FROM item WHERE id = %d LIMIT 1", intval($root['iid']));
+        $row = q("SELECT id, uid, author_xchan FROM item WHERE id = %d LIMIT 1", intval($root['iid']));
         $observer = get_observer_hash();
         $root['can_edit'] = $row ? ArticleCollab::canEdit($row[0], $observer) : false;
         $root['editors']  = local_channel() === $profile_uid
@@ -77,6 +107,9 @@ class Articles
         $root['editor_groups'] = local_channel() === $profile_uid
             ? ArticleCollab::groups($profile_uid, ArticleCollab::hashList(ArticleCollab::iconfig(intval($root['iid']), 'editor_groups')))
             : [];
+
+        // A contributor's article: its review, for the author and the reviewers.
+        $root['review'] = $row ? $this->reviewPayload($row[0], $profile_uid, $observer, $root) : null;
 
         $root['translations'] = [];
 
@@ -117,6 +150,9 @@ class Articles
 
     public function post(): void
     {
+        if ((\App::$argv[3] ?? '') === 'review') {
+            $this->review();
+        }
         // Anyone but the owner can only be an editor: their own, narrower path.
         $target = channelx_by_nick(\App::$argv[2] ?? '');
         if ($target && local_channel() !== intval($target['channel_id'])) {
@@ -206,7 +242,9 @@ class Articles
             q("UPDATE item SET lang = '%s' WHERE id = %d AND uid = %d",
                 dbesc($lang), intval($post_id), intval($uid));
 
-            \Zotlabs\Daemon\Master::Summon(['Notifier', 'edit_post', $post_id]);
+            if ($orig && intval($orig[0]['item_blocked']) === 0) {
+                \Zotlabs\Daemon\Master::Summon(['Notifier', 'edit_post', $post_id]);
+            }
             if ($orig) {
                 ArticleCollab::record($orig[0], $datarray, $channel['channel_hash']);
             }
@@ -239,51 +277,16 @@ class Articles
             ? $this->resolveTranslationGroup($uid, $translationOf, $lang)
             : null;
 
-        $datarray = [
-            'aid'             => intval($channel['channel_account_id']),
-            'uid'             => $uid,
-            'uuid'            => $uuid,
-            'mid'             => $mid,
-            'parent_mid'      => $mid,
-            'thr_parent'      => $mid,
-            'owner_xchan'     => $channel['channel_hash'],
-            'author_xchan'    => $channel['channel_hash'],
-            'created'         => $created,
-            'edited'          => $now,
-            'commented'       => $now,
-            'received'        => $now,
-            'changed'         => $now,
-            'verb'            => 'Create',
-            // 'Note', as core stores an article — see the note in Cards.php.
-            'obj_type'        => 'Note',
-            'item_type'       => ITEM_TYPE_ARTICLE,
-            'item_thread_top' => 1,
-            'item_origin'     => 1,
-            'item_wall'       => 1,
-            'item_private'    => $item_private,
+        $datarray = $this->newArticleDatarray($channel, $channel['channel_hash'], $uuid, $created, $acl, [
             'item_delayed'    => $delayed,
             'item_nocomment'  => $nocomment,
             'mimetype'        => $mimetype,
             'title'           => $title,
             'summary'         => $summary,
             'body'            => $body,
-            'allow_cid'       => $allow_cid,
-            'allow_gid'       => $allow_gid,
-            'deny_cid'        => $deny_cid,
-            'deny_gid'        => $deny_gid,
-            'public_policy'   => $public_policy,
-            'plink'           => $mid,
             'term'            => $post_tags,
             'attach'          => $attachments,
-            'item_unseen'     => 0,
-            // item_store() falls back to the literal 'contacts' when this is
-            // omitted, so on a channel whose post_comments limit is anything
-            // else the item was gated differently from the same item made in
-            // redbasic. Core sets it on every item type.
-            'comment_policy'  => map_scope(\Zotlabs\Access\PermissionLimits::Get($uid, 'post_comments')),
-        ];
-
-        $datarray += self::conversationTarget($uid, $channel['channel_hash'], $mid);
+        ]);
 
         // Core closes comments from the moment of publication when nocomment
         // is set (comments_closed = created); otherwise item_store leaves the
@@ -336,6 +339,240 @@ class Articles
         ], [], 201);
     }
 
+    /** The datarray of a new article on $channel by $author (the owner, or a contributor). */
+    private function newArticleDatarray(array $channel, string $author, string $uuid, string $created, array $acl, array $f): array
+    {
+        [$allow_cid, $allow_gid, $deny_cid, $deny_gid, $item_private, $public_policy] = $acl;
+        $uid = intval($channel['channel_id']);
+        $mid = z_root() . '/item/' . $uuid;
+        $now = datetime_convert();
+
+        return $f + [
+            'aid'             => intval($channel['channel_account_id']),
+            'uid'             => $uid,
+            'uuid'            => $uuid,
+            'mid'             => $mid,
+            'parent_mid'      => $mid,
+            'thr_parent'      => $mid,
+            'owner_xchan'     => $channel['channel_hash'],
+            'author_xchan'    => $author,
+            'created'         => $created,
+            'edited'          => $now,
+            'commented'       => $now,
+            'received'        => $now,
+            'changed'         => $now,
+            'verb'            => 'Create',
+            // 'Note', as core stores an article — see the note in Cards.php.
+            'obj_type'        => 'Note',
+            'item_type'       => ITEM_TYPE_ARTICLE,
+            'item_thread_top' => 1,
+            'item_origin'     => 1,
+            'item_wall'       => 1,
+            'item_private'    => $item_private,
+            'allow_cid'       => $allow_cid,
+            'allow_gid'       => $allow_gid,
+            'deny_cid'        => $deny_cid,
+            'deny_gid'        => $deny_gid,
+            'public_policy'   => $public_policy,
+            'plink'           => $mid,
+            'item_unseen'     => 0,
+            // item_store() falls back to the literal 'contacts' when this is
+            // omitted, so on a channel whose post_comments limit is anything
+            // else the item was gated differently from the same item made in
+            // redbasic. Core sets it on every item type.
+            'comment_policy'  => map_scope(\Zotlabs\Access\PermissionLimits::Get($uid, 'post_comments')),
+        ] + self::conversationTarget($uid, $channel['channel_hash'], $mid);
+    }
+
+    // ── Contributors ─────────────────────────────────────────────────────────
+    // Anyone the owner grants write_articles (ArticlePerms; core's
+    // /article_edit uses write_pages) may start an article. It is stored with them as author_xchan and held
+    // as ITEM_MODERATED until the owner approves it in the Moderate queue
+    // (Moderate::approve publishes it). Docs: 4-features/article-coauthoring.md.
+
+    /** POST /spa/articles/:nick with no post_id from someone other than the owner. */
+    private function contributorCreate(array $channel, string $observer, array $input): never
+    {
+        $uid = intval($channel['channel_id']);
+        if (!perm_is_allowed($uid, $observer, ArticlePerms::PERM)) {
+            Response::error(403, 'Permission denied');
+        }
+        $body = trim($input['body'] ?? '');
+        if (!$body) {
+            Response::error(400, 'Body is required');
+        }
+        $mimetype = ContentTypes::validate($input['mimetype'] ?? null);
+
+        // The channel's default audience, as core gives a non-post item made
+        // by someone else (Module/Item.php: AccessList($channel), no policy).
+        $acl = new \Zotlabs\Access\AccessList($channel);
+        $g   = $acl->get();
+
+        $datarray = $this->newArticleDatarray($channel, $observer, item_message_id(), datetime_convert(), [
+            $g['allow_cid'], $g['allow_gid'], $g['deny_cid'], $g['deny_gid'], $acl->is_private() ? 1 : 0, '',
+        ], [
+            'item_blocked' => ITEM_MODERATED,
+            'mimetype'     => $mimetype,
+            'title'        => escape_tags(trim($input['title'] ?? '')),
+            'summary'      => escape_tags(trim($input['summary'] ?? '')),
+            'body'         => $this->expandEmbedTokens($mimetype, $body),
+        ]);
+        $this->setEmbedIconfig($datarray, $datarray['body']);
+
+        // item_store() skips the collection Add for a moderated item, and
+        // nothing is delivered until the owner approves.
+        $result = item_store($datarray);
+        if (!$result || !$result['success']) {
+            logger('Articles::contributorCreate error: ' . ($result['message'] ?? ''), LOGGER_DEBUG);
+            Response::error(500, 'Failed to create article');
+        }
+        ArticleReview::add($uid, $datarray['uuid'], $observer, 'submitted');
+        ArticleReview::notifyReviewers($datarray, $observer, t('%1$s submitted %2$s for review'));
+        Response::send(['uuid' => $datarray['uuid'], 'iid' => intval($result['item_id']), 'pending' => true], [], 201);
+    }
+
+    // ── Review ───────────────────────────────────────────────────────────────
+
+    /** A held article is visible to its owner, its author and the reviewers (ItemCollection::getSingle). */
+    private function mayViewHeld(array $item, int $profile_uid, string $ob_hash): bool
+    {
+        return local_channel() === $profile_uid || ($ob_hash && $item['author_xchan'] === $ob_hash)
+            || (intval($item['item_blocked']) === ITEM_MODERATED && ArticleReview::isReviewer($profile_uid, $ob_hash));
+    }
+
+    /** The single-article `review` key, or null when there's none or it isn't the observer's to see. */
+    private function reviewPayload(array $row, int $uid, string $observer, array $root): ?array
+    {
+        $log = ArticleReview::log($uid, $root['uuid']);
+        if (!$log || !$observer) {
+            return null;
+        }
+        $isAuthor   = $observer === $row['author_xchan'];
+        $isReviewer = ArticleReview::isReviewer($uid, $observer);
+        if (!$isAuthor && !$isReviewer) {
+            return null;
+        }
+        $state = ArticleReview::state($log);
+        $open  = !empty($root['pending']);
+        // Answers written in the review thread from a stream join the log (as comments: the state is unaffected).
+        $log = array_merge($log, ArticleReview::threadReplies($uid, $root['uuid']));
+        usort($log, fn($a, $b) => strcmp($a['at'], $b['at']));
+        $people = [];
+        foreach (ArticleCollab::people(array_values(array_unique(array_column($log, 'by')))) as $p) {
+            $people[$p['hash']] = $p;
+        }
+        return [
+            'state'         => $state,
+            'can_review'    => $isReviewer && $open,
+            'can_resubmit'  => $isAuthor && $open && $state === 'changes',
+            'can_comment'   => $open,
+            'is_author'     => $isAuthor,
+            'log'           => array_map(fn($e) => [
+                'at'     => $e['at'],
+                'by'     => $people[$e['by']] ?? ['hash' => $e['by'], 'name' => ''],
+                'action' => $e['action'],
+                'text'   => $e['text'] ?? '',
+                'anchor' => $e['anchor'] ?? null,
+                'quote'  => $e['quote'] ?? null,
+                'thread' => !empty($e['thread']),
+            ], $log),
+        ];
+    }
+
+    /**
+     * POST /spa/articles/:nick/review { uuid, action, text?, anchor?, quote?, nth? }
+     * — the author or a reviewer acts on a held article: comment (either;
+     * `quote` + `nth` starts a thread on those words, `anchor` replies in
+     * one), resolve (either, `anchor`), changes / approve / decline
+     * (reviewers), resubmit (the author, after changes were asked).
+     */
+    private function review(): never
+    {
+        require_once 'include/items.php';
+        $observer = Auth::requireLoggedInJson();
+        $input    = Auth::$parsedBody;
+        $channel  = channelx_by_nick(\App::$argv[2] ?? '');
+        if (!$channel) {
+            Response::error(404, 'Channel not found');
+        }
+        $uid = intval($channel['channel_id']);
+        $r = q("SELECT * FROM item WHERE uuid = '%s' AND uid = %d AND item_type = %d AND item_deleted = 0 LIMIT 1",
+            dbesc((string) ($input['uuid'] ?? '')), $uid, ITEM_TYPE_ARTICLE);
+        if (!$r) {
+            Response::error(404, 'Article not found');
+        }
+        $item       = $r[0];
+        $action     = (string) ($input['action'] ?? '');
+        $text       = trim((string) ($input['text'] ?? ''));
+        $isAuthor   = $observer === $item['author_xchan'] && $item['author_xchan'] !== $item['owner_xchan'];
+        $isReviewer = ArticleReview::isReviewer($uid, $observer);
+        $open       = intval($item['item_blocked']) === ITEM_MODERATED;
+        $state      = ArticleReview::state(ArticleReview::log($uid, $item['uuid']));
+
+        $log    = ArticleReview::log($uid, $item['uuid']);
+        $anchor = (string) ($input['anchor'] ?? '');
+        $quote  = trim((string) ($input['quote'] ?? ''));
+        $known  = $anchor !== '' && in_array($anchor, array_column($log, 'anchor'), true);
+        $allowed = match ($action) {
+            'comment'                        => $open && ($isAuthor || $isReviewer) && $text !== ''
+                                                && ($anchor === '' || $known),
+            'resolve'                        => $open && ($isAuthor || $isReviewer) && $known,
+            'changes', 'approve', 'decline'  => $open && $isReviewer,
+            'resubmit'                       => $open && $isAuthor && $state === 'changes',
+            default                          => false,
+        };
+        if (!$allowed) {
+            Response::error(403, 'Permission denied');
+        }
+
+        $extra = [];
+        if ($action === 'comment' && $quote !== '') {
+            // A new thread on those words: mark them in the text first.
+            if (mb_strlen($quote) < 2 || mb_strlen($quote) > 500 || str_contains($quote, "\n")) {
+                Response::error(400, 'Select a few words within one paragraph');
+            }
+            $anchor = ArticleReview::anchor($item, $quote, max(0, intval($input['nth'] ?? 0)));
+            if ($anchor === '') {
+                Response::error(409, 'Those words could not be found in the text (formatted, or already commented on)');
+            }
+            $extra = ['anchor' => $anchor, 'quote' => $quote];
+        } elseif ($anchor !== '') {
+            $extra = ['anchor' => $anchor];
+        }
+
+        // A comment on words of the text says which, in the thread.
+        $q    = $extra['quote'] ?? ($anchor !== '' ? (array_column(array_filter($log, fn($e) => !empty($e['quote'])), 'quote', 'anchor')[$anchor] ?? '') : '');
+        $said = $q !== '' ? '“' . $q . '”' . "\n\n" . $text : $text;
+
+        match ($action) {
+            'resolve'  => ArticleReview::add($uid, $item['uuid'], $observer, 'resolved', '', $extra),
+            'approve'  => ArticleReview::approve($item, $observer, $text),
+            'decline'  => ArticleReview::decline($item, $observer, $text),
+            'changes'  => [ArticleReview::add($uid, $item['uuid'], $observer, 'changes', $text),
+                           ArticleReview::notifyAuthor($item, $observer, t('%1$s requested changes to %2$s'), $text)],
+            'resubmit' => [ArticleReview::add($uid, $item['uuid'], $observer, 'resubmitted', $text),
+                           ArticleReview::notifyReviewers($item, $observer, t('%1$s resubmitted %2$s for review'), $text)],
+            'comment'  => [ArticleReview::add($uid, $item['uuid'], $observer, 'comment', $text, $extra),
+                           $isAuthor
+                               ? ArticleReview::notifyReviewers($item, $observer, t('%1$s commented on the review of %2$s'), $said)
+                               : ArticleReview::notifyAuthor($item, $observer, t('%1$s commented on the review of %2$s'), $said)],
+        };
+        Response::send(['state' => ArticleReview::state(ArticleReview::log($uid, $item['uuid'])), 'anchor' => $extra['anchor'] ?? null]);
+    }
+
+    /** Publish a contributor's article the owner approved (Moderate). */
+    public static function publishApproved(int $id): void
+    {
+        $r = q("SELECT * FROM item WHERE id = %d LIMIT 1", $id);
+        if (!$r) {
+            return;
+        }
+        xchan_query($r);
+        $r = fetch_post_tags($r);
+        // What item_store() would have done had it not been held back.
+        self::summonWithApproval('wall-new', addToCollectionAndSync(['success' => true, 'item_id' => $id, 'item' => $r[0]]));
+    }
+
     // ── Co-authoring ─────────────────────────────────────────────────────────
     // Editors change title, summary and body only. Everything else — the ACL,
     // slug, series, language, categories, editor list, publishing — stays the
@@ -365,6 +602,9 @@ class Articles
         require_once 'include/items.php';
         $observer = Auth::requireLoggedInJson();
         $input    = Auth::$parsedBody;
+        if ((\App::$argv[3] ?? '') === '' && empty($input['post_id']) && empty($input['uuid'])) {
+            $this->contributorCreate($channel, $observer, $input);
+        }
         $orig     = $this->editableArticle(intval($channel['channel_id']), $input, $observer);
 
         match (\App::$argv[3] ?? '') {
@@ -419,7 +659,10 @@ class Articles
         }
         // As the owner's save: item_store_update() re-detects the language.
         q("UPDATE item SET lang = '%s' WHERE id = %d", dbesc($orig['lang']), intval($orig['id']));
-        \Zotlabs\Daemon\Master::Summon(['Notifier', 'edit_post', intval($orig['id'])]);
+        // A submission awaiting approval isn't out yet: nothing to update.
+        if (intval($orig['item_blocked']) === 0) {
+            \Zotlabs\Daemon\Master::Summon(['Notifier', 'edit_post', intval($orig['id'])]);
+        }
         ArticleCollab::record($orig, $datarray, $by);
 
         Response::send(['uuid' => $orig['uuid'], 'iid' => intval($orig['id'])]);

@@ -730,6 +730,8 @@ class Settings
             'apps'      => $apps,
             'nav_order' => array_values((array) $nav_order),
             'kanban'    => intval(get_pconfig($uid, 'spa', 'kanban')),
+            // Articles: the privacy group whose members review contributors' articles (ArticleReview).
+            'article_reviewers' => \Utsukta\SpaCore\Api\ArticleReview::group($uid),
             // Startpage addon (channel.channel_startpage, same column redbasic's /startpage writes).
             'startpage' => (string) (\App::$channel['channel_startpage'] ?? ''),
         ]);
@@ -1226,11 +1228,19 @@ class Settings
     {
         $action = $data['action'] ?? '';
 
-        if (!in_array($action, ['install', 'uninstall', 'nav', 'pin', 'reorder', 'toggle-frontend', 'kanban', 'startpage'], true))
+        if (!in_array($action, ['install', 'uninstall', 'nav', 'pin', 'reorder', 'toggle-frontend', 'kanban', 'startpage', 'article_reviewers'], true))
             Response::error(400, 'Invalid request');
 
         // The cards module's kanban board — a plain per-user flag rather than an
         // app, since it switches a view inside an app that's already installed.
+        if ($action === 'article_reviewers') {
+            $g = (string) ($data['group'] ?? '');
+            if ($g !== '' && !q("SELECT id FROM pgrp WHERE uid = %d AND hash = '%s' AND deleted = 0 LIMIT 1", $uid, dbesc($g)))
+                Response::error(400, 'Unknown privacy group');
+            set_pconfig($uid, 'spa', 'article_reviewers', $g);
+            Response::send(['status' => 'ok']);
+        }
+
         if ($action === 'kanban') {
             set_pconfig($uid, 'spa', 'kanban', intval($data['enabled'] ?? 0) === 1 ? 1 : 0);
             Response::send(['status' => 'ok']);

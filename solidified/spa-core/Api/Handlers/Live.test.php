@@ -255,4 +255,37 @@ if (!$pubPost) {
     $savedF === null ? Config::Delete('spa', 'live_features') : Config::Set('spa', 'live_features', $savedF);
 }
 
+// ── Chat presence from the heartbeat (syncPresence) ──
+if ($room) {
+    $rid = intval($room[0]['cr_id']);
+    $x = 'live-test-here-xchan';
+    $savedHere = Config::Get('spa', 'live_here');
+    Config::Delete('spa', 'live_here');
+    $row = fn() => q("SELECT cp_status FROM chatpresence WHERE cp_room = %d AND cp_xchan = '%s'", $rid, dbesc($x));
+
+    LiveHandler::syncPresence([$rid => [$x => 'away']]);
+    check('here: row added, away', $row()[0]['cp_status'] ?? null, 'away');
+    LiveHandler::syncPresence([$rid => [$x => 'online']]);
+    check('here: status follows', $row()[0]['cp_status'] ?? null, 'online');
+    check('here: one row', count($row() ?: []), 1);
+
+    \Zotlabs\Lib\Cache::set("spa_chatfed:$rid:$x", '1');
+    LiveHandler::syncPresence([]);
+    check('gone: row removed', (bool) $row(), false);
+    check('gone: ChatFed throttle cleared', \Zotlabs\Lib\Cache::get("spa_chatfed:$rid:$x", '5 MINUTE'), null);
+
+    // Only observers who said `here` are touched: a classic chatter stays.
+    q("INSERT INTO chatpresence (cp_room, cp_xchan, cp_last, cp_status, cp_client) VALUES (%d, '%s', '%s', 'online', 'x')",
+        $rid, dbesc($x), dbesc(datetime_convert()));
+    LiveHandler::syncPresence([]);
+    check('never here: row kept', count($row() ?: []), 1);
+    q("DELETE FROM chatpresence WHERE cp_xchan = '%s'", dbesc($x));
+
+    LiveHandler::syncPresence([999999999 => [$x => 'online']]);
+    check('deleted room: no orphan row', (bool) q("SELECT cp_id FROM chatpresence WHERE cp_room = 999999999"), false);
+    LiveHandler::syncPresence([]);
+
+    $savedHere === null ? Config::Delete('spa', 'live_here') : Config::Set('spa', 'live_here', $savedHere);
+}
+
 exit($fail ? 1 : 0);

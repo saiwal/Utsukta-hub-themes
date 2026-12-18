@@ -107,8 +107,16 @@ class Moderate
         if ($action === 'approve') {
             q("UPDATE item SET item_blocked = 0 WHERE id = %d AND uid = %d", $id, intval($uid));
             $item['item_blocked'] = 0;
-            item_update_parent_commented($item);
-            Master::Summon(['Notifier', 'comment-new', $id]);
+            if (intval($item['item_type']) === ITEM_TYPE_ARTICLE && intval($item['item_thread_top'])) {
+                // A contributor's article: the review's approve (publishes, logs, tells the author).
+                \Utsukta\SpaCore\Api\ArticleReview::approve($item, \App::get_channel()['channel_hash'], '');
+            } else {
+                item_update_parent_commented($item);
+                Master::Summon(['Notifier', 'comment-new', $id]);
+            }
+        } elseif (intval($item['item_type']) === ITEM_TYPE_ARTICLE && intval($item['item_thread_top'])) {
+            // Declined, not deleted: the contributor keeps their text (ArticleReview).
+            \Utsukta\SpaCore\Api\ArticleReview::decline($item, \App::get_channel()['channel_hash'], '');
         } else {
             drop_item($id);
         }
@@ -132,6 +140,10 @@ class Moderate
             'obj_type' => $item['obj_type'],
             'created'  => $item['created'],
             'is_reply' => $isReply,
+            'item_type' => intval($item['item_type']),
+            'view_url' => intval($item['item_type']) === ITEM_TYPE_ARTICLE
+                ? z_root() . '/articles/' . (\App::get_channel()['channel_address'] ?? '') . '/' . $item['uuid']
+                : null,
             'title'    => Response::decodeEntities($item['title']),
             'body'     => ContentTypes::decode($item['body'], $item['mimetype'] ?? ''),
             'mimetype' => $item['mimetype'] ?? '',

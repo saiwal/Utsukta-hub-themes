@@ -105,8 +105,11 @@ const token = await getCsrfToken();  // कैश्ड, या फ़ेच क
 resetCsrfToken();                    // अमान्य करें (जैसे 403 के बाद)
 ```
 
-सर्वर पर, `Auth::requireLocalJson()` हेडर को `$_SESSION['solidified_csrf']` से
-मिलाता है।
+सर्वर पर, `Auth::requireLocalJson()` (`Csrf::validate()` के ज़रिए) हेडर को session id
+के HMAC (config `spa.csrf_key`) से मिलाता है। token कहीं store नहीं होता: core के database
+sessions lock नहीं करते, इसलिए stored token नए session पर parallel requests में खो जाता था।
+login से session id बदल सकती है, इसलिए `submitLogin` `resetCsrfToken()` बुलाता है।
+`$_SESSION['solidified_csrf']` का मान अब भी माना जाता है (tests के लिए)।
 
 ## API रिस्पॉन्स एनवेलप
 

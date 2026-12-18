@@ -37,7 +37,7 @@ client                          PHP (/spa)                         sidecar (Bun)
 | Topic | Who may join | Events (`type` → `data`) |
 |---|---|---|
 | `user:<channel_hash>` | that local channel only (never a remote visitor) | `dm` → `{mid, parent_mid}` (a DM copy stored, sent or received); `notify` → `{ntype}`; `item` (no data: someone else's post or comment landed in this channel's stream — `Live::onItemStored`, once per channel per request, needs the `notify` feature); `chat` → `{room}` (a message in a room this channel owns); `chat_remote` → `{room}` (a ChatFed notice for a bookmarked remote room, `room` = md5 of its URL, the `spa_chat_last` key) |
-| `room:<cr_id>` | any observer Chat's own checks admit: `perm_is_allowed(owner, observer, 'chat')` and the room's ACL | `chat` → `{room}` (new message: fetch `after_id`); `presence` (someone joined or left: refetch). Client signals: `{typing: true\|false}` |
+| `room:<cr_id>` | any observer Chat's own checks admit: `perm_is_allowed(owner, observer, 'chat')` and the room's ACL | `chat` → `{room}` (new message: fetch `after_id`); `presence` (someone joined, left or went away: refetch). Client signals: `{typing: true\|false}`; `{here: true\|false, away?}` is not fanned out — the sidecar keeps it for the heartbeat (below) |
 | `doc:wiki:<nick>:<wiki resource_id>:<base64url page URL name>` | `view_wiki` plus the wiki's own read (`NativeWiki::get_permissions`); writers per its write | A co-editing room (below) |
 | `cards:<nick>` | `view_pages` on the channel (visitors too); off with the `collab` feature | `cards` (no data): a card was created, edited, moved, reordered or deleted, or the boards changed — `Cards::post()` and card deletes in `Item.php`, via `Live::cardsChanged()` at shutdown. `KanbanBoard` refetches |
 | `channel:<nick>` | `view_stream` on the channel (visitors too); off with the `stream` feature | `item` (no data): a **public** item (post, comment, reaction) landed on the channel's wall. Restricted items publish nothing here — their timing isn't broadcast to every reader of the wall; the safety poll finds them |
@@ -118,7 +118,16 @@ Client → server:
   `{ts, topic, type, id, data}`, header `X-Live-Sig: <hex HMAC of the body>`. Refused when the
   signature is wrong or `ts` is more than 60s off. Only the web server's `/live` rule is public;
   `/publish` stays internal.
-- **Heartbeat**: sidecar → `POST <HUB_URL>/spa/live/heartbeat`, body `{ts, conns, subs}`
+- **Chat presence**: an open room window sends `{here: true, away}` on its `room:` topic (`away` =
+  tab hidden; re-sent on every rejoin, `lib/live.ts` `liveSticky`). The heartbeat carries
+  `rooms: {<cr_id>: {<observer>: "online"|"away"}}` (online if any of their sockets is), and
+  `Handlers/Live::syncPresence()` diffs it against the last beat (config `spa.live_here`): an
+  observer gone from a room loses its `chatpresence` rows (and its ChatFed throttle), one still
+  there gets `cp_last`/`cp_status` set (row re-added if missing), and a changed room gets a
+  `presence` event. Only observers who sent `here` are touched, so classic `/chatsvc` users and
+  pollers keep core's 3-minute expiry. A closed tab leaves within one beat (≤30s); the first beat
+  after a sidecar start omits `rooms`, so a restart doesn't empty every room before clients rejoin.
+- **Heartbeat**: sidecar → `POST <HUB_URL>/spa/live/heartbeat`, body `{ts, conns, subs, rooms?}`
   (`subs`: open sockets per observer hash), same signature. Stores `spa.live_seen` /
   `spa.live_conns`, even while the switch is off, so Admin → Live can show the sidecar running
   before it's turned on, and `spa.live_hubs` (observers and sockets per home hub, from
@@ -167,6 +176,9 @@ Client → server:
   others fetch it from the cloud, so the room never holds image data. The first writer in an
   empty room fills it from the canvas; the room's text seed is unused for scenes. Save writes the
   file back; readers get a view-only canvas.
+- Web, rooms on another hub: a chat window for a remote room runs its own client
+  (`createLiveClient`) against *that* hub's sidecar, with a token the owner's hub mints for the
+  signer and this hub's ChatFed proxy relays (`chat-federation.md`, "Remote rooms in your own hub").
 - TUI (`hz-rust-tui`): `solidified-sync/src/live.rs`, one socket per account in the daemon. It
   wakes the existing polls and pulls (notifications, DM stream, the open chat room) and carries
   typing signals; without a live layer it polls as before. Its ARCHITECTURE §6 has the detail.

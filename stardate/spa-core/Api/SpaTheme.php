@@ -27,6 +27,7 @@ final class SpaTheme
         ['encode_person', 'chatids', 'chatids_encode_person'],
         ['cron', 'cartsubs', 'cartsubs_cron'],
         ['collect_public_recipients', 'grouponly', 'grouponly_collect'],
+        ['permissions_list', 'articleperms', 'articleperms_permissions_list'],
         // The live layer: each returns at once unless Admin → Live is on and the sidecar runs.
         // Saving Admin → Live re-registers these, so no theme re-enable is needed for them.
         ['chat_post', 'live', 'live_chat_post'],
@@ -78,5 +79,7 @@ final class SpaTheme
             $on ? register_hook($hook, "view/theme/$t/hooks/$file.php", "{$t}_$fn")
                 : unregister_hook($hook, "view/theme/$t/hooks/$file.php", "{$t}_$fn");
         }
+        // Seeds write_articles from write_pages; insert-only, so safe on every enable.
+        if ($on) ArticlePerms::migrate();
     }
 }

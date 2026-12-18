@@ -85,6 +85,8 @@ class Nav
             $actions['profile'] = z_root() . '/profile/' . $nick;
             $actions['profiles'] = z_root() . '/profiles';
             $actions['settings'] = z_root() . '/settings';
+            // The approval queue: comments, reactions, wall posts, submitted articles.
+            $actions['moderate'] = z_root() . '/moderate';
             $actions['manage'] = z_root() . '/manage';
             $actions['navhome'] = $homelink;
             $actions['logout'] = z_root() . '/logout';

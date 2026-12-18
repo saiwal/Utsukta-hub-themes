@@ -119,6 +119,23 @@ class Router
             Response::error(405, 'Method not allowed');
         }
 
+        // A fatal error (uncaught exception, failed require, an addon hook
+        // crashing) otherwise ends the request as an empty 500 that says
+        // nothing. Answer in the envelope instead, with the error's first line
+        // (directories stripped) so a visitor's popup and the hub log name it.
+        register_shutdown_function(function () {
+            $e = error_get_last();
+            if (!$e || !($e['type'] & (E_ERROR | E_PARSE | E_CORE_ERROR | E_COMPILE_ERROR | E_USER_ERROR | E_RECOVERABLE_ERROR))) return;
+            $msg = strtok((string) $e['message'], "\n") . ' (' . basename($e['file']) . ':' . $e['line'] . ')';
+            $msg = preg_replace('#(?:/[\w.\-]+)+/#', '', $msg);
+            logger('spa fatal: ' . $e['message'] . ' in ' . $e['file'] . ':' . $e['line']);
+            if (headers_sent()) return;
+            while (ob_get_level()) ob_end_clean();
+            http_response_code(500);
+            header('Content-Type: application/json');
+            echo json_encode(['error' => ['status' => 500, 'message' => $msg]]);
+        });
+
         // Clone sync. PConfig::Set() stages every change it makes in
         // App::$config[$uid]['transient'], and build_sync_packet() ships that
         // alongside the channel row — so one hook here syncs any handler's
