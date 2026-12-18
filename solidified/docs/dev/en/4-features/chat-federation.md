@@ -199,7 +199,11 @@ A true two-hub test needs a second ddev hub.
 Per room, off by default: the bell (`chat/PushToggle.tsx`) on a row of the
 Bookmarked Rooms widget calls `POST /spa/bookmarks/chat-push { id, push }`; on a
 room row (Chatrooms widget, Messenger's room list) `POST /spa/chat/:nick/:room/push
-{ push }`. Both set pconfig `spa_chat_push` through `ChatFed::setPush()`. Turning it
+{ push }`. Both set pconfig `spa_chat_push` through `ChatFed::setPush()`. The
+room's own alert bell (sound → push → silent, `ChatRoomPane`) is the same switch
+for a local channel: its "push" state is this setting (read from the room list's
+`push`, or a remote room's bookmark), and only sound/silent stay per browser
+(`chat/notify.ts`); a visitor's bell stays per browser. Turning it
 on first runs `subscribeToPush()` for this device — idempotent — so the preference
 never exists without a push subscription behind it.
 
