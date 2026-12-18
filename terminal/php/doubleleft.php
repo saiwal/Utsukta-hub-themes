@@ -3,7 +3,7 @@
 /**
  * * Name: doubleleft
  *   * Description: Terminal doubleleft, same as default
- *   * Version: 1.0RC
+ *   * Version: 1.0RC2
  *   * Author: Saiwal
  *   * Maintainer: Saiwal
  *   * ContentRegion: aside, right_aside_wrapper
