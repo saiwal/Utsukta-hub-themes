@@ -13,6 +13,8 @@
  *   POST /spa/chat/:nick/new              → create chatroom (owner only)
  *   POST /spa/chat/:nick/:room_id/drop    → delete chatroom (owner only)
  *   POST /spa/chat/:nick/:room_id/push    → Web Push for this room {push: bool} (local channels)
+ *   POST /spa/chat/:nick/status           → own presence status {status: online|away} (local channels;
+ *                                           saved in pconfig spa/chat_status, applied to every room)
  */
 
 namespace Utsukta\SpaCore\Api\Handlers;
@@ -51,7 +53,7 @@ class Chat
 
         $this->subjectUid = intval($channel['channel_id']);
 
-        if ($arg3 && $arg3 !== 'new' && $arg3 !== 'acl-options')
+        if ($arg3 && $arg3 !== 'new' && $arg3 !== 'acl-options' && $arg3 !== 'status')
             $this->roomId = intval($arg3);
     }
 
@@ -168,6 +170,10 @@ class Chat
         // Create room: POST /spa/chat/:nick/new
         if ($arg3 === 'new') {
             $this->createRoom();
+            return;
+        }
+        if ($arg3 === 'status') {
+            $this->setStatus();
             return;
         }
 
@@ -456,13 +462,45 @@ class Chat
         if (!$ob_hash)
             Response::error(403, 'Authentication required');
 
-        $x = Chatroom::enter($ob_hash, $this->roomId, 'online', $_SERVER['REMOTE_ADDR'] ?? '');
+        $status = self::ownStatus();
+        $x = Chatroom::enter($ob_hash, $this->roomId, $status, $_SERVER['REMOTE_ADDR'] ?? '');
         if (!$x)
             Response::error(403, 'Cannot join room');
+        // enter() keeps an existing row's status (a rejoin after pagehide).
+        q("UPDATE chatpresence SET cp_status = '%s' WHERE cp_room = %d AND cp_xchan = '%s'",
+            dbesc($status), intval($this->roomId), dbesc($ob_hash));
 
         // Live members refresh their presence list now (a no-op without the sidecar).
         \Utsukta\SpaCore\Api\Live::publish('room:' . $this->roomId, 'presence');
-        Response::send(['success' => true]);
+        Response::send(['success' => true, 'status' => $status]);
+    }
+
+    /** The viewer's chosen status: 'away' only if a local channel set it (a visitor has no pconfig). */
+    private static function ownStatus(): string
+    {
+        $uid = local_channel();
+        return $uid && get_pconfig($uid, 'spa', 'chat_status') === 'away' ? 'away' : 'online';
+    }
+
+    /** POST /spa/chat/:nick/status — saved once, applied to every room the viewer is in now. */
+    private function setStatus(): void
+    {
+        $uid = Auth::requireLocalJson();
+        $status = Auth::$parsedBody['status'] ?? '';
+        // Only what core's chatsvc renders: anything else shows as "Online" there.
+        if (!in_array($status, ['online', 'away'], true))
+            Response::error(400, 'status must be online or away');
+
+        if ($status === 'away') set_pconfig($uid, 'spa', 'chat_status', 'away');
+        else del_pconfig($uid, 'spa', 'chat_status');
+
+        $hash = App::get_channel()['channel_hash'];
+        $rooms = q("SELECT cp_room FROM chatpresence WHERE cp_xchan = '%s'", dbesc($hash)) ?: [];
+        q("UPDATE chatpresence SET cp_status = '%s' WHERE cp_xchan = '%s'", dbesc($status), dbesc($hash));
+        foreach (array_unique(array_column($rooms, 'cp_room')) as $room)
+            \Utsukta\SpaCore\Api\Live::publish('room:' . intval($room), 'presence');
+
+        Response::send(['status' => $status]);
     }
 
     private function leaveRoom(): void

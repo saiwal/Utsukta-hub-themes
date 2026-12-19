@@ -1,1 +1,0 @@
-export{W as decodePngMetadata,H as encodePngMetadata}from"./app-ExcalidrawCanvas-BPS51y-c.js";
