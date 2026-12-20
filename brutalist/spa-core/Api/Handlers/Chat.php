@@ -471,7 +471,7 @@ class Chat
             dbesc($status), intval($this->roomId), dbesc($ob_hash));
 
         // Live members refresh their presence list now (a no-op without the sidecar).
-        \Utsukta\SpaCore\Api\Live::publish('room:' . $this->roomId, 'presence');
+        \Utsukta\SpaCore\Api\Live::presenceChanged($this->roomId);
         Response::send(['success' => true, 'status' => $status]);
     }
 
@@ -498,7 +498,7 @@ class Chat
         $rooms = q("SELECT cp_room FROM chatpresence WHERE cp_xchan = '%s'", dbesc($hash)) ?: [];
         q("UPDATE chatpresence SET cp_status = '%s' WHERE cp_xchan = '%s'", dbesc($status), dbesc($hash));
         foreach (array_unique(array_column($rooms, 'cp_room')) as $room)
-            \Utsukta\SpaCore\Api\Live::publish('room:' . intval($room), 'presence');
+            \Utsukta\SpaCore\Api\Live::presenceChanged(intval($room));
 
         Response::send(['status' => $status]);
     }
@@ -511,7 +511,7 @@ class Chat
         if ($ob_hash) {
             Chatroom::leave($ob_hash, $this->roomId, $_SERVER['REMOTE_ADDR'] ?? '');
             ChatFed::clearThrottle($this->roomId, $ob_hash);
-            \Utsukta\SpaCore\Api\Live::publish('room:' . $this->roomId, 'presence');
+            \Utsukta\SpaCore\Api\Live::presenceChanged($this->roomId);
         }
         Response::send(['success' => true]);
     }

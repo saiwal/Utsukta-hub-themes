@@ -39,15 +39,29 @@ stream search, import on Enter only, and the magnifier turns green
 (`isUrl()` in `StreamFiltersWidget.tsx`). This matches core's own
 `str_starts_with($search, 'https://')` check.
 
-## Two protocols
+## Three protocols
 
-`Search.php` tries Zot first, then ActivityPub.
+`Search.php` tries Zot first, then Diaspora, then ActivityPub.
 
 ### Zot (Hubzilla → Hubzilla)
 
 `Libzot::fetch_conversation()` issues a signed Zotfinger POST and gets back an
 `OrderedCollection` containing the **whole thread**. Root, comments, reactions —
 all of it, in one request. Nothing extra to do.
+
+### Diaspora (`/posts/<id>` URLs only)
+
+`importDiaspora()` copies the addon's `diaspora_fetch_provider` without its
+`goaway()`. Core's providers end in a redirect, so calling the `fetch_provider` hook from a
+JSON endpoint isn't possible. It runs only when the `diaspora` addon is
+enabled on the hub (`function_exists('diaspora_dispatch')`) and its app is
+installed for the channel. The thread JSON (`/posts/<id>`, `Accept:
+application/json`) gives the guid and `public` flag (private posts are
+refused). The post itself comes signed from `/fetch/post/<guid>`; comments
+and likes are rebuilt **unsigned** from the JSON's `interactions`, the same
+workaround core uses, since Diaspora offers no other way to get them. The
+addon stores with `uuid = guid`, so the read-back checks by uuid; a URL
+`#fragment` opens that comment if it landed.
 
 ### ActivityPub (Mastodon, Lemmy, …)
 

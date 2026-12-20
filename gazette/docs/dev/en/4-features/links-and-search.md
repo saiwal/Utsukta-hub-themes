@@ -134,6 +134,12 @@ books) aren't listed. On mobile, the app drawer's search matches the same `useJu
 list and runs the same `useContentSearch`
 under its app matches. Visitors only get the app jump.
 
+The `/search` page (`modules/search/SearchView.tsx`) is the palette as a page,
+from the same pieces: term and filters live in the URL in core's shape (`?tag=x` for a lone `#x`, else `?search=`; plus `types`,
+`dbegin`, `dend`), so a search can be linked. Core renders hashtags as
+`/search?tag=x` links, and those open here as the term `#x` (whose rows go to
+the network/public stream); `?search=x` seeds a plain term.
+
 Notes link as `/notepad?note=<uuid>` (`Notes.php` `note` filter).
 
 **Prefixes** (`parseTerm` in `search.ts`, palette and drawer alike): `@name`

@@ -36,8 +36,8 @@ client                          PHP (/spa)                         sidecar (Bun)
 
 | Topic | Who may join | Events (`type` → `data`) |
 |---|---|---|
-| `user:<channel_hash>` | that local channel only (never a remote visitor) | `dm` → `{mid, parent_mid}` (a DM copy stored, sent or received); `notify` → `{ntype}`; `item` (no data: someone else's post or comment landed in this channel's stream — `Live::onItemStored`, once per channel per request, needs the `notify` feature); `chat` → `{room}` (a message in a room this channel owns); `chat_remote` → `{room}` (a ChatFed notice for a bookmarked remote room, `room` = md5 of its URL, the `spa_chat_last` key) |
-| `room:<cr_id>` | any observer Chat's own checks admit: `perm_is_allowed(owner, observer, 'chat')` and the room's ACL | `chat` → `{room}` (new message: fetch `after_id`); `presence` (someone joined, left or went away: refetch). Client signals: `{typing: true\|false}`; `{here: true\|false, away?}` is not fanned out — the sidecar keeps it for the heartbeat (below) |
+| `user:<channel_hash>` | that local channel only (never a remote visitor) | `dm` → `{mid, parent_mid}` (a DM copy stored, sent or received); `notify` → `{ntype}`; `item` (no data: someone else's post or comment landed in this channel's stream — `Live::onItemStored`, once per channel per request, needs the `notify` feature); `chat` → `{room}` (a message in a room this channel owns); `presence` → `{room}` (someone joined, left or went away in a room this channel owns: refetch the room list's `in_room`); `chat_remote` → `{room}` (a ChatFed notice for a bookmarked remote room, `room` = md5 of its URL, the `spa_chat_last` key) |
+| `room:<cr_id>` | any observer Chat's own checks admit: `perm_is_allowed(owner, observer, 'chat')` and the room's ACL | `chat` → `{room}` (new message: fetch `after_id`); `presence` → `{room}` (someone joined, left or went away: refetch). Client signals: `{typing: true\|false}`; `{here: true\|false, away?}` is not fanned out — the sidecar keeps it for the heartbeat (below) |
 | `doc:wiki:<nick>:<wiki resource_id>:<base64url page URL name>` | `view_wiki` plus the wiki's own read (`NativeWiki::get_permissions`); writers per its write | A co-editing room (below) |
 | `cards:<nick>` | `view_pages` on the channel (visitors too); off with the `collab` feature | `cards` (no data): a card was created, edited, moved, reordered or deleted, or the boards changed — `Cards::post()` and card deletes in `Item.php`, via `Live::cardsChanged()` at shutdown. `KanbanBoard` refetches |
 | `channel:<nick>` | `view_stream` on the channel (visitors too); off with the `stream` feature | `item` (no data): a **public** item (post, comment, reaction) landed on the channel's wall. Restricted items publish nothing here — their timing isn't broadcast to every reader of the wall; the safety poll finds them |
@@ -144,18 +144,22 @@ Client → server:
 - Web users (Phase 2): the chat room session (`chat/store.ts`: events poll at once, the 3s poll
   drops to 60s, typing via `ChatComposer`'s `onTyping`), the chat nav badge (`chat/unread.ts`),
   Messenger's thread and list (`DmPane`, `MessengerView`: poll 60s / 120s while live), HQ's
-  message list, and the notifications panel while core's SSE isn't pushing: `notify`/`dm` fetch
+  message list (also the inbox's: reloads 1.5s after a `dm`/`item`/`notify`, its 30s poll a
+  5-minute safety net while live), HQ's filter/saved-search cards (refetch 1.5s after an
+  `item`), the inbox's folder counts (`dm`/`item`), and the notifications panel while core's SSE isn't pushing: `notify`/`dm` fetch
   the counts at once, `item` after a 2s debounce (a delivery burst is one fetch), and its interval
   poll becomes a 5-minute safety net while the socket is open. The `/notifications` page refetches
   on `notify`.
 - Web: `@utsukta/spa-core/lib/live`. `liveSubscribe(topic, handler)` opens the tab's one socket
   on first use and returns the unsubscribe; `liveOpen()` is a signal (poll slower while true);
-  `liveSignal(topic, data)` sends a signal; `liveSubscribeUser(handler)` is the viewer's own `user:` topic (a no-op for visitors). On `null` from the token endpoint it asks again after
+  `liveJoined(topic)` is true once the sidecar is sending that topic (false for one the token
+  refused), `liveJoinedUser()` the same for the viewer's `user:` topic; `liveSignal(topic, data)` sends a signal; `liveSubscribeUser(handler)` is the viewer's own `user:` topic (a no-op for visitors). On `null` from the token endpoint it asks again after
   5 minutes; a dropped socket reconnects with backoff up to 60s.
 - Web streams: `src/shared/stream/store/livePoll.ts` — check now on an `item` (debounced 1.5s,
-  deferred to when a hidden tab is shown), poll every 5 minutes while live, else on the user's
-  update interval. The network stream (`user:` `item`), channel stream (`channel:<nick>`,
-  `createStreamStore`'s `liveTopic`), the public stream's "new posts" pill (`pub`) and a post
+  deferred to when a hidden tab is shown), poll every 5 minutes while its topic is joined
+  (`liveJoined`), else on the user's update interval — so a stream with no topic, or one the
+  token refused, never slows down. The network stream (`user:` `item`), channel, articles and
+  cards streams (`channel:<nick>`, `createStreamStore`'s `liveTopic`), the public stream's "new posts" pill (`pub`) and a post
   page's "new comments" (`thread:`) use it. A hub that saved its feature list before `stream`
   existed has it off until Admin → Live turns it on.
 - Web co-editing (Phase 4): `lib/coedit.ts` `useCoEdit(() => topic)` subscribes to the doc

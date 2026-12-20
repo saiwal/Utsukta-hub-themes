@@ -390,7 +390,7 @@ class Live
 
         Config::Set('spa', 'live_here', $now);
         foreach (array_keys($changed) as $room)
-            LiveLayer::publish("room:$room", 'presence');
+            LiveLayer::presenceChanged(intval($room));
     }
 
     /** Observer hash → its xchan_url (their home hub), for the ones known here. */

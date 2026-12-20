@@ -59,7 +59,12 @@ class Search
             }
         }
 
-        // ── Path 2: ActivityPub (Mastodon, Pleroma, etc.) ─────────────────────
+        // ── Path 2: Diaspora (/posts/<id> URLs only) ──────────────────────────
+        if ($uuid = $this->importDiaspora($url, $channel)) {
+            Response::send(['uuid' => $uuid]);
+        }
+
+        // ── Path 3: ActivityPub (Mastodon, Pleroma, etc.) ─────────────────────
         // Mirrors pubcrawl_fetch_provider. The pubcrawl app supplies the
         // ActivityStreams Accept header via the get_accept_header_string hook —
         // without it Activity::fetch() gets HTML back and silently fails.
@@ -130,6 +135,102 @@ class Search
         }
 
         Response::error(404, $this->explainFetchFailure($url));
+    }
+
+    /**
+     * Mirrors diaspora_fetch_provider minus its goaway(): the post via the
+     * signed /fetch endpoint, then comments and likes from the thread JSON
+     * (unsigned — Diaspora offers no other way to get them). Receiver stores
+     * items with uuid = guid, so the read-back is by uuid. '' = not imported.
+     */
+    private function importDiaspora(string $url, array $channel): string
+    {
+        // The addon's functions exist only while it is enabled on the hub.
+        if (!function_exists('diaspora_dispatch')
+            || !Apps::addon_app_installed($channel['channel_id'], 'diaspora')) {
+            return '';
+        }
+
+        $parts = parse_url($url);
+        if (!isset($parts['host'], $parts['path']) || dirname($parts['path']) !== '/posts') {
+            return '';
+        }
+
+        $base = 'https://' . $parts['host'];
+        $redirects = 0;
+        $x = z_fetch_url($base . '/posts/' . basename($parts['path']), false, $redirects,
+            ['headers' => ['Accept: application/json'], 'timeout' => 10]);
+        if (!$x['success']) {
+            return '';
+        }
+
+        $thread = json_decode($x['body'], true);
+        $guid = $thread['guid'] ?? '';
+        if (!$guid || empty($thread['public'])) {
+            return '';
+        }
+
+        $x = z_fetch_url($base . '/fetch/post/' . $guid);
+        if (!$x['success']) {
+            return '';
+        }
+
+        $msg = diaspora_decode($channel, $x['body'], 'salmon');
+        $oxml = parse_xml_string($msg['message'] ?? '', false);
+        if (!$oxml) {
+            return '';
+        }
+        $msg['msg_type'] = strtolower($oxml->getName());
+        $msg['msg'] = sxml2array($oxml);
+        $msg['public'] = $thread['public'];
+        diaspora_dispatch($channel, $msg, true);
+
+        if (!$this->storedUuidByUuid($guid, $channel)) {
+            return '';
+        }
+
+        foreach ($thread['interactions']['comments'] ?? [] as $c) {
+            diaspora_dispatch($channel, [
+                'author'   => $c['author']['diaspora_id'],
+                'msg_type' => 'comment',
+                'msg'      => [
+                    'author'      => $c['author']['diaspora_id'],
+                    'guid'        => $c['guid'],
+                    'parent_guid' => $guid,
+                    'created_at'  => $c['created_at'],
+                    'edited_at'   => $c['edited_at'] ?? null,
+                    'text'        => $c['text'],
+                ],
+            ], true);
+        }
+
+        foreach ($thread['interactions']['likes'] ?? [] as $l) {
+            diaspora_dispatch($channel, [
+                'author'   => $l['author']['diaspora_id'],
+                'msg_type' => 'like',
+                'msg'      => [
+                    'positive'    => 'true', // must be a string
+                    'author'      => $l['author']['diaspora_id'],
+                    'guid'        => $l['guid'],
+                    'parent_guid' => $guid,
+                    'created_at'  => $l['created_at'],
+                ],
+            ], true);
+        }
+
+        // A #fragment names a comment in the thread; open that one if it landed.
+        if (!empty($parts['fragment']) && $this->storedUuidByUuid($parts['fragment'], $channel)) {
+            return $parts['fragment'];
+        }
+        return $guid;
+    }
+
+    private function storedUuidByUuid(string $uuid, array $channel): bool
+    {
+        return (bool) q("select id from item where uuid = '%s' and uid = %d limit 1",
+            dbesc($uuid),
+            intval($channel['channel_id'])
+        );
     }
 
     /**

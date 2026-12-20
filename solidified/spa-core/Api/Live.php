@@ -246,6 +246,21 @@ class Live
             register_shutdown_function(fn() => self::publish('cards:' . $r[0]['channel_address'], 'cards'));
     }
 
+    /**
+     * Someone joined, left or changed status in a room → `room:<id>` (open
+     * windows) and the owner's `user:` topic (room lists' member counts).
+     */
+    public static function presenceChanged(int $room): void
+    {
+        if (!self::available())
+            return;
+        self::publish("room:$room", 'presence', ['room' => $room]);
+        $cr = q("SELECT cr_uid FROM chatroom WHERE cr_id = %d LIMIT 1", $room);
+        $owner = $cr ? self::channelHash(intval($cr[0]['cr_uid'])) : '';
+        if ($owner !== '')
+            self::publish("user:$owner", 'presence', ['room' => $room]);
+    }
+
     private static function channelHash(int $uid): string
     {
         $r = $uid ? q("SELECT channel_hash FROM channel WHERE channel_id = %d LIMIT 1", $uid) : null;
