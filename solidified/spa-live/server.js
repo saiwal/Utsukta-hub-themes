@@ -269,7 +269,6 @@ const min = (a, b) => a < b ? a : b;
 * @return {number} The bigger element of a and b
 */
 const max = (a, b) => a > b ? a : b;
-Number.isNaN;
 /**
 * Check whether n is negative, while considering the -0 edge case. While `-0 < 0` is false, this
 * function returns true for -0,-1,,.. and returns false for 0,1,2,...
@@ -286,17 +285,7 @@ const isNegativeZero = (n) => n !== 0 ? n < 0 : 1 / n < 0;
 const MAX_SAFE_INTEGER = Number.MAX_SAFE_INTEGER;
 /* c8 ignore next */
 const isInteger = Number.isInteger || ((num) => typeof num === "number" && isFinite(num) && floor(num) === num);
-Number.isNaN;
-Number.parseInt;
-// node_modules/lib0/string.js
-/**
-* Utility module to work with strings.
-*
-* @module string
-*/
-const fromCharCode = String.fromCharCode;
-String.fromCodePoint;
-fromCharCode(65535);
+(0, String.fromCharCode)(65535);
 /**
 * @param {string} s
 * @return {string}
@@ -669,7 +658,7 @@ const writeAny = (encoder, data) => {
 			writeVarString(encoder, data);
 			break;
 		case "number":
-			if (isInteger(data) && abs(data) <= 2147483647) {
+			if (isInteger(data) && abs(data) <= 0x7fffffff) {
 				write(encoder, 125);
 				writeVarInt(encoder, data);
 			} else if (isFloat32(data)) {

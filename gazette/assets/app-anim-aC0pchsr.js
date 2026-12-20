@@ -1,1 +1,0 @@
-import{a as e,i as t,o as n,s as r}from"./app-motion-presets-BioGWGz0.js";var i=typeof matchMedia<`u`&&matchMedia(`(prefers-reduced-motion: reduce)`).matches,a=e=>i?{...e,transition:{duration:0}}:e,o=a(t),s=a(e),c=a(n),l=a(r);export{l as i,s as n,c as r,o as t};
