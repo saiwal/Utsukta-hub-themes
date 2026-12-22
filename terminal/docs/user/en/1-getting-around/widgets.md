@@ -54,7 +54,7 @@ Every change (add, remove, reorder, or configure) saves immediately - there's no
 
 <!-- widget_overview -->
 
-Widgets with a ⚙ in edit mode have their own settings: Categories, Tags, Archive, Article Teaser, RSS Feed, HTML Block, Clock, Pomodoro, Weather, Embed, Menu Bar, Menu List, Link List, Event Card, Card Showcase, Shop Item Card, Newspaper Feed, Chatroom Card, Photo Album Strip, Photo Slideshow, Saved Search Posts, Filtered Posts, Messages and Performance. Each one's description below says what you can set.
+Widgets with a ⚙ in edit mode have their own settings: Categories, Tags, Archive, Article Teaser, RSS Feed, HTML Block, Clock, Pomodoro, Weather, Embed, Menu Bar, Menu List, Link List, Event Card, Card Showcase, Shop Item Card, Channel Feed, Chatroom Card, Photo Album Strip, Photo Slideshow, Saved Search Posts, Filtered Posts, Messages and Performance. Each one's description below says what you can set.
 
 
 ## Widget overview
@@ -72,11 +72,11 @@ Widgets with a ⚙ in edit mode have their own settings: Categories, Tags, Archi
 | article teaser        | channel, profile, articles                     | right                                      | -      | ✅       |
 | bookmarked rooms      | chat*                                          | right                                      | -      | -        |
 | categories            | articles, cards, channel, profile, notepad     | right, footer                              | -      | -        |
+| channel feed          | channel                                        | contentTop                                 | -      | -        |
 | chat room card        | channel, profile, chat                         | right                                      | -      | ✅       |
 | clock                 | any                                            | right, contentTop                             | -      | ✅       |
 | connections           | channel, profile                               | right                                      | -      | -        |
 | contact card          | any                                            | right                                      | -      | -        |
-| chronological feed    | channel                                        | contentTop                                 | -      | -        |
 | direct message panel  | hq*                                            | contentTop                                    | -      | -        |
 | drafts                | articles, hq, wiki, webpages, notepad, network | right                                      | -      | -        |
 | embed                 | any                                            | right, contentTop, footer                     | -      | ✅       |
@@ -91,13 +91,13 @@ Widgets with a ⚙ in edit mode have their own settings: Categories, Tags, Archi
 | menu_tree             | any                                            | right, footer                              | -      | ✅       |
 | my subscriptions      | cart*, channel, profile                        | right                                      | -      | -        |
 | navigation tree       | help*                                          | right                                      | -      | -        |
-| newspaper feed        | channel                                        | contentTop                                 | -      | -        |
 | notices panel         | hq                                             | contentTop                                    | -      | -        |
 | notifications         | any                                            | right                                      | ✅     | -        |
 | pinned chat rooms     | any                                            | right                                      | ✅     | -        |
 | pomodoro              | any                                            | right, contentTop                             | -      | ✅       |
 | popular posts         | channel, profile, articles                     | right                                      | -      | -        |
 | popular articles      | channel, profile                               | right                                      | -      | -        |
+| quick actions         | hq                                             | contentTop                                 | -      | -        |
 | quick compose buttons | any                                            | contentTop                                    | -      | -        |
 | quick composer        | any (hq*, network*)                            | contentTop                                    | -      | -        |
 | quick note            | any (hq*)                                      | right                                      | -      | -        |
@@ -106,13 +106,11 @@ Widgets with a ⚙ in edit mode have their own settings: Categories, Tags, Archi
 | rss                   | any                                            | right                                      | -      | ✅       |
 | saved search          | network                                        | right                                      | -      | -        |
 | scheduled posts       | any (hq*)                                      | right                                      | -      | -        |
-| scrapbook feed        | channel                                        | contentTop                                 | -      | -        |
 | service_classes       | siteinfo*                                      | contentTop                                 | -      | -        |
 | shop item card        | channel, profile, cart                         | right                                      | -      | ✅       |
 | shop subscribers      | cart*, channel                                 | right                                      | -      | -        |
 | tags                  | articles, cards, channel, profile, notepad     | right, footer                              | -      | -        |
 | themes info           | siteinfo*                                      | contentTop                                 | -      | -        |
-| timeline feed         | channel                                        | contentTop                                 | -      | -        |
 | upcoming events       | hq*                                            | contentTop                                    | -      | -        |
 | usage quotas          | hq                                             | contentTop                                    | -      | -        |
 | welcome               | hq*                                            | header                                     | -      | -        |
@@ -133,6 +131,11 @@ Shows a brief description of the hub.
 ### Activity Heatmap
 
 Displays a channels activity(posts made) as a heatmap. Activity heatmap is a visual chart that uses colour intensity to show where and when users concentrate their actions. Darker or warmer colours indicate higher activity; lighter or cooler colours show lower activity.
+<!-- bonsai -->
+
+### Bonsai
+
+The Activity Heatmap's second view: in edit mode, open the widget's settings and pick *Bonsai* under *View*. On HQ and at the top of the channel page's right sidebar it starts as the bonsai. A small ASCII bonsai that grows with the channel's posts. Its shape is unique to the channel, it grows with the channel's age (a sapling at first, full grown after about three years), the year's posts make it branch out a little more, the last 30 days decide how full its leaves are, and the leaves follow the season. A quiet month leaves it bare, but it never dies.
 <!-- addons_info -->
 
 ### Addons Info
@@ -235,6 +238,20 @@ These settings are under the widget's ⚙ (**Configure**) in edit mode. Each cop
 ### Channel Activity
 
 Your latest articles, cards, webpages, wiki pages, files and photos in one place, one tab per kind. Click an entry to open it, or the tab's heading to open that app. Tabs for apps you haven't installed are hidden.
+<!-- channel_feed -->
+
+### Channel Feed
+
+The channel's posts. In edit mode, click the widget's ⚙ (**Configure**) and tick the **Layouts to include**:
+
+- **Feed** — full posts, one below the other
+- **Grid** — a masonry grid of cards
+- **List** — compact rows
+- **Timeline** — a vertical timeline down the page
+- **Newspaper** — a front page with a masthead; under **Sections**, tick the categories that get their own section with their latest few posts
+- **Scrapbook** — an image-led layout built around the first photo of each post
+
+With two or more ticked, the toolbar shows a switcher between them, and each visitor's choice is remembered on their device. With only one ticked, the channel always shows that layout and there is no switcher. Until you change it, Feed, Grid, List and Timeline are included.
 <!-- chat_room_card -->
 
 ### Chatroom Card
@@ -266,11 +283,6 @@ Shows a grid of the channel's connections (with photos and names) and a link to 
 ### Contact Card
 
 A mini profile summary of the current page's channel — photo, name, location, and a connect button — reusing the same data shown in the full profile header.
-<!-- chronological_feed -->
-
-### Chronological Feed
-
-The channel's default post stream, ordered by date, with a switcher to toggle between list, feed, and masonry layouts. This is the standard feed widget shown on a channel page unless the Newspaper, Timeline, or Scrapbook layout is used instead.
 <!-- direct_message_panel -->
 
 ### Direct Message Panel
@@ -381,14 +393,6 @@ Your own subscriptions at the shop of the channel you're viewing: what you're su
 ### Navigation
 
 Collapsible table-of-contents tree for browsing documentation sections and pages, highlighting your current location as you move through the docs.
-<!-- newspaper_feed -->
-
-### Newspaper Feed
-
-Displays the channel's posts grouped into category sections, each showing its latest few posts — like a newspaper front page laid out by topic instead of a single chronological list.
-
-In edit mode, click the widget's ⚙ (**Configure**) to change it: tick the categories to show as **Sections**. They appear in the order you tick them.
-
 <!-- notices_panel -->
 
 ### Notices Panel
@@ -427,11 +431,16 @@ Lists the channel's articles with the most engagement, surfacing the most-read o
 ### Popular Cards
 
 Lists the channel's cards with the most engagement, surfacing the ones people have reacted to or discussed most.
+<!-- quick_actions -->
+
+### Quick Actions
+
+One-step shortcuts on HQ (a quarter of the row by default): **Import post** fetches a post from another Hubzilla or fediverse server by its link and opens it with its replies; **Connect** sends a connection request to an address; **Upload file** puts files in your cloud's top folder; **Bookmark link** saves a link to your bookmarks; **New chatroom** creates a room and opens it. Each tile shows only while its app is installed. For new posts, articles and notes, use **Quick compose**.
 <!-- quick_compose_btns -->
 
 ### Quick Compose
 
-A row of quick-launch buttons for starting a new post, direct message, webpage, wiki page, or article — each button only appears if its corresponding app is installed.
+A row of quick-launch buttons for starting a new post, direct message, article, card, note or event — each button only appears if its corresponding app is installed.
 <!-- quick_composer -->
 
 ### Post Composer
@@ -475,11 +484,6 @@ The latest posts matching one of your saved searches (save one from the Network 
 ### Scheduled Posts
 
 Shows posts you've queued for delayed publishing, with their scheduled publish time. The widget stays hidden if nothing is currently scheduled.
-<!-- scrapbook_feed -->
-
-### Scrapbook Feed
-
-Displays the channel's posts as an image-led masonry scrapbook, pulling out the first photo from each post for a visual, Pinterest-style layout.
 <!-- service_classes -->
 
 ### Service Classes
@@ -519,11 +523,6 @@ The hashtags used across the channel's posts. Clicking one filters to it; clicki
 
 These settings are under the widget's ⚙ (**Configure**) in edit mode. Each copy of the widget keeps its own.
 
-<!-- timeline_feed -->
-
-### Timeline Feed
-
-Displays the channel's posts as a vertical timeline, grouping and ordering them chronologically down the page.
 <!-- upcoming_events -->
 
 ### Upcoming Events

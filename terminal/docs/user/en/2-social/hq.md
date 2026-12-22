@@ -10,9 +10,12 @@ A row of buttons above the full composer for quickly jumping into other kinds of
 
 - **New Post** — opens the post composer.
 - **New Message** — opens a blank direct message.
-- **New Webpage** — opens the webpage editor for a new page.
-- **New Wiki Page** — opens your wikis so you can pick or create one to add a page to.
 - **New Article** — opens the article composer.
+- **New Card** — opens the card composer.
+- **New Note** — opens the note composer, so you can jot a private note without leaving HQ.
+- **New Event** — opens the event editor.
+
+Each one opens in the composer window, which you can dock, keep as a dialog or expand to a full page. Importing a post, connecting, uploading and bookmarking are in the **Quick actions** widget.
 
 ![Quick Compose widget with its row of buttons](hq/quick-compose.png)
 

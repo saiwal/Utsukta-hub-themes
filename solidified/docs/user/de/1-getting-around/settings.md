@@ -216,6 +216,50 @@ wieder an ihren Ausgangsplatz.
 
 ---
 
+<!-- keyboard -->
+## Tastatur
+
+Tastenkürzel gelten auf jeder Seite; **?** zeigt die Liste der Kürzel, die
+gerade gelten. Die wichtigsten:
+
+- **j** / **k** wandern durch eine Liste, **Enter** öffnet, **g g** / **G**
+  springen an den Anfang / das Ende; **[** / **]** wechseln die Reiter.
+- **c** schreibt einen neuen Beitrag, **n** legt auf dieser Seite etwas Neues
+  an (einen Termin, eine Notiz…), **s** durchsucht die Seite, **Strg+K** öffnet
+  die Suchpalette, **H** schaltet den Hilfemodus ein.
+- **g** und dann ein Buchstabe führt zu einer Seite: **g n** Netzwerk,
+  **g m** Messenger, **g C** Kalender, **g h** HQ… Nach **g** zeigt ein
+  Kästchen die Buchstaben.
+- **u** und dann ein Buchstabe ändert die Ansicht: **u t** nächstes
+  Farbschema, **u v** nächste Stream-Ansicht, **u s** nächste Sortierung,
+  **u e** Widget-Layout bearbeiten.
+- Auf einem ausgewählten Beitrag: **r** antworten, **l** gefällt mir,
+  **d** gefällt mir nicht, **b** teilen, **\*** markieren, **o** weitere
+  Aktionen, **v** mehr zeigen. Auf einer ausgewählten Zeile: **e** bearbeiten,
+  **d** löschen, **o** weitere Aktionen.
+- Während etwas läuft: **p** Wiedergabe/Pause, **,** / **.** spulen,
+  **<** / **>** zurück/weiter, **m** stumm, **=** / **-** Lautstärke,
+  **x** stopp, **F** Favorit.
+- **Strg+Enter** sendet, was du gerade schreibst.
+
+Die Terminal-App nutzt dieselben Tasten. Wie die Anzeige-Einstellungen folgen
+diese Einstellungen dir auf jedes Gerät und in die Terminal-App.
+
+- **Einzeltasten-Kürzel**: ausschalten, um die überall geltenden Einzeltasten
+  abzuschalten. Strg+K, Strg+Enter und die Tasten von Medienplayer, Kalender
+  und anderen Seiten bleiben aktiv.
+- **Ändern**: die neue Taste drücken, oder zwei Tasten nacheinander (etwa
+  **g q**). Escape bricht ab. Tasten, die der Browser nutzt (/, ',
+  Leertaste, Pfeiltasten, Strg- und Alt-Kombinationen), und Tasten, die ein
+  anderes Kürzel am selben Ort schon hat, gehen nicht.
+- **Ausschalten**: dieses Kürzel hat keine Taste mehr.
+- **Zurücksetzen** stellt eine Taste wieder her, **Alle Tasten zurücksetzen** alle.
+
+Die Zifferntasten 1–9 (zu einem Navigationslink springen) lassen sich nur
+ausschalten oder zurücksetzen, nicht verlegen.
+
+---
+
 <!-- integrations -->
 ## Integrationen
 

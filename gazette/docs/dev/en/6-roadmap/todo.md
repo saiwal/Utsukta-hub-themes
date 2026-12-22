@@ -482,9 +482,202 @@ both run spa-core (`chat-federation.md`). Left:
 - **Rooms on plain Hubzilla hubs** stay dot-less: core has no data API for chat.
 - **Seen state per browser** (`hz-chat-seen`); pconfig + a write endpoint would sync it.
 
+## Live layer (Bun sidecar, solidified-plus)
+
+**Status: all five phases done (2026-12-15).** Decided 2026-12-14.
+
+Realtime chat, DMs, notifications and collaborative editing, delivered by an **optional** Bun
+process beside PHP. The theme must keep working on classic Hubzilla hubs that will never run it, so
+every live feature is an *upgrade of an existing module* that switches on when the hub reports a
+live endpoint, and switches off (back to today's behaviour) when it doesn't.
+
+Today's liveness is polling: chatrooms every 3s (`src/modules/chat/store.ts:108`), remote-room
+unread (`chat/unread.ts:86`), a DM every 15s (`messenger/DmPane.tsx:239`), the Messenger list every
+30s (`messenger/views/MessengerView.tsx:167`), HQ messages (`hq/widgets/MessageList.tsx:899`).
+Long-held connections in PHP are ruled out: each pins a PHP-FPM worker, the failure that once took a
+production hub down.
+
+Files (`/cloud`) is out of scope: no live features planned (decided 2026-12-15).
+
+### Design decisions already made
+
+- **Same modules, upgraded in place.** No `messenger+`/`files+` modules: a parallel module doubles
+  every view, and widget ids and keymap action ids are persisted in user layouts and read by the TUI
+  (never rename, never fork). A module subscribes with `liveSubscribe()` and keeps its current polling path,
+  slowed while `liveOpen()`. Live-only features (co-editing, typing indicators, presence) render
+  only while it is true.
+- **No themes as feature switches.** A theme is per channel (`channel.channel_theme`), so it can't
+  be an admin control, it would multiply every overlay (`stardate+`, `brutalist+`…), and only one
+  spa-core theme may own `/spa` and the hooks (`SpaTheme.php`). Themes stay looks.
+- **Admin control is site config**: an Admin → Live section — master switch, sidecar URL, status,
+  and one switch per feature (`chat`, `dm`, `notify`, `collab`). Config cat `spa`: `live_enabled`,
+  `live_url`, `live_secret` (auto-generated, `random_bytes(32)`), `live_features`.
+- **solidified-plus is a distribution, not a code fork**: `hubzilla-docker` + a `live` service +
+  the proxy rule + live features on by default. Same theme code as everywhere else.
+- **Bun, not Node.** `Bun.serve` has WebSockets with pub/sub topics built in (no `ws` dep), and
+  idles at ~30–50 MB — about one PHP-FPM worker. This supersedes the Node choice in the
+  collaborative-editing entry below.
+- **PHP stays the source of truth and the only permission check.** The sidecar never holds content
+  and never reads the DB:
+  - *Auth*: PHP mints a short-lived HMAC token listing the topics the viewer may join (the scheme
+    already designed in the collab entry, generalised); the sidecar only verifies it.
+  - *Notify, then fetch*: PHP tells the sidecar "topic X changed" (ids only, no bodies); clients
+    then fetch through the existing `/spa/*` endpoints. ACLs stay where they are, and a leaked
+    sidecar frame reveals nothing. Exception: ephemeral client-to-client signals (typing, presence,
+    Yjs updates and awareness) are relayed by the sidecar and never stored by PHP.
+- **Topics**: `user:<channel_hash>` (DMs, notifications), `room:<chatroom id>` (chat),
+  `doc:<type>:<id>` (collab). The token lists them; the sidecar rejects anything else.
+- **Capability is advertised, never assumed.** `/spa/siteinfo` returns
+  `live: {url, protocol, features}` only when the admin switch is on **and** the sidecar's heartbeat
+  is fresh. The sidecar POSTs `/spa/live/heartbeat` every 30s; PHP stores the time — no outbound
+  probe from a PHP request. The client still drops to polling if the socket fails.
+- **Versioned protocol from day one, shaped like the TUI's proposal** (`hz-rust-tui/docs/SERVER-GAPS.md`
+  G8, written for a planned Go service; this replaces that service). Every frame is
+  `{"v":1,"type":…,"id":…,"data":{…}}`; delivery is at least once, and clients drop repeats by
+  `id`. The token is requested with `POST /spa/live/token` (session + CSRF, which the TUI already
+  handles). A `v` the client doesn't know makes it fall back to polling.
+- **Every client supports it: web and TUI** (decided 2026-12-14). Nothing in the protocol is
+  browser-only; the TUI's daemon swaps its polling transport for the socket.
+- **No polling transport for collab.** Without the sidecar, documents stay single-user, as today.
+  Chat keeps polling as its fallback, and also as a slow (60s) safety net while live, so a dropped
+  publish is never a lost message.
+
+### Implementation shape
+
+**Phase 1 — foundation** — done 2026-12-15. As built (`3-data/live-protocol.md` is the spec):
+
+- [x] `packages/spa-live/server.ts`: one dependency-free file (`bun server.ts`), deployed by the
+      build to `<theme>/spa-live/`; token check on upgrade, `sub`/`unsub`/`signal` frames,
+      signed `/publish`, 30s heartbeat, backpressure cap. `server.test.ts` (`npx bun@1 test`).
+      No README: Admin → Live generates the systemd unit and the nginx/Apache rule, and the
+      protocol doc covers the env vars.
+- [x] `Handlers/Live.php`: `POST /spa/live/token` (any logged-in observer; `user:` local only,
+      `room:` via Chat's checks; `null` when unavailable) and the signed `POST /spa/live/heartbeat`.
+      `Live.test.php` covers both kinds of observer.
+- [x] `Api/Live.php`: tokens, signatures, `available()`, `capability()`, `publish()` (no-op unless
+      available; 200ms connect / 300ms total otherwise).
+- [x] `Siteinfo.php`: `live` block.
+- [x] `lib/live.ts`: `liveSubscribe(topic, fn)` → unsubscribe, `liveOpen()` signal, `liveSignal()`.
+      Not a `useLive()` hook: no component state is involved, and the web discovers the layer from
+      the token request (`null` = none) rather than siteinfo, which the app doesn't load at boot.
+- [x] Admin → Live (`admin/views/sections/LiveSection.tsx`, `Admin.php` `live`): switch, features,
+      URLs, status, secret replacement, setup snippets; user docs in en/de/hi `admin.md`.
+- [x] ddev: bun via `.ddev/web-build/Dockerfile`, `web_extra_daemons` → `.ddev/live-sidecar.sh`,
+      `location = /live` in `nginx_full/nginx-site.conf`. No Vite proxy needed: the token carries
+      the hub's absolute `wss://` URL, and WebSockets aren't bound by CORS.
+- [x] Docs: `3-data/live-protocol.md`, `api-reference.md`, both `CLAUDE.md`s.
+
+**Phase 2 — chat, DMs, notifications** — done 2026-12-15. As built:
+
+- [x] Hooks (`hooks/live.php`, three `SpaTheme::HOOKS` rows): `chat_post` → `room:<id>` + owner's
+      `user:`, sent at request shutdown because core fires the hook before inserting the row;
+      `item_stored` (`item_private = 2`) → `dm`; `enotify_store_end` → `notify`. `SpaTheme::sync()`
+      registers them after an update, so existing hubs need no theme re-enable.
+- [x] `Chat.php`: `after_id` on messages (closes SERVER-GAPS G3 item 3); `presence` published on
+      join/leave; the poll now refreshes `chatpresence.cp_last` (before, core's cron dropped an SPA
+      chatter after 3 minutes — a pre-existing bug).
+- [x] `chat/store.ts`: events poll at once; 60s safety poll while live; typing indicator via
+      `ChatComposer`'s new `onTyping` prop (a bubbling `onInput` wrapper broke the editor's own input).
+- [x] `DmPane`, `MessengerView`, HQ `MessageList`, chat nav badge, notifications panel (poll mode).
+- [x] `ChatFed.php` `notice()` → `chat_remote` on the bookmark owner's `user:`.
+- Verified on ddev with two demo users (temporary room, then dropped; DM deleted): typing shows,
+  a chat message arrives in ~85ms, a DM lists in ~1s; with live off, chat falls back to the 3s poll.
+  Not exercised in a browser: the chat badge, ChatFed notices and the notifications panel's poll
+  mode (ddev's SSE works, so the panel never polls there); their hooks are checked from the CLI.
+
+**Phase 3 — TUI** — done 2026-12-15 (in `hz-rust-tui`, no server edits). As built:
+
+- [x] `solidified-sync/src/live.rs`: one socket task per account beside the `PollingTransport`
+      (not a second `Transport`: frames carry ids, so a `notify` frame just kicks the poll, which
+      drops to every 10 min while the socket is up). `tokio-tungstenite` (rustls, native roots).
+- [x] `solidified-api`: `live_token()` (`None` on `data: null` or a 404 from an older hub),
+      `channel_hash()` (`/spa/pconfig` `data.hash`), chat `after_id` (sent with `since`, so older
+      hubs still work).
+- [x] `chat_watch` joins `room:<id>` with a fresh token; `chat`/`presence` fetch at once, the 5 s
+      poll drops to 60 s while joined. `dm` pulls the DM stream; `notify` polls notifications.
+- [x] Typing: IPC `chat_typing` out (every 3 s at most, false on send), event `typing` in, shown
+      above the input. Presence already came with each fetch.
+- [x] Docs: G8 closed; API-ASSUMPTIONS §8; ARCHITECTURE §6/§8.
+- Tests: unit + a wiremock hub with a local websocket server (`tests/live.rs`); frames are inline
+  there, not captured fixtures. Live on ddev: a chat message 172 ms, typing ~60 ms each way,
+  `notify`/`dm` fetched within the second.
+
+**Phase 4 — collaborative editing** — first pass done 2026-12-15: the engine, wiki and notes.
+Decided with the user: shared draft + Save (no autosave: a wiki save is a revision), Yjs in the
+sidecar, the existing source textarea (no CodeMirror). As built:
+
+- [x] Sidecar rooms (`packages/spa-live/server.ts`): a Y.Doc + awareness per `doc:` topic, seeded
+      from `POST /spa/live/seed` (signed), y-protocols binary frames prefixed with the topic,
+      read-only enforced (claim `w`), `gen` per room, 10-minute grace after the last member. The
+      build bundles it with yjs/y-protocols/lib0 into one `spa-live/server.js` (rolldown, a Vite 8
+      dep), so it still deploys as one file.
+- [x] PHP (`Handlers/Live.php`): `doc:wiki:<nick>:<rid>:<b64u page>` (view_wiki + the wiki's
+      read/write) and `doc:note:<b64u mid>` (owner only); the `collab` feature switch;
+      `docSource()` shares `Wiki::pageSource()` with the page GET.
+- [x] Client: `lib/coedit.ts` (loads Yjs only once admitted), `lib/collab.ts` (session),
+      `RichEditor` `collab` prop (source only, caret-preserving remote edits, every body change
+      spliced in, `Y.UndoManager` for our own edits, a "who's here" line). Wiki pages and notes.
+- Verified on ddev (two browsers, a temporary wiki): ~50 ms each way, undo keeps the other's text,
+  Save publishes the shared text; with live off the editor is unchanged and Yjs never loads;
+  Solid dev runtime clean.
+- Known ceilings: a sidecar restart or a room past its grace drops unsaved shared edits (clients
+  restart from the saved version; their own unsynced copy is discarded by `gen`); awareness names
+  are client-supplied; a format change (FormatSelect) isn't shared; no remote cursors.
+- [x] Excalidraw (2026-12-15): cloud `.excalidraw` files (decided with the user over a
+      link-shared board), `doc:file:<nick>:<b64u path>`, images uploaded beside the scene. Verified
+      on ddev (two browsers): shapes both ways at full size, a pasted image reaches the other
+      canvas, Save writes the file; live off opens and saves as before; dev runtime clean.
+      Ceilings: no remote pointers; every pointer move with a changed version goes out (no
+      throttle); a renamed file starts a new room; images pasted while live stay in the cloud
+      even if deleted from the drawing.
+- [x] Cards kanban (2026-12-15): an ids-only `cards:<nick>` event topic, not a `doc:` room — the
+      board's state is the cards themselves, so "changed, refetch" is all it needs. Verified on
+      ddev: sam's open board shows robin's new card in ~135 ms, follows a move, drops a delete.
+      The writer refetches its own echo once (harmless).
+- [x] WYSIWYG co-editing in `RichEditor` (2026-12-15): kept the source text as the shared state
+      — the surface echoes into it on every input (no debounce while co-editing), a remote change
+      re-renders with the caret mapped through the rendered-text diff, undo stays Yjs's. Offered
+      only while the text round-trips cleanly. Verified on ddev (two browsers, one at 360px): ~30 ms,
+      concurrent edits at different spots both kept, undo only our own words. Ceilings: a remote
+      change mid-IME-composition ends the composition; the whole surface re-renders per remote
+      change (embeds re-hydrate).
+
+**Phase 5 — solidified-plus**
+
+- [x] `hubzilla-docker` (2026-12-15): the sidecar runs **inside the app container** rather than as a
+      compose service — same web root, same secret, PHP's default `127.0.0.1:7789` — so nothing
+      needs seeding. Bun (amd64/arm64; arm/v7 has no build and runs without live) +
+      `mod_proxy_wstunnel` in the image, `ProxyPass /live` in `apache-config.conf`, `hz-live`
+      (`live-sidecar.sh`) kept alive by `startup.sh`. Verified: image builds, a token's `hello`
+      arrives through Apache. Not yet run against a full compose stack with a cloned hub.
+- [ ] Optional, off by default: theme `cron` hook that starts the sidecar where `proc_open` is
+      allowed and `bun` exists (for VPS hubs without systemd access).
+
+### Known ceilings (deliberate — mark with `ponytail:` comments when built)
+
+- Typing lives only in the sidecar. Presence of live SPA chatters reaches `chatpresence` through
+  the heartbeat (2026-12-18), so classic viewers see them, but a leave lands up to 30s late.
+- Publish is fire-and-forget: an event lost on a sidecar restart is caught by the 60s safety poll,
+  not replayed. Upgrade path: per-topic sequence numbers with a catch-up fetch.
+- One sidecar process per hub; no horizontal scaling. Fine at Hubzilla hub sizes.
+
+### Verification (when this gets picked up)
+
+- Sidecar stopped: siteinfo has no `live` block within 60s, every module behaves exactly as before.
+- Tampered or expired token → upgrade refused; a token for room A can't subscribe to room B.
+- A remote (OWA) visitor gets a token for a room they may chat in, is refused one they may not,
+  and is refused any `user:` topic.
+- Two browsers in one room: a message appears in the other in <200ms; kill the sidecar mid-chat,
+  confirm messages still arrive via polling, and that the client reconnects when it's back.
+- Memory: 300 simulated clients in one room, RSS stays under ~100 MB; a stalled client gets dropped.
+
 ## Collaborative editing (Yjs + y-websocket)
 
-**Status: planned, not started.** This entry covers the transport and authorization layer only —
+**Status: engine + wiki/notes built (2026-12-15, Live layer Phase 4); the design below is the original plan, kept for its reasoning — where they differ, Phase 4's notes and `3-data/live-protocol.md` win (shared draft + Save instead of the 5 s persist, no y-leveldb, no y-indexeddb: a client's local copy would merge twice into a re-seeded room).** Delivered by the Live layer above, which changes three
+things here: the server is Bun (`packages/spa-live/`), not Node (`packages/collab-server/`, `ws`,
+and the ddev Node bump are dropped); the token is `/spa/live/token` with a `doc:` topic, not
+`/spa/collab/token`; and the feature only switches on when siteinfo advertises `live`. The design
+below otherwise stands. This entry covers the transport and authorization layer only —
 no editor is bound to it. Wiring an actual surface is a follow-up per surface.
 
 Several editing surfaces are single-user today (notepad, wiki, articles, webpages, excalidraw
@@ -840,7 +1033,7 @@ other direction: fediverse users posting *into* a Hubzilla group.
   (default 2).
 - The relayed copy keeps the group's own `view_stream` scope, so a public forum stays public —
   Lemmy needs that.
-- New hook row in `SpaTheme::HOOKS` → re-enable the theme on every hub.
+- New hook row in `SpaTheme::HOOKS`: registers itself after an update (`SpaTheme::sync()`).
 
 **Better place: pubcrawl, not a spa-core hook.** spa-core has no hook before `Activity::store`,
 so a post the group has no `send_stream` for is gone before any theme code sees it. pubcrawl's
@@ -946,3 +1139,201 @@ What Hubzilla needs:
   inside a `[share]`, or over `max_tagged_forums` → not relayed; group setting off → not relayed.
 
 
+
+## ActivityPub features to port from Forte
+
+**Status: planned, not started.** Forte (`../forte`, Mike Macgirvin's fork of the same lineage,
+v26.12.21) has ActivityPub in core (`src/Lib/Activity.php`, `src/Lib/ActivityPub.php`,
+`src/Module/Inbox.php`) and is ahead of Hubzilla core + pubcrawl in a few places. This entry lists
+what is worth porting, split by where it can live. Studied 2026-12-21.
+
+### Design decisions already made
+
+- **Port features, not the implementation.** Forte's `Activity.php` depends on 19 `Code\…`
+  classes and on schema Hubzilla lacks (`xchan_type`, `item.replyto`/`approved`/`sender`,
+  `abook_rself`, `hubloc_openwebauth`); its xchan hashes are `did:key` based, so a transplant
+  would re-key every connection. Core's `Activity.php` also builds Zot6 packets, so swapping it
+  changes Hubzilla↔Hubzilla federation too.
+- **Don't port Forte's relayed-Announce check.** `Inbox.php:161-169` (commit `ff96cc1a3`, the same
+  advisory as hzaddons `a4b5a0e2`) 403s a Lemmy relay whose actor is already known and accepts
+  an unknown actor unverified. The `pubcrawl-fix-for-lemmy` branch (fetch the activity from its
+  origin) is better on both counts.
+- **Keep LD signatures.** Forte dropped `RsaSignature2017` verification; Mastodon still uses it
+  on forwarded replies.
+- Skip portable identities, nomadic locations and the Nomad protocol: they come with Forte's schema.
+
+### In spa-core (hooks, no pubcrawl change)
+
+Outbound through core's `encode_item` (`Zotlabs/Lib/Activity.php:783`) and `encode_activity`
+(`:1229`), which fire before pubcrawl signs and queues; inbound through `decode_note` (`:2774`,
+raw `$act` + the item row about to be stored) and `can_comment_on_post` (`include/items.php:347`).
+Each is a new row in `SpaTheme::HOOKS` + a `src/hooks/<file>.php`.
+
+1. **Interaction policies, outbound** (first to build): add `interactionPolicy`
+   (`canReply`/`canLike`/`canAnnounce` with `automaticApproval`) and `canReply`, derived from the
+   item's `comment_policy` and `comments_closed`. Port of Forte's `getInteractionPolicy()`
+   (`forte/src/Lib/Activity.php:1790-1829`) and `:1591-1601`. Core keeps sending its own
+   `commentPolicy` (`:654`).
+2. **Interaction policies, inbound**: read `interactionPolicy`/`canReply` into
+   `$s['comment_policy']` or `comments_closed`, so the reply box hides on GoToSocial and
+   Mastodon 4.4+ posts that refuse replies. Port of `forte/src/Lib/Activity.php:4183-4210`.
+3. **Unlisted posts**: a composer toggle stores an SPA postopt (as `group_only` does); the hooks
+   move `as:Public` from `to` to `cc` on both the object and the wrapping activity. Forte:
+   `Activity::getPostopts()`, `ActivityPub.php` `notifier_process`.
+4. **Outbound mention rewriting**: `@Display Name` → `@user@host` in the federated `content` only.
+   Forte: `Activity::rewrite_mentions_sub()`.
+5. **Context-collection reply discovery**: add Forte's `context` walk (`findInContext`,
+   `isInCollection`, `fetch_replies`) as a source in `Concerns/FetchesRemoteReplies.php`, next to
+   Mastodon `replies` and the Lemmy comment-list fallback. Covers Forte/Streams Conversation
+   Containers (FEP-171b/400e/7888).
+6. **Event fields**: keep more of an incoming Event in `decode_note` (location, end time,
+   timezone) and emit them in `encode_item`. Fields only; RSVP flows are inbox work (below).
+
+### Needs pubcrawl or core (upstream merge requests, not spa-core)
+
+- **FEP-8b32 proofs ahead of HTTP signatures** in `Mod_Inbox.php` (pubcrawl has the TODO at
+  `:78`; Forte `Inbox.php:85-100`). Fits beside the origin-fetch fallback.
+- **Multibox delivery (FEP-0499)**: one signed POST per remote server for private recipients.
+  Replaces pubcrawl's `notifier_hub` delivery, so an spa-core hook would double-deliver.
+  Forte: `ActivityPub.php` `notifier_process`, `Inbox.php` multibox branch.
+- **GoToSocial reply approval** (reply requests, `approvedBy`): inbox handling. Without it our
+  replies to a manual-approval post stay pending on the GoToSocial side, as today.
+- **Event collections and `Invite`/`Accept` RSVP handling**: inbox plus an ActivityStreams route
+  (Forte `Apgateway.php`, `encode_event_collection`).
+- **Outbound object proofs on every activity** (Forte signs activity and object with
+  `JcsEddsa2022`); post-quantum `Mldsa44Jcs2024` is behind a toggle in Forte, wait.
+
+### Known ceilings (deliberate — mark with `ponytail:` comments when built)
+
+- New hook rows only register on the first SPA request after an update.
+- An already-delivered post served from pubcrawl's `ObjCache` keeps its old shape until edited.
+- `encode_item` also runs for Zot6: extra fields are harmless there, but check unlisted
+  (`as:Public` in `cc`) against a second Hubzilla hub.
+
+### Verification (when this gets picked up)
+
+- ddev two hubs + lemmy-ddev (`../hz-ddev2/seed/seed-all.sh`): a post with comments restricted
+  carries `interactionPolicy`; an unlisted post shows `as:Public` in `cc` and still reaches
+  hz-ddev2 over Zot6.
+- Inbound: a captured GoToSocial/Mastodon 4.4 object with `canReply` limited to followers sets
+  `comment_policy`, and `can_comment` is false for a non-follower in `/spa/display`.
+- A `*.test.php` per hook on synthetic encode/decode arrays (no network), like
+  `GroupOnly.test.php`.
+
+## Voice and video in chatrooms (LiveKit)
+
+**Status: planned, not started (2026-12-22).**
+
+Discord-style voice/video: every chatroom gets a voice channel next to its text. Media goes through
+a **LiveKit** SFU the hub admin already runs (here: the one serving Synapse / Element Call). The hub
+never touches media: PHP checks permissions and mints LiveKit tokens, the browser talks to LiveKit
+directly. Optional per hub, like the live layer: unconfigured = no call UI, nothing else changes.
+
+### Design decisions already made
+
+- **LiveKit, not a mesh and not Jitsi.** A WebRTC mesh breaks past ~4 video participants and needs
+  our own TURN; an iframe isn't "built in". LiveKit brings its own TURN/TCP fallback, so NAT is its
+  problem. Mediasoup etc. would mean running a second SFU.
+- **Share the Synapse SFU.** LiveKit doesn't care who mints tokens: anyone with the API key/secret
+  can. Room names are namespaced `hz:<hub host>:<cr_id>`, so they can't collide with Element Call
+  rooms (`lk-jwt-service` names rooms from Matrix room ids). Give Hubzilla **its own key pair** in
+  `livekit.yaml` `keys:` so it can be revoked without touching Matrix.
+- **Independent of the Bun sidecar.** Calls work on a hub without the live layer. The sidecar only
+  adds the "who's in voice" push (Phase 4); without it, the client polls.
+- **The permission check is `roomAllowed()`** (`Handlers/Live.php` — `perm_is_allowed(owner,
+  observer, 'chat')` + the room's ACL), the same check that gates the `room:` topic. Whoever may
+  read the room may join its voice and publish. Remote (OWA) visitors included, as for chat.
+- **No Matrix interop.** Same SFU, different calls: joining an Element Call needs the MatrixRTC
+  protocol (`m.rtc.member` state, `lk-jwt-service` tokens). A possible later project via the
+  Messenger Matrix tab's matrix-js-sdk, not part of this.
+- **Not in the TUI.** No terminal client for calls. The TUI ignores the new keymap actions' scope.
+
+### Server (spa-core)
+
+- **Config** (`Config` cat `spa`): `call_url` (the `wss://` URL clients connect to), `call_key`,
+  `call_secret`. Set in Admin → Live (new "Calls" card; `Handlers/Admin.php` `getLive`/`postLive`).
+  `getLive` never returns the secret, only whether one is set. The Twirp API URL is `call_url` with
+  `wss`→`https`.
+- **`Api/LiveKit.php`** (new, ~80 lines): `jwt(array $claims)` — HS256 with `hash_hmac`, no new
+  dependency (core vendors no JWT lib; we don't need one) — and `api(string $method, array $body)`,
+  a `z_post_url` to `<api>/twirp/livekit.RoomService/<method>` with a short-lived server token
+  (`video: {roomCreate, roomList, roomAdmin, room}`). `available()` = all three settings present.
+- **`POST /spa/call/token {room}`** (`Handlers/Call.php`, new route in `Router.php`):
+  `Auth::requireLoggedInJson()` → `observerAllowed()` (blocked sites/channels get nothing) →
+  `roomAllowed()` → `LiveKit::api('CreateRoom', {name, empty_timeout: 300})` (idempotent; needed
+  because Element Call setups often run with `room.auto_create: false`) → token:
+  `{iss: key, sub: identity, name, metadata: {xchan, avatar, url}, nbf, exp: now+600,
+  video: {room, roomJoin: true, canPublish: true, canSubscribe: true, canPublishData: true}}`.
+  Returns `{url, token, room}`. Never `roomAdmin` to a client — moderation goes through PHP.
+  - **identity** = `<xchan hash>:<8 random hex>`: LiveKit kicks a second connection with the same
+    identity, so two tabs/devices of one person need distinct identities. The xchan rides in
+    `metadata` for the UI (avatar, profile link, "you").
+  - Token expiry only limits *joining*; livekit-client refreshes its own session token while
+    connected.
+- **`/spa/siteinfo`**: `calls: {url} | null`. The client shows nothing when it's null.
+- **Checks**: `Handlers/Call.test.php` — token claims for owner / allowed visitor / denied visitor /
+  blocked observer, JWT verifies against the secret, no `roomAdmin` ever. `LiveKit::api` stubbed.
+
+### Client
+
+- **`livekit-client`** (npm) — lazy import only, added to `HEAVY_TOOLS` in `build-sw.mjs` so it
+  stays out of the precache.
+- **Store `src/modules/chat/call/store.ts`** — module-level, one call at a time (joining another
+  room leaves the current one): `join(roomId)`, `leave()`, `toggleMic/Camera/Screen()`,
+  participants with `isSpeaking`, connection state. Plain signals fed from `Room` events
+  (`ParticipantConnected`, `ActiveSpeakersChanged`, `TrackSubscribed`, `Reconnecting`,
+  `Disconnected`). Imperative, write-then-read state → `createSyncSignal`.
+- **Call bar** — a `global: true` widget in the chat module (`chat.callbar`), mounted like
+  `jellyfin.nowplaying` so the call survives navigation. Unlike that one `visitorVisible: true`
+  (remote visitors call too). Shows room name, who's talking, mic/camera/screen/leave, link back to
+  the room. On mobile it sits above the bottom bar.
+- **In the room view** (`ChatRoom`): a "Join voice" button in the header (a `PageAction`); while
+  joined, a participant strip (avatars, speaking ring, muted icon) above the messages, and a
+  video grid when anyone publishes video. Uses `@ui` primitives only (`IconButton`, `Avatar`,
+  `Tooltip`, `Menu`) and theme tokens: the speaking ring is `accent`, muted is `muted`.
+- **Devices**: a `Menu` per control to pick mic/camera/speaker (`Room.getLocalDevices`), the
+  choice remembered per device in localStorage (not pconfig: device ids are per-browser).
+- **Keys** (`keymap.json`, new scope `call`, level `player` so they work on every page while in a
+  call, like the player keys): `call.mute`, `call.camera`, `call.leave`. Keys to pick with
+  `npm run check:keymap`; labels `settings.key_call_*` + `settings.keys_scope_call` in en/de/hi;
+  re-run `hz-rust-tui/scripts/gen-keys.py`.
+- **i18n**: in the `chat` namespace (en/de/hi), widget label in `widgets`.
+- **Permissions UX**: mic/camera are asked for on first use, not on join-as-listener; a denied
+  permission shows a `Banner`, not a silent failure. Join muted by default (decision to confirm).
+
+### Phases
+
+1. **Server**: config + Admin card, `LiveKit.php`, `/spa/call/token`, siteinfo `calls`, test.
+2. **Voice MVP**: join/leave, mic, speaking indicators, participant strip, call bar across
+   navigation, reconnect states. Audio only.
+3. **Video + screen share**: camera, screen share (`setScreenShareEnabled`), video grid with
+   the active speaker large, device picker.
+4. **"Who's in voice" without joining**: `GET /spa/call/:room` → `ListParticipants` (names +
+   avatars from metadata) shown in the room list and room header. Live without polling: a LiveKit
+   **webhook** (`livekit.yaml` `webhook.urls` — a list, so it sits next to anything Synapse uses)
+   to `POST /spa/call/webhook` (verified with the same key/secret; body hash in the JWT) →
+   `Live::publish('room:<id>', 'voice', …)`. Without the sidecar: poll every 30 s while the room
+   list is open.
+5. **Moderation**: room owner can mute a participant's mic (`MutePublishedTrack`) or remove them
+   (`RemoveParticipant`), through PHP. On an ACL change, a channel block or a site block, PHP
+   removes the affected participants of that room (otherwise they stay in until they leave).
+6. **Later, not planned**: 1:1 calls from a DM with ringing (needs a ring signal on the
+   `user:` topic + Web Push), recording (LiveKit Egress), MatrixRTC interop.
+
+### Dev and testing
+
+- **ddev**: `livekit-server --dev` (fixed key `devkey` / secret `secret`, UDP via `--bind`) as
+  a second `web_extra_daemons` entry next to `spa-live`, or a ddev docker-compose service. Don't
+  develop against the Synapse SFU.
+- Two-browser check: Playwright with `--use-fake-device-for-media-stream
+  --use-fake-ui-for-media-stream`, one context as `utsuktaspike`, one as a remote visitor from
+  hz-ddev2 (OWA) — asserts both see each other's participant and speaking state.
+- Manual: mobile Safari (autoplay needs a user gesture before audio plays — `room.startAudio()`
+  on the join click), a tab in the background on Android.
+
+### Open questions
+
+- Voice in **every** chatroom, or a per-room "voice enabled" switch (Discord has separate voice
+  channels)? Plan assumes every room; a switch would be an owner pconfig list of room ids (no schema change).
+- Join muted or unmuted by default?
+- Max participants per room (LiveKit `max_participants` on `CreateRoom`) — a site setting?

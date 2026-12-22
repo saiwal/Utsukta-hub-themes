@@ -4,6 +4,8 @@ namespace Utsukta\SpaCore\Api\Handlers;
 use Utsukta\SpaCore\Api\Concerns\EmbedsItems;
 use Utsukta\SpaCore\Api\Concerns\ItemCollection;
 use Utsukta\SpaCore\Api\Concerns\SetsConversationTarget;
+use Utsukta\SpaCore\Api\ArticlePerms;
+use Utsukta\SpaCore\Api\Auth;
 use Utsukta\SpaCore\Api\Response;
 use Utsukta\SpaCore\Api\ContentTypes;
 
@@ -54,7 +56,16 @@ class Cards
             $this->getSingle($identifier, $profile_uid, $ob_hash, $permission_sql, $nick);
         }
 
-        $this->getList($profile_uid, $ob_hash, $permission_sql . $item_normal, $nick);
+        $this->getList($profile_uid, $ob_hash, $permission_sql . $item_normal, $nick, [
+            'can_create' => local_channel() === $profile_uid || self::isContributor($profile_uid, $ob_hash),
+        ]);
+    }
+
+    /** Holds write_cards (ArticlePerms): may add cards and edit/move their own. Memoised per request. */
+    private static function isContributor(int $uid, string $observer): bool
+    {
+        static $memo = [];
+        return $observer !== '' && ($memo["$uid:$observer"] ??= perm_is_allowed($uid, $observer, ArticlePerms::CARDS));
     }
 
     /**
@@ -64,7 +75,15 @@ class Cards
      */
     private function formatExtras(array $item, array $iconfig): array
     {
-        return ['template' => ($iconfig['card/template'] ?? '') ?: 'freeform'];
+        $uid = intval($item['uid']);
+        $ob  = get_observer_hash();
+        return [
+            'template' => ($iconfig['card/template'] ?? '') ?: 'freeform',
+            // Edit, delete and move on the board: the owner any card, a
+            // contributor their own (Cards::contributorPost).
+            'can_edit' => intval($item['item_thread_top']) === 1 && (local_channel() === $uid
+                || ($ob && $ob === $item['author_xchan'] && self::isContributor($uid, $ob))),
+        ];
     }
 
     /**
@@ -212,7 +231,14 @@ class Cards
 
     public function post(): void
     {
+        // Anyone but the owner can only be a contributor: their own, narrower path.
+        $target = channelx_by_nick(\App::$argv[2] ?? '');
+        if ($target && local_channel() !== intval($target['channel_id'])) {
+            $this->contributorPost($target);
+        }
+
         [$uid, , $channel, $input] = $this->collectionPostPreamble();
+        \Utsukta\SpaCore\Api\Live::cardsChanged($uid);
 
         $action = \App::$argv[3] ?? '';
         if ($action === 'deck-rename') {
@@ -231,10 +257,69 @@ class Cards
             $this->renameBoard($uid, $input);
         }
 
+        $this->save($uid, $channel, $input, null);
+    }
+
+    /**
+     * POST /spa/cards/:nick from someone who isn't the owner — a local or
+     * OpenWebAuth visitor holding write_cards. They add cards (published at
+     * once, author = them, owner = the channel, the channel's default
+     * audience) and edit or move (deck-move) their own; boards, decks and
+     * everyone else's cards stay the owner's. Delete goes through
+     * /spa/item/:mid/delete, which already lets an author drop their item.
+     */
+    private function contributorPost(array $channel): never
+    {
+        require_once 'include/items.php';
+        require_once 'include/security.php';
+        $observer = Auth::requireLoggedInJson();
+        $uid      = intval($channel['channel_id']);
+        $input    = Auth::$parsedBody;
+        if (!self::isContributor($uid, $observer)) {
+            Response::error(403, 'Permission denied');
+        }
+
+        $action = \App::$argv[3] ?? '';
+        // One of the observer's own cards, by 'uuid' or 'id'.
+        $own = fn(string $col, string $v) => q("SELECT * FROM item WHERE $col = '%s' AND uid = %d AND item_type = %d
+            AND item_deleted = 0 AND author_xchan = '%s' LIMIT 1", dbesc($v), $uid, ITEM_TYPE_CARD, dbesc($observer));
+
+        if ($action === 'deck-move') {
+            if (!$own('uuid', (string) ($input['uuid'] ?? ''))) {
+                Response::error(403, 'Permission denied');
+            }
+            \Utsukta\SpaCore\Api\Live::cardsChanged($uid);
+            $this->moveCard($uid, $input);
+        }
+        if ($action !== '') {
+            Response::error(403, 'Permission denied');
+        }
+
+        $orig = null;
+        if (!empty($input['post_id'])) {
+            $orig = $own('id', (string) intval($input['post_id']));
+            if (!$orig) {
+                Response::error(403, 'Permission denied');
+            }
+            $orig = $orig[0];
+        }
+        \Utsukta\SpaCore\Api\Live::cardsChanged($uid);
+        $this->save($uid, $channel, $input, $observer, $orig);
+    }
+
+    /**
+     * Create or edit a card. $contributor null = the owner, with every field;
+     * otherwise their hash, and the card keeps the channel's say over its
+     * audience (the original's ACL on an edit, the channel default on a
+     * create), its slug and its file attachments (those live in the
+     * owner's cloud, which a contributor can't upload to).
+     */
+    private function save(int $uid, array $channel, array $input, ?string $contributor, ?array $orig = null): never
+    {
         $body     = trim($input['body']     ?? '');
         $title    = escape_tags(trim($input['title']    ?? ''));
         $summary  = escape_tags(trim($input['summary']  ?? ''));
-        $slug     = trim($input['slug']     ?? '');
+        $slug     = $contributor ? '' : trim($input['slug'] ?? '');
         $category = trim($input['category'] ?? '');
         // Presence is authoritative (same convention as Item.php's editItem):
         // key absent = keep the card's stored categories, '' = clear them.
@@ -256,10 +341,21 @@ class Cards
         }
 
         // ── Resolve ACL (same for create and edit) ──────────────────────────────
-        $acl = $this->aclFromComposerInput($input, $channel['channel_hash']);
+        if (!$contributor) {
+            $acl = $this->aclFromComposerInput($input, $channel['channel_hash']);
+        } elseif ($orig) {
+            $acl = [$orig['allow_cid'], $orig['allow_gid'], $orig['deny_cid'], $orig['deny_gid'],
+                intval($orig['item_private']), $orig['public_policy']];
+        } else {
+            // The channel's default audience, as core gives a non-post item made
+            // by someone else (Module/Item.php: AccessList($channel), no policy).
+            $al  = new \Zotlabs\Access\AccessList($channel);
+            $g   = $al->get();
+            $acl = [$g['allow_cid'], $g['allow_gid'], $g['deny_cid'], $g['deny_gid'], $al->is_private() ? 1 : 0, ''];
+        }
         [$allow_cid, $allow_gid, $deny_cid, $deny_gid, $item_private, $public_policy] = $acl;
 
-        $attachments = $this->extractAttachments($uid, $channel, $mimetype, $body, $acl);
+        $attachments = $contributor ? [] : $this->extractAttachments($uid, $channel, $mimetype, $body, $acl);
 
         $body = $this->expandEmbedTokens($mimetype, $body);
 
@@ -307,7 +403,7 @@ class Cards
             'parent_mid'      => $mid,
             'thr_parent'      => $mid,
             'owner_xchan'     => $channel['channel_hash'],
-            'author_xchan'    => $channel['channel_hash'],
+            'author_xchan'    => $contributor ?: $channel['channel_hash'],
             'created'         => $now,
             'edited'          => $now,
             'commented'       => $now,

@@ -39,8 +39,11 @@ All mutation endpoints (POST/DELETE) require CSRF protection (see `csrf` endpoin
 | | `POST /manage` `{ action }` | Switch active channel / set default channel | `{ ...channel }` / `{ default_channel_id }` |
 | **nav** | `GET /nav` | Global nav: menu items, `installed_apps`, identity summary (`viewer`, and `subject` for a visited channel; both carry `created`, the channel's creation date or null) | nav/app config |
 | **userconfig** | `GET /userconfig` | Viewer identity, pconfig, pinned/featured/system app lists (safe for anon) | config object |
-| **pconfig** | `GET /pconfig` | Per-channel client-side config (with derived defaults) | config object |
-| **siteinfo** | `GET /siteinfo` | Public site stats & metadata | site info object |
+| **pconfig** | `GET /pconfig` | Per-channel client-side config (with derived defaults). A remote (OWA) visitor gets `is_remote: true` and `observer_hash`, their own xchan hash | config object |
+| **siteinfo** | `GET /siteinfo` | Public site stats & metadata. `live` is `{url, v, features}` while the live sidecar runs and is switched on, else `null` | site info object |
+| **live** | `POST /live/token` `{ topics: string[] }` | Any logged-in observer (remote visitors too): a signed token for the topics it may join (`user:<own hash>` local only, `room:<id>` as Chat's checks, `cards:<nick>` as `view_pages`, `doc:wiki:…`/`doc:note:…`/`doc:article:…`/`doc:file:…` co-editing rooms as their editors' checks). `data: null` when the hub has no live layer. See `live-protocol.md` | `{ url, v, token, topics, write, features }` \| `null` |
+| | `POST /live/heartbeat` | The sidecar checks in every 30s; HMAC-signed body (`X-Live-Sig`), no session | `{ ok, enabled }` |
+| | `POST /live/seed` `{ ts, topic }` | The sidecar opens a co-editing room: the doc's source as its editor loads it. Signed like the heartbeat, no session | `{ text }` / 404 |
 | **manifest** | `GET /manifest` | PWA web app manifest | manifest JSON |
 | **sw** | `GET /sw` | Service worker script/config | SW payload |
 | **help** | `GET /help[/:page]` | Rendered docs page from `src/docs/` | help content |
@@ -50,8 +53,9 @@ All mutation endpoints (POST/DELETE) require CSRF protection (see `csrf` endpoin
 | **rss-feed** | `GET /rss-feed?url=&limit=` | Server-side fetch/parse of an RSS/Atom feed (SSRF-guarded) | feed items |
 | **announcements** | `GET /announcements` | Latest site-wide announcements (public) | list of announcements |
 | | `POST /announcements` `{ action:'create'\|'delete', ... }` | Admin: create/delete announcement | updated list/status |
-| **channel** | `GET /channel[/:nick]` | Channel wall: posts, categories, tags for a nick | `{ ...posts/meta }` |
+| **channel** | `GET /channel[/:nick]` | Channel wall: posts, categories, tags for a nick. `meta.can_post_wall`; for a visitor holding `post_wall`, `meta.wall_compose` (`uid` = the `profile_uid` to post with, `name`, `is_group`, `allow_location`, `write_storage`, `features`) | `{ ...posts/meta }` |
 | **profile** | `GET /profile/:nick[/connections\|posts][?preview=<id>]` | Public profile fields (the observer's assigned profile, or with `preview` the owner's own profile `<id>`, as core's `/profile/<id>/view`), or profile's connections/post list | profile / `{ connections, total, hidden }` |
+| | `GET /profile/:nick/activity` | Per-day counts of top-level wall posts for the last 371 days, filtered by `item_permissions_sql`; DMs and the Add/Remove conversation-container rows are not counted; `first` = the oldest wall post the observer may see (UTC datetime, `null` if none) — the channel's age for the Bonsai widget | `{ days, since, counts, first }` |
 | **profiles** | `GET /profiles[/:id[/contacts]]` | List/get multi-profiles for own channel, or contacts assigned to one | profile(s) |
 | | `POST /profiles/new\|/:id\|/:id/delete\|/:id/contacts` | Create, update (partial: unsent fields are kept; includes location `address`/`locality`/`region`/`postal_code`/`country_name`, `partner`, `howlong` YYYY-MM-DD), delete (empty body), assign contacts. An update rebuilds the vCard, linkifies tags, fires `profile_post`, and on the default profile posts `profile_activity` if `post_profilechange` is on | `{ status, id }` |
 | **xchan** | `GET /xchan?hash=` | Look up a federated actor (xchan) by hash/address | xchan record |
@@ -65,11 +69,14 @@ All mutation endpoints (POST/DELETE) require CSRF protection (see `csrf` endpoin
 | | `POST /privacy-groups[/:id]` | Create/rename a group, add/remove members | group object |
 | | `DELETE /privacy-groups/:id` | Delete a group | `{ status }` |
 | **network** | `GET /network` | Authenticated user's federated home feed (paginated) | items (paginated) |
-| **pubstream** | `GET /pubstream` | Public stream of federated posts for this hub | items |
+| **pubstream** | `GET /pubstream` | Public stream of federated posts for this hub. `?order=` as on `/network` (no `unthreaded`; default = hub's `pubstream_ordering`), `?dbegin=`, `?tag=`, `?net=`, `?page=` | items |
 | **hq-messages** | `GET /hq-messages` | HQ dashboard feed: all/direct/starred/notifications/folder, with search | message cards |
 | **display** | `GET /display/:item_hash` | Permalink: single post + full thread | `{ ...post, thread }` |
 | **item** | `GET /item/:mid[/comments[/:count]\|likes\|dislikes\|repeats]` | Item + thread root; comments (all or last N); reaction lists | item/comments/actor lists |
 | | `POST /item[/:mid[/like\|dislike\|repeat\|star\|pin\|comment\|delete\|edit\|follow\|unfollow]]` | Create post/comment, or toggle a reaction/action on an item | `{ post, comments }` / `{ success }` |
+| | `POST /item` `{ …, profile_uid }` | Wall-to-wall post. Open to remote and guest-token (atoken) visitors too, who must send `profile_uid`; core checks `post_wall`. `local_only`/`group_only` apply to local posters only | `{ post, comments }` |
+| | `POST /item/:mid/delete` | Delete. Open to remote (OWA) visitors for items they authored or own, like core's `item/drop`; editing stays local-only, as in core | `{ success }` |
+| | `POST /item/:mid/accept\|reject\|tentativeaccept` | Exclusive RSVP toggle. Open to remote (OWA) visitors, like core's Like module; only a local user's accept also adds the event to their calendar | `{ success, state, …counts }` |
 | | `POST /item` `{ …, scope: "public", group_only: 1 }` | Public post pushed only to the groups it @-mentions, not to all followers ([Group-only delivery](group-only-delivery)) | `{ post, comments }` |
 | **item-source** | `GET /item-source/:iid` | Raw ActivityPub source object for a post/comment | AP object |
 | **drafts** | `GET /drafts[?type=]` | List saved drafts (post/article) | list of drafts |
@@ -81,33 +88,45 @@ All mutation endpoints (POST/DELETE) require CSRF protection (see `csrf` endpoin
 | | `DELETE /saved-searches/:tid` | Delete a saved search | `{ status }` |
 | **chatfed** | `POST /chatfed/subscribe` `{ room_url }` | Hub-to-hub, HTTP-signed, no session: subscribe the signer to a room on this hub | `{ success }` / 404 |
 | | `POST /chatfed/notice` `{ room_url, created, recipient }` | Hub-to-hub, signed by the room's owner: a bookmarked room has new messages (see `chat-federation.md`) | `{ success }` / 403 / 404 |
+| | `POST /chatfed/room` `{ room_url, action, ts, …}` | Hub-to-hub, signed by the visitor's channel: `action` `messages`/`send`/`join`/`leave` runs Chat's own handler as the signer (the rest of the body is Chat's params); `token` mints a live token for `room:<id>` (null without a sidecar). `ts` within 120s | Chat's answer / `{url, v, token, topics}` / 401 / 403 / 404 |
+| | `POST /chatfed/proxy` `{ room_url, action, after_id?, before_id?, limit?, presence?, body?, mimetype? }` | Browser → own hub (session + CSRF): the signed `room` call, as you, to the room's zot hub; relays its answer (`bookmark_url` nulled; a token only with a `ws(s)` url). 502 when that hub has no SPA chat | as `room` |
 | **bookmarks** | `GET /bookmarks[/chat]` | All bookmark menus + items, or chatroom bookmarks only (each with `visit_url` — `zid()`-wrapped for zot links, what the widget opens for a room on another hub — and, for a room on another hub, `last_other` from chat notices) | bookmarks |
 | | `POST /bookmarks` `{ url, title, ischat? }` | Add a bookmark | new bookmark |
 | | `POST /bookmarks/chat-push` `{ id, push }` | Web Push on/off for a chat bookmark on another hub (`push` is also on each `GET /bookmarks/chat` row) | `{ success }` |
 | | `POST /bookmarks/item` `{ item, urls?, menu_id?, menu_name? }` | Save links out of a post; a `/chat/<nick>/<id>` link is stored as a chatroom bookmark (`MENU_ITEM_CHATROOM`), so a saved invite lands in Bookmarked Rooms | `{ count }` |
 | | `DELETE /bookmarks/:id` | Remove a bookmark item | `{ status }` |
+| **delivery** | `GET /delivery` | The channel's recent outgoing deliveries (dreport, ~10 days): counts and the 10 worst failing sites with each one's last result | `{ ok, pending, failed, total, oldest, sites[] }` |
+| | `GET /delivery?site=<host>` | Every failed delivery to that site, newest first (zot `dreport_site` is a host, AP an inbox URL — matched by host) | `{ site, failures: [{ name, recip, result, time, mid }] }` |
 | **notes** | `GET /notes` | List personal notes | list |
 | | `POST /notes` `{ body, mimetype? }` | Create a note directly (bypasses `/item`) | note object |
 | **notify** | `GET /notify/:id` | Look up + mark seen one `notify` row; return redirect target | `{ url, ... }` |
 | **notifications** | `GET /notifications` | Full "System Notifications" list (up to 50, unseen-first) | list |
 | | `POST /notifications/markread` `{keys}` | Mark whole buckets read (`network`, `home`, `dm`, `all_events`, `notify`, `pubs`, `forum_<abook_id>`) | `{ ok }` |
 | | `POST /notifications/seen` `{ids}` | Mark items read by uuid or `b64.` mid (max 500) — core's `/sse_bs?sse_rmids=` marking, without its notification counts | `{ ok }` |
-| **stream-widgets** | `GET /stream-widgets[/tags\|categories\|popular]` | Sidebar widget data for the current stream view | widget data |
+| **stream-widgets** | `GET /stream-widgets[/tags\|pubtags\|categories\|popular]` | Sidebar widget data for the current stream view (`pubtags`: public-stream hashtags, last 30 days, cached 15 min) | widget data |
 | **widget-layout** | `POST /widget-layout` `{ layout }` | Save (or `null` to clear) the owner's custom widget arrangement | `{ status }` |
+| **keymap** | `POST /keymap` `{ keymap }` | Save (or `null` to clear) the user's keyboard-shortcut overrides: `{version: 1, enabled, keys: {<action>: <key>}}`, only what differs from `keymap.json`, `""` = action off. Keys in the map's v2 notation (`G` = shift+g, `g n` two keys); the TUI applies them too. Stored in pconfig `spa/keymap`, returned by `GET /pconfig` | `{ status }` |
 | **widget-templates** | `GET /widget-templates` | Owner's saved widget-layout templates | list |
 | | `POST /widget-templates` | Create/rename/delete a template or replace its widget list | template object |
 | **push-subscription** | `GET /push-subscription` | VAPID public key (generated once, site-wide) | `{ publicKey }` |
 | | `POST /push-subscription` `{ subscription }` | Store/update a browser push subscription | `{ status }` |
 | | `DELETE /push-subscription` `{ endpoint }` | Remove a push subscription | `{ status }` |
 | **articles** | `GET /articles/:nick[/:uuid]` | List articles, or one article + comment thread | `{ articles }` / `{ article, comments }` |
-| | `POST /articles/:nick[/:uuid]` | Create or update an article | `{ uuid, iid }` |
+| | `POST /articles/:nick[/:uuid]` | Create or update an article. Owner: `editors: string[]` names co-editors, `editor_groups: string[]` privacy groups whose members all may edit (each absent = keep). An editor (remote visitors too) sends only `{ post_id, title, summary, body }`. See `4-features/article-coauthoring.md` | `{ uuid, iid }` |
+| | `POST /articles/:nick` (no `post_id`, not the owner) | Contributor with `write_articles`: submit `{ title, summary, body, mimetype }`, held for the owner's approval in the Moderate queue. List meta carries `can_create`; articles carry `pending` and, when the author isn't the owner, `owner` | `201 { uuid, iid, pending }` |
+| | `POST /articles/:nick/review` `{ uuid, action, text?, anchor?, quote?, nth? }` | Author or reviewer (owner + the `spa/article_reviewers` group) acts on a held article: `comment` (`quote`+`nth` = new thread on those words, marked in the body; `anchor` = reply), `resolve`, `changes` (takes `quote`+`nth` / `anchor` too), `resubmit` (author, after `changes`, or to send a declined article back in), `approve` (the owner only; strips the markers), `decline` (the owner only). 409 when the words aren't in the text verbatim. Each event is also a comment on the channel's private "Review: <title>" post (the review thread), mentioning whom it concerns. Single `GET` carries `review` for them (its log includes answers written in that thread, `thread: true`). See `4-features/article-coauthoring.md` "Review" | `{ state, anchor }` |
+| | `POST /articles/:nick/restore` `{ uuid, at }` | Owner or editor: save a past revision as the newest | `{ uuid, iid }` |
+| | `GET /articles/:nick/history/:uuid` | Owner or editor: the revisions, newest first | `{ revisions }` |
+| **cards** | `POST /cards/:nick[/deck-move]` (not the owner) | Contributor with `write_cards` (remote visitors too): create a card (published at once, channel's default audience; slug/ACL/attachments ignored), edit or `deck-move` their own. List meta carries `can_create`, cards carry `can_edit`. See `4-features/cards-kanban.md` "Contributors" | `201 { uuid, iid }` / `{ uuid, iid }` |
 | **photos** | `GET /photos/:nick[/summary\|album\|image][/:id][/acl]` | Album list, album contents, or single photo (+ ACL for owner) | photos/albums |
 | | `POST /photos/:nick/image/:id[/rename\|title\|description]` | Upload a photo, or rename/edit metadata of an existing one | updated photo |
 | | `DELETE /photos/:nick/...` | Delete a photo or album | `{ status }` |
 | **avatar** | `POST /avatar` `{ type: 'avatar'\|'cover' }` (multipart) | Upload + resize a new avatar or cover photo | `{ url(s) }` |
 | **site-logo** | `POST /site-logo` (multipart, admin) | Upload a new site logo (multi-scale) | `{ url(s) }` |
-| **files** | `GET /files/:nick[/folder/:hash\|meta/:hash\|quota\|download/:hash]` | Cloud file browser: list root/folder, file metadata+ACL, storage quota, download (file or zip) | file/folder listing |
+| **files** | `GET /files/:nick[/folder/:hash\|meta/:hash\|quota\|download/:hash]` | Cloud file browser: list root/folder, file metadata+ACL, storage quota, download (file or zip). Each entry carries `can_delete` — core's WebDAV rule: the owner deletes anything, another `write_storage` holder only non-folders they created | file/folder listing |
 | | `POST /files/:nick/...` | Upload a file, create a folder, move/rename, set ACL | updated entry |
+| | `POST /files/:nick/delete` `{ hash }` | Delete a file or folder (recursive) by core's WebDAV rule, which `/cloud` itself can't apply to non-owners (its `FileData()` never reads `creator`): owner anything, other `write_storage` holders only their own files. 403 otherwise | `{ deleted }` |
+| | `POST /files/:nick/claim` `{ folder, names[] }` | After a visitor's WebDAV upload/mkdir into `folder` (hash, `""` = root): adds the caller to the ACL of the named items *they created*, which otherwise inherit the parent's or the channel's default ACL and can hide from their own uploader. No-op for the owner | `{ claimed }` |
 | **folders** | `GET /folders` | Flat folder tree for pickers (e.g. attachment/file dialogs) | folder tree |
 | **webpages** | `GET /webpages/:nick[?pagelink=\|mid=]` | List an owner's webpages, or render one public page | page list / rendered page |
 | | `POST /webpages/:nick` | Create/update/delete a webpage | page object |
@@ -120,7 +139,9 @@ All mutation endpoints (POST/DELETE) require CSRF protection (see `csrf` endpoin
 | | `GET /cal/:nick?start=&end=` | Channel event feed for a date range (default: next 60 days) | event list |
 | | `POST /cal/:nick/:action/:id` (`toggle`/`edit`/`delete`/`share`/`unshare`) | Manage calendar visibility/sharing, edit or delete an event | `{ status }` |
 | **chat** | `GET /chat/:nick[/acl-options\|:room_id]` | Room list, ACL picker options, or one room's detail + presence. Each listed room carries `last_msg` and `last_other` (newest message *not* by the observer — what the SPA's unread dot compares against its per-browser `hz-chat-seen` timestamps, see `src/modules/chat/unread.ts`) | rooms / room detail |
-| | `POST /chat/:nick/:room_id/(send\|messages\|join\|leave\|drop)`, `POST /chat/:nick/new` | Send/fetch messages, join/leave presence, create/delete a room (owner). `messages` carries `bookmark_url` for a visitor from another hub — their own hub's `/rbmark` link | message(s) / `{ status }` |
+| | `POST /chat/:nick/:room_id/push` `{ push }` | Web Push for this room while you're not in it (local channels; 404 for a room you may not chat in). The room list carries the viewer's `push` per room | `{ push }` |
+| | `POST /chat/:nick/status` `{ status: 'online'\|'away' }` | Your own presence status (local channels). Saved in pconfig `spa/chat_status` (absent = online), set on every room you're in now, and used by `POST /chat/:nick/:room_id/join`, which returns it as `{ success, status }`. Only core's two values: classic chat renders anything else as Online. A live client keeps sending `away` in its room heartbeat while it's chosen, or the beat resets it | `{ status }` |
+| | `POST /chat/:nick/:room_id/(send\|messages\|join\|leave\|drop)`, `POST /chat/:nick/new` | Send/fetch messages, join/leave presence, create/delete a room (owner). `messages` takes `{after_id?, before_id?, since?, limit, presence?}` (`after_id`: exact, by `chat_id`; `before_id`: the `limit` messages just before that id, oldest first, for scrollback — fewer than `limit` means the start of the room; `since`: second precision, kept for older clients; `presence: false` omits the `presence` list, for a live `chat` event) and refreshes the poller's presence; `send` returns `{success, created, message}`, `message` in the `messages` shape (with its `id`); join/leave publish `presence` to live members. `messages` carries `bookmark_url` for a visitor from another hub — their own hub's `/rbmark` link | message(s) / `{ status }` |
 | **cart** | `GET /cart/:nick/(catalog\|order\|payment-config\|my-orders\|my-subscriptions)` | Storefront: catalog, the buyer's open cart, enabled payment providers, the buyer's placed orders and subscriptions | cart data |
 | | `GET /cart/:nick/(payment-settings\|orders[/:hash]\|summary\|subscribers\|groups)` | Owner: provider settings (secrets masked), orders, sales figures, subscribers, privacy groups for the product form | cart data |
 | | `POST /cart/:nick/item[/qty\|/remove\|/options]`, `POST /cart/:nick/checkout`, `POST /cart/:nick/(paypal\|razorpay\|cashfree)/…` | Buyer (local or remote): edit the cart, place the order, pay | the cart / `{ paid }` |

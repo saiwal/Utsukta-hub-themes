@@ -1,6 +1,6 @@
 # PHP API
 
-`src/Api/` डायरेक्टरी एक PHP बैकएंड है जो Hubzilla थीम के अंदर `Theme\Solidified\Api` के रूप में रहता है। यह थीम के साथ डिप्लॉय होता है और `/spa/*` पर SPA का खुद का JSON API प्रदान करता है।
+`packages/spa-core/php/Api/` डायरेक्टरी एक PHP बैकएंड है जो Hubzilla थीम के अंदर `Utsukta\SpaCore\Api` के रूप में रहता है। यह थीम के साथ डिप्लॉय होता है और `/spa/*` पर SPA का खुद का JSON API प्रदान करता है।
 
 ## Router
 
@@ -113,14 +113,14 @@ attach[]
 
 ## नया हैंडलर लिखना
 
-1. `src/Api/Handlers/MyResource.php` बनाएं:
+1. `packages/spa-core/php/Api/Handlers/MyResource.php` बनाएं:
 
 ```php
 <?php
-namespace Theme\Solidified\Api\Handlers;
+namespace Utsukta\SpaCore\Api\Handlers;
 
-use Theme\Solidified\Api\Auth;
-use Theme\Solidified\Api\Response;
+use Utsukta\SpaCore\Api\Auth;
+use Utsukta\SpaCore\Api\Response;
 
 class MyResource
 {

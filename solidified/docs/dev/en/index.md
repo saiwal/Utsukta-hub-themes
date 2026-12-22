@@ -33,12 +33,14 @@ This is the developer reference for **hubzilla-spa**, a Solid.js single-page app
 - [PHP API](php-api): Backend PHP API: router, auth, response, handlers
 - [Offline](offline): Service worker, fetch fallback, and the local message store
 - [Core parity](core-parity): Posting through core: delivery and clone-sync side effects the SPA must not skip
-- [Hooks](hooks): Core hooks the theme listens on and fires, how they're registered (SpaTheme::HOOKS) and why a theme re-enable is needed
+- [Hooks](hooks): Core hooks the theme listens on and fires, how they're registered (SpaTheme::HOOKS) and re-registered after an update
+- [Live protocol](live-protocol): The optional Bun sidecar for realtime: tokens, topics, frames, publish/heartbeat, how to run it
 
 ### Features
 
 - [Jellyfin](jellyfin): Jellyfin player: browser-direct architecture, player store, remote/WebSocket, SyncPlay parties, video/HLS, clips, profile card, API quirks
 - [Drafts](drafts): Draft storage, the composer autosave/pending-draft mechanism, and the HQ DraftsWidget
+- [Co-authored articles](article-coauthoring): Editors, live co-editing, co-author credits and revision history for articles
 - [Cards and kanban](cards-kanban): Card metadata, the card face, and the kanban board (boards as categories, columns as decks)
 - [Stream sorting](stream-sorting): Post sort orders, the ranked (top/hot/discussed/controversial) algorithms, and the shared SortSelect control
 - [Cart](cart): The shop on the cart addon's storage: access products (privacy groups), subscriptions and their cron, tax, buyer options, payment settlement

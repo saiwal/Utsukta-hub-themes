@@ -16,6 +16,7 @@ final class HubDefaults
         'playfair', 'libre-baskerville', 'comfortaa', 'space-mono', 'iosevka',
         'righteous', 'playwrite-england', 'comic', 'opendyslexic',
         'inter', 'atkinson-hyperlegible', 'literata', 'jetbrains-mono',
+        'josefin-sans', 'special-elite',
     ];
     public const RADII = ['none', 'sm', 'default', 'lg', 'xl'];
 
@@ -33,7 +34,7 @@ final class HubDefaults
         'composer_mode' => ['modal', 'dock', 'page'],
         'post_mode'     => ['modal', 'dock', 'page'],
         'thread_mode'   => ['threaded', 'flat'],
-        'widget_shell'  => ['card', 'section', 'banded', 'rail', 'glass', 'legend', 'tab', 'compact', 'fold'],
+        'widget_shell'  => ['card', 'section', 'banded', 'rail', 'glass', 'legend', 'tab', 'compact', 'fold', 'bauhaus', 'zine'],
         'glass_ui'      => ['0', '1', '2'], // solid, frosted, see-through
     ];
 

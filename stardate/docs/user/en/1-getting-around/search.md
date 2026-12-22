@@ -8,8 +8,8 @@ One search box finds everything you've written or saved: wiki pages, articles, c
 
 | Where | How |
 |-------|-----|
-| **Desktop** | Press **Ctrl+K** (**⌘K** on a Mac), or click the magnifier in the icon row under the left menu. Press the same keys again, or **Esc**, to close it. |
-| **Phone or tablet** | Open the app drawer from the bottom bar and type in the search box at the bottom of the sheet. |
+| **Desktop** | Press **Ctrl+K** (**⌘K** on a Mac), or press **s** or the magnifier at the top of an app's page. Press the same keys again, or **Esc**, to close it. |
+| **Phone or tablet** | Open the app drawer from the bottom bar and type in the search box at the bottom of the sheet. In an app's own search bar (the 🔍 in the floating menu), the **Full search** button opens this search with what you typed. |
 
 ## What you get
 
@@ -21,6 +21,20 @@ As you type, results come back in groups:
 Search starts once you've typed two letters. It looks in titles and text, and for files, in the file name.
 
 **Posts** covers everything in your stream, not only what you wrote: your own posts and comments, plus whatever your connections have sent you.
+
+## Search people, tags and help
+
+Start with a symbol to search something else:
+
+| Type | Finds |
+|------|-------|
+| **@name** | People you're connected to (opens their channel), plus a link to search the whole directory |
+| **#tag** | Your content with that tag, plus links to posts with that tag in your stream and the public stream |
+| **?topic** | Help pages |
+
+## Opened from an app
+
+When you open search inside an app (Ctrl+K, **s**, or the app's own magnifier at the top of the page), it starts there. The app's magnifier also offers **Filter this page**: press Enter to narrow the list you're looking at, or pick **Clear the filter** to undo it. In Articles, Cards, Wiki, Notepad, Files, Webpages, Bookmarks or your stream, it searches only that kind of content. You'll see an **In: …** chip next to the box. Click its **×**, or press **Backspace** in the empty box, to search everything again. In the Directory it starts with **@**, in Help with **?**, and in the public stream with **#**.
 
 ## Moving with the keyboard
 

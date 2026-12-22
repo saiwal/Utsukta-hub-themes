@@ -176,12 +176,14 @@ class Help {
     }
 
     // ── search ────────────────────────────────────────────────────────────────
-    // GET /spa/help/search?section=user&lang=en&q=federation
+    // GET /spa/help/search?section=user&lang=en&term=federation
+    // (`term`, not `q`: Hubzilla routes on $_GET['q'], so a `q` request never
+    // reaches this handler; read as a fallback only.)
 
     private function handleSearch(): void {
         $section = $this->slugParam('section', 'user');
         $lang    = $this->slugParam('lang',    'en');
-        $q       = trim($this->param('q', ''));
+        $q       = trim($this->param('term', $this->param('q', '')));
 
         if ($q === '') {
             Response::send(['results' => [], 'query' => $q, 'section' => $section, 'lang' => $lang]);

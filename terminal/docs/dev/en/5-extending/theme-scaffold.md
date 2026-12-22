@@ -190,6 +190,14 @@ THEME=<slug> vite build && THEME=<slug> node build-sw.mjs   # e.g. npm run build
   `themes/<slug>/src/ui/`.
 - Overlay files import base code through `@/…`, never `./…`, so `tsc`
   (which includes `themes/*/src`) resolves them the same way.
+- The right-panel toggle is shared (`shared/views/layout/PanelToggle.tsx`:
+  behaviour, a11y, badge). Its look is a separate file, `panel-toggle-look.tsx`
+  (`button`/`inner`/`content`/`badge`), so a theme shadows that file alone.
+  A Layout renders `<PanelToggle chrome={chrome} />` in a `relative` content
+  row and passes `useLayoutChrome({ collapsiblePanel: true })`. The aside
+  then slides on `panelShown()` (`transition-[translate,margin]`, plus
+  `xl:-mr-[288px]` when hidden), and a collapsed docked panel is `inert`,
+  which CSS can match.
 - An overlay `index.css` `@import`s `../../../src/index.css` as its first
   statement and adds rules after it.
 - `themes/<slug>/php/` is copied next to `src/php`'s files in the deployed
@@ -216,7 +224,7 @@ plus a `Layout.tsx` copy whose only change is a top bar in place of the left
 rail. That bar, `src/shared/views/layout/TopBar.tsx`, lives in solidified's
 tree (which never imports it) so brutalist and terminal share one copy; each
 restyles it through its `hz-topbar-*` hook classes. A file that exists only in
-an overlay (like terminal's `KeyHints.tsx`) is imported relatively: srcShadow
+an overlay (like terminal's `scheme-lock.ts`) is imported relatively: srcShadow
 only swaps files that exist in `src/`, so an `@/` path to it doesn't resolve. Router 2 marks every `<a>` whose href matches
 the current page with `aria-current`/`data-active`, so two links to one URL
 both highlight. It keeps the user's colour scheme by drawing every
@@ -232,13 +240,12 @@ falls back to the site theme.
 get them too) and pins anything else to matrix; a shadowed `ThemeToggle.tsx`
 offers the four in a menu and saves the pick, so Settings hides its scheme field.
 `ui/WidgetShell.tsx` is the default `legend` look with square corners.
-`KeyHints.tsx` is the lg+ status line. It binds nothing: the keys are the
+It has no key-hint line of its own (the `?` sheet lists them). The keys are the
 app-wide keymap (`packages/spa-core/src/keymap.json`, bound in every theme by
-`shared/views/layout/KeyShortcuts.tsx` and each view's `useShortcuts`), and
-the line renders `activeHints()` — the global keys plus the scopes on screen,
-so the player keys only while Jellyfin plays and the calendar and messenger
-keys only on those pages. j/k/enter, c (the page's main action), s (find on
-page) and [ ] (page tabs) work in every module. 1–9 open the nth visible link of `nav[data-tour="nav.primary"]` (the
+`shared/views/layout/KeyShortcuts.tsx`, each view's `useShortcuts` and the `data-key` controls, with
+the user's own keys from Settings → Keyboard laid over it by `bindings()`). j/k/enter, g g/G, c (new post), n (the page's main
+action), s (find on page), [ ] (page tabs), ? (the shortcuts list) and the
+g …/u … sequences work in every module. 1–9 open the nth visible link of `nav[data-tour="nav.primary"]` (the
 top bar's tabs here, the rail's links in solidified).
 
 `gazette` (`npm run build:gazette`) is brutalist's recipe in newsprint: it keeps
@@ -254,6 +261,33 @@ hooks: a big headline and, when it has a title, a drop cap and (body shown in
 full) two columns. Selected segmented tabs are underlined, not filled.
 The composer is restyled through `hz-composer*` plus `hz-composer-title` (every
 composer's title input) and `hz-composer-summary` (`SummaryField`).
+
+### Restyling a widget or component in an overlay
+
+Pick the lightest of three ways:
+
+1. **CSS on a hook class.** If the change is only visual, add an `hz-*` class to
+   the base element (no visual change in solidified) and style it in the
+   overlay's `index.css`. Gazette does post cards this way: the byline
+   (`hz-post-head`/`-avatar`/`-author`/`-date`), the reaction row
+   (`hz-post-actions`), the read-more link (`hz-post-more`) and comments signed
+   like letters (`hz-comment-inner`/`-head`/`-body`/`-actions`, reordered with
+   flex `order`). The same goes for messages (`hz-msg-*`), the profile name
+   and bio (`hz-profile-*`), event dates (`hz-date-badge*`, `hz-ev-*`,
+   `hz-event-when`), heatmap cells (`hz-heat-cell[data-level]`), empty states
+   (`hz-empty`) and loading lines (`hz-skeleton-line`). Don't shadow
+   `PostCard.tsx` (thousands of lines): a copy drifts from every later fix.
+2. **Shadow a small file whole.** When the markup changes and the file is
+   mostly markup, put a copy at the same path under `themes/<slug>/src/`.
+   Keep the default export and props. Gazette's `BirthdaysWidget` does this.
+3. **Split, then shadow.** When a file mixes real logic with its markup, move
+   the logic into a `use<Name>` hook beside it and keep the base `.tsx` as
+   markup only. The overlay then shadows the `.tsx` and calls the same hook
+   through `@/…`. Examples: `hq/widgets/useHqComposer.ts` (gazette's letters
+   desk) and `shared/stream/components/usePollCard.ts` (the Readers' Poll).
+
+Widget ids, slots and labels live in the module's `index.ts`. Don't shadow
+it: saved layouts and the TUI's `gen-widgets.py` key off those ids.
 
 The mobile nav (below `lg`) has hooks too, and all three overlays restyle it:
 `hz-mobilebar` / `hz-mobilebar-btn` (the bottom bar; open = `aria-expanded`),

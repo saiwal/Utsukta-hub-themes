@@ -9,9 +9,16 @@
  *
  *   POST /spa/chatfed/subscribe  { room_url }                     your hub → owner's hub
  *   POST /spa/chatfed/notice     { room_url, created, recipient, sender_name? }  owner's hub → your hub
+ *   POST /spa/chatfed/room       { room_url, action, ts, …Chat's params }       your hub → owner's hub
+ *   POST /spa/chatfed/proxy      { room_url, action, …Chat's params }           your browser → your hub
  *
- * Both are server-to-server: no session, no CSRF — an HTTP signature by a zot
- * channel (keyId = channel_url, as Libzot signs) is the only authentication.
+ * The first three are server-to-server: no session, no CSRF — an HTTP signature
+ * by a zot channel (keyId = channel_url, as Libzot signs) is the only
+ * authentication. `proxy` is the one browser route (session + CSRF): it makes
+ * the signed `room` call as the user's channel, synchronously, so a room on
+ * another hub opens in this hub's own chat window (see chat-federation.md,
+ * "Remote rooms in your own hub").
+
  *
  * There is no unsubscribe. A notice for a room the recipient no longer has
  * bookmarked answers 404 and the owner's hub drops the subscription; one wasted
@@ -19,9 +26,15 @@
  *
  * Storage (pconfig, one key per pair so concurrent writes can't clobber):
  *   owner's hub  spa_chat_subs        "<cr_id>.<md5(xchan)>" → subscriber xchan
+ *                                     "<cr_id>.p.<md5(xchan)>" → a local channel's Web Push
  *   your hub     spa_chat_last        md5(room url)          → newest notice time (UTC)
  *   your hub     spa_chat_subscribed  md5(room url)          → last subscribe attempt
  *   your hub     spa_chat_push        md5(room url)          → 1 = Web Push on notice (opt-in)
+ *
+ * Web Push for a room on *this* hub rides the same machinery: turning it on
+ * adds the channel to the owner's spa_chat_subs like a remote subscriber, and
+ * sendNotices() pushes to a local subscriber in-process instead of posting a
+ * notice — same sender/presence/access/throttle rules.
  *
  * Background work (subscribing, sending notices) runs in core's QueueWorker via
  * the `daemon_addon` hook — see the theme's hooks/chatfed.php.
@@ -33,21 +46,29 @@ use App;
 use Zotlabs\Lib\Cache;
 use Zotlabs\Daemon\Master;
 use Zotlabs\Web\HTTPSig;
+use Utsukta\SpaCore\Api\Auth;
 use Utsukta\SpaCore\Api\Response;
 
 class ChatFed
 {
-    /** At most one notice per room per subscriber in this window. */
-    // ponytail: a message inside the window after you've opened the room raises
-    // no new dot; shrink the window, or have the receiver ask for a resend, if
-    // that turns out to matter.
+    /** At most one notice per room per subscriber in this window. A visitor
+     *  leaving the room ends it (clearThrottle), so their next notice is the next message. */
     const THROTTLE = '5 MINUTE';
 
     /** Re-subscribe remote bookmarks this often (covers core-made bookmarks). */
     const RESUBSCRIBE_DAYS = 7;
 
+    /** What a remote room can be asked through `room` / `proxy`. */
+    const ROOM_ACTIONS = ['messages', 'send', 'join', 'leave', 'token'];
+
+    /** A signed `room` call older than this is refused (a replayed `send` would post twice). */
+    const ROOM_MAX_SKEW = 120;
+
     public function post(): void
     {
+        if ((App::$argv[2] ?? '') === 'proxy')
+            $this->proxy();
+
         $raw    = file_get_contents('php://input') ?: '';
         $signer = self::verifiedSigner($raw);
         if (!$signer)
@@ -63,6 +84,8 @@ class ChatFed
                 $this->subscribe($signer, $room);
             case 'notice':
                 $this->notice($signer, $room, $data);
+            case 'room':
+                $this->room($signer, $room, $data);
             default:
                 Response::error(404, 'Unknown chatfed route');
         }
@@ -80,6 +103,107 @@ class ChatFed
 
         set_pconfig(intval($cr['cr_uid']), 'spa_chat_subs', $cr['cr_id'] . '.' . md5($signer), $signer);
         Response::send(['success' => true]);
+    }
+
+    /**
+     * A visitor's hub acting for them in one of our rooms. The signer is the
+     * observer: Chat's own handler then runs as it does for an OWA visitor,
+     * with every check it makes (`chat` permission, the room's ACL, presence,
+     * the `chat_post` hook) — only CSRF is skipped, the signature stands in.
+     * `token` mints a live token for the room, so their browser joins our
+     * sidecar directly.
+     */
+    private function room(string $signer, array $room, array $data): never
+    {
+        if (abs(time() - intval($data['ts'] ?? 0)) > self::ROOM_MAX_SKEW)
+            Response::error(403, 'Stale request');
+        $action = (string) ($data['action'] ?? '');
+        if (!in_array($action, self::ROOM_ACTIONS, true))
+            Response::error(400, 'Unknown action');
+
+        // Same 404 for "no such room" and "you may not chat there", as subscribe.
+        $cr = $room['host'] === self::localHost() ? self::visibleRoom($room, $signer) : null;
+        if (!$cr)
+            Response::error(404, 'Room not found');
+
+        $x = q("SELECT * FROM xchan WHERE xchan_hash = '%s' LIMIT 1", dbesc($signer));
+        if (!$x || !Live::observerAllowed($signer, (string) $x[0]['xchan_url']))
+            Response::error(403, 'Blocked');
+        App::set_observer($x[0]);
+
+        if ($action === 'token') {
+            $topic = 'room:' . intval($cr['cr_id']);
+            if (!\Utsukta\SpaCore\Api\Live::available() || !Live::allowed($topic, $signer))
+                Response::send(null);
+            Response::send([
+                'url'    => \Utsukta\SpaCore\Api\Live::publicUrl(),
+                'v'      => \Utsukta\SpaCore\Api\Live::V,
+                'token'  => \Utsukta\SpaCore\Api\Live::mint($signer, [$topic]),
+                'topics' => [$topic],
+            ]);
+        }
+
+        // Chat reads its own parameters (body, mimetype, after_id…) from this
+        // same request body, and its argv: /spa/chat/<nick>/<id>/<action>.
+        Chat::$viaHub = true;
+        App::$argv = ['spa', 'chat', $room['nick'], (string) intval($cr['cr_id']), $action];
+        (new Chat())->post();
+        exit; // Chat always answers; never fall through
+    }
+
+    /**
+     * Your browser → your hub: the signed `room` call to a room on another hub,
+     * as your channel. The target is the room host's zot hubloc, never the URL
+     * itself; the answer is relayed as it came, minus what makes no sense here.
+     */
+    // ponytail: synchronous outbound call in the user's request, bounded by the
+    // 10s timeout; fine for one person's chat window, not for fan-out (notices stay queued).
+    private function proxy(): never
+    {
+        $uid  = Auth::requireLocalJson();
+        $data = Auth::$parsedBody;
+        $room = self::parseRoomUrl((string) ($data['room_url'] ?? ''));
+        if (!$room || $room['host'] === self::localHost())
+            Response::error(400, 'A room on another hub required');
+        $action = (string) ($data['action'] ?? '');
+        if (!in_array($action, self::ROOM_ACTIONS, true))
+            Response::error(400, 'Unknown action');
+
+        $hub = self::hubFor($room['host']);
+        if (!$hub)
+            Response::error(404, 'Unknown hub');
+
+        $body = ['room_url' => $room['url'], 'action' => $action, 'ts' => time()];
+        foreach (['after_id' => 'intval', 'before_id' => 'intval', 'limit' => 'intval', 'body' => 'strval', 'mimetype' => 'strval'] as $k => $cast)
+            if (isset($data[$k]))
+                $body[$k] = $cast($data[$k]);
+        if (($data['presence'] ?? true) === false)
+            $body['presence'] = false;
+
+        $x = self::signedRequest(channelx_by_n($uid), $hub . '/spa/chatfed/room', $body);
+        $code = intval($x['return_code'] ?? 0);
+        $json = json_decode((string) ($x['body'] ?? ''), true);
+        // A hub without spa-core answers HTML (or nothing): the client then links there instead.
+        if (!is_array($json) || !(array_key_exists('data', $json) || isset($json['error'])))
+            Response::error(502, 'The room\'s hub has no SPA chat');
+        if (isset($json['error']))
+            Response::error($code >= 400 ? $code : 502, (string) ($json['error']['message'] ?? 'Remote error'));
+
+        $out = $json['data'];
+        if ($action === 'messages' && is_array($out))
+            $out['bookmark_url'] = null; // their /rbmark link for us; we bookmark here
+        if ($action === 'token' && is_array($out)
+            && !preg_match('#^wss?://#', (string) ($out['url'] ?? '')))
+            $out = null;
+        Response::send($out);
+    }
+
+    /** A zot hub we already federate with at `$host`, or null. */
+    private static function hubFor(string $host): ?string
+    {
+        $hub = q("SELECT hubloc_url FROM hubloc WHERE hubloc_host = '%s' AND hubloc_network = 'zot6' AND hubloc_deleted = 0 ORDER BY hubloc_id DESC LIMIT 1",
+            dbesc($host));
+        return $hub ? (string) $hub[0]['hubloc_url'] : null;
     }
 
     /** The local chatroom `$room` names, if `$observer` may chat in it. */
@@ -148,6 +272,20 @@ class ChatFed
             if (Cache::get($throttle, self::THROTTLE))
                 continue;
 
+            // A push subscription of a channel on this hub (key "<room>.p.<md5>",
+            // see setPush): Web Push in-process, no notice.
+            if (str_contains($s['k'], '.p.') && ($local = channelx_by_hash($xchan))) {
+                $room = self::parseRoomUrl($roomUrl);
+                if (!get_pconfig(intval($local['channel_id']), 'spa_chat_push', md5($room['url']))) {
+                    del_pconfig($uid, 'spa_chat_subs', $s['k']); // push turned off elsewhere
+                    continue;
+                }
+                $title = self::bookmarkTitle(intval($local['channel_id']), $room) ?? (string) $cr[0]['cr_name'];
+                self::push($local, $room, $title, $who ? (string) $who[0]['xchan_name'] : '');
+                Cache::set($throttle, '1');
+                continue;
+            }
+
             $hub = q("SELECT hubloc_url FROM hubloc WHERE hubloc_hash = '%s' AND hubloc_primary = 1 AND hubloc_deleted = 0 LIMIT 1",
                 dbesc($xchan));
             if (!$hub)
@@ -199,6 +337,8 @@ class ChatFed
         $k = md5($room['url']);
         if ((string)get_pconfig($uid, 'spa_chat_last', $k, '') < $created) {
             set_pconfig($uid, 'spa_chat_last', $k, $created);
+            // A tab of the bookmark's owner shows the unread dot now, not at its next poll.
+            \Utsukta\SpaCore\Api\Live::publish('user:' . $recipient['channel_hash'], 'chat_remote', ['room' => $k]);
             if (get_pconfig($uid, 'spa_chat_push', $k))
                 self::push($recipient, $room, $title, (string)($data['sender_name'] ?? ''));
         }
@@ -212,6 +352,13 @@ class ChatFed
      * datarray shape it takes from enotify_store_end. Not Enotify::submit():
      * its only generic type, NOTIFY_SYSTEM, always sends email too.
      */
+    /** The visitor left the room: the next message notifies them at once. */
+    public static function clearThrottle(int $roomId, string $xchan): void
+    {
+        // Cache has no delete; its key is uuid_from_url() of ours, as in Cache::set().
+        q("DELETE FROM cache WHERE k = '%s'", dbesc(uuid_from_url("spa_chatfed:$roomId:$xchan")));
+    }
+
     private static function push(array $recipient, array $room, string $title, string $sender): void
     {
         $sender = trim(escape_tags($sender));
@@ -222,8 +369,9 @@ class ChatFed
             'photo' => '',
             // Opens on the owner's hub, logged in as the recipient. Built by hand:
             // zid() bails out without a session observer, and a notice has none.
-            // The canonical url never carries a query.
-            'link'  => $room['url'] . '?zid=' . urlencode(channel_reddress($recipient)),
+            // The canonical url never carries a query. A room here needs no zid.
+            'link'  => $room['host'] === self::localHost() ? $room['url']
+                : $room['url'] . '?zid=' . urlencode(channel_reddress($recipient)),
             'hash'  => 'chat:' . md5($room['url']), // one notification per room, replaced not stacked
         ];
         call_hooks('spa_webpush', $arr);
@@ -266,14 +414,13 @@ class ChatFed
 
         // Only hubs we already federate with: the target comes from hubloc, never
         // straight from the user-supplied bookmark URL.
-        $hub = q("SELECT hubloc_url FROM hubloc WHERE hubloc_host = '%s' AND hubloc_network = 'zot6' AND hubloc_deleted = 0 ORDER BY hubloc_id DESC LIMIT 1",
-            dbesc($room['host']));
+        $hub = self::hubFor($room['host']);
         if (!$hub) {
             logger('chatfed: no known zot hub at ' . $room['host']);
             return;
         }
 
-        $code = self::signedPost($channel, $hub[0]['hubloc_url'] . '/spa/chatfed/subscribe', ['room_url' => $room['url']]);
+        $code = self::signedPost($channel, $hub . '/spa/chatfed/subscribe', ['room_url' => $room['url']]);
         logger("chatfed: subscribe {$room['url']} → $code", LOGGER_DEBUG);
     }
 
@@ -307,15 +454,37 @@ class ChatFed
         return $out;
     }
 
-    /** Turn Web Push for a remote chat bookmark on or off. */
+    /**
+     * Turn Web Push for a chatroom on or off. A room on another hub is pushed
+     * when its notice arrives; a room here only if the channel may chat in it,
+     * by subscribing it on the owner's side like a remote subscriber.
+     */
     public static function setPush(int $uid, string $url, bool $on): bool
     {
         $room = self::parseRoomUrl($url);
-        if (!$room || $room['host'] === self::localHost())
+        if (!$room)
             return false;
+        if ($room['host'] === self::localHost()) {
+            $channel = channelx_by_n($uid);
+            $cr = $channel ? self::visibleRoom($room, $channel['channel_hash']) : null;
+            if (!$cr)
+                return false;
+            // ".p." marks it a push subscription: sendNotices() pushes in-process
+            // rather than posting a notice to the subscriber's hub.
+            $subKey = $cr['cr_id'] . '.p.' . md5($channel['channel_hash']);
+            $on ? set_pconfig(intval($cr['cr_uid']), 'spa_chat_subs', $subKey, $channel['channel_hash'])
+                : del_pconfig(intval($cr['cr_uid']), 'spa_chat_subs', $subKey);
+        }
         $on ? set_pconfig($uid, 'spa_chat_push', md5($room['url']), 1)
             : del_pconfig($uid, 'spa_chat_push', md5($room['url']));
         return true;
+    }
+
+    /** Is Web Push on for this room (any hub)? */
+    public static function pushOn(int $uid, string $url): bool
+    {
+        $room = self::parseRoomUrl($url);
+        return $room && (bool) get_pconfig($uid, 'spa_chat_push', md5($room['url']));
     }
 
     // ── Shared ────────────────────────────────────────────────────────────────
@@ -368,6 +537,12 @@ class ChatFed
     /** POST a JSON body signed as `$channel` (as Libzot::zot signs); returns the HTTP code. */
     private static function signedPost(array $channel, string $url, array $body): int
     {
+        return intval(self::signedRequest($channel, $url, $body)['return_code'] ?? 0);
+    }
+
+    /** signedPost(), returning z_post_url()'s whole result (code and body). */
+    private static function signedRequest(array $channel, string $url, array $body): array
+    {
         $data = json_encode($body);
         $p    = parse_url($url);
         $headers = [
@@ -378,7 +553,6 @@ class ChatFed
             '(request-target)' => 'post ' . get_request_string($url),
         ];
         $signed = HTTPSig::create_sig($headers, $channel['channel_prvkey'], channel_url($channel), false, 'sha256');
-        $x = z_post_url($url, $data, 0, ['headers' => $signed, 'timeout' => 10]);
-        return intval($x['return_code'] ?? 0);
+        return z_post_url($url, $data, 0, ['headers' => $signed, 'timeout' => 10]) ?: [];
     }
 }

@@ -47,8 +47,8 @@ registered by `SpaTheme::HOOKS`), but only while your profile is public
 (`view_profile` for an anonymous observer). Mastodon shows them as profile
 fields. Another spa-core hub picks them up as the `actor` source.
 
-The hook registers on theme enable, so **an existing hub must re-enable the
-theme** before addresses appear on its actors.
+The hook registers on theme enable, or on the first SPA request after an
+update ([Hooks](hooks)).
 
 ## API
 

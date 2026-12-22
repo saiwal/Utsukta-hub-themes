@@ -27,6 +27,21 @@ Du musst nicht alles vorab lernen, aber diese Wörter begegnen dir überall in d
 - **Es funktioniert wie eine App.** Installiere es auf Handy oder Desktop, erhalte Benachrichtigungen und lies weiter, auch wenn du offline bist.
 - **Es ist immer noch Hubzilla.** Alles, was du postest, erreicht alle, genau wie vorher. Solidified ändert, wie der Hub aussieht, nicht wie er funktioniert.
 
+<!-- solidified_and_the_themes_built_on_it -->
+## Solidified und die darauf aufbauenden Themes
+
+Solidified war das erste Theme dieser Art, und die anderen Themes unten bauen darauf auf. Sie teilen jede Funktion, App, Einstellung und Seite aus diesem Handbuch und ändern nur das Aussehen, deshalb gilt dieses Handbuch für alle. Wo „Solidified“ steht, lies einfach das Theme, das du gerade nutzt.
+
+| Theme | Aussehen |
+|-------|----------|
+| **Solidified** | Das Original: links das Menü, rechts eine Seitenleiste mit Widgets, dazu ein Farbschema deiner Wahl. |
+| **Stardate** | Paneele im LCARS-Stil in Orange und Lavendel, mit Winkelrahmen, zirpenden Bedienelementen und einem laufenden Sternzeit-Datum. |
+| **Brutalist** | Dicke Tintenränder, harte versetzte Schatten, eckige Ecken und Menüs in Großbuchstaben, in jedem Farbschema. |
+| **Terminal** | Ein Phosphor-Bildschirm: Festbreitenschrift, ein Menü wie eine Eingabezeile mit nummerierten Tabs und eine Statuszeile mit Tastenhinweisen, in Grün, Bernstein oder Weiß. |
+| **Gazette** | Eine Tageszeitung: ein Zeitungskopf in Serifenschrift, ein Rubrikenmenü, Spaltenlinien und ein Aufmacher mit Initiale, in jedem Farbschema. |
+
+Zum Wechseln wähle eines unter **Einstellungen → Anzeige → Theme**. Du siehst nur die Themes, die die Administration deines Hubs freigegeben hat.
+
 <!-- start_here -->
 ## Hier anfangen
 
@@ -75,6 +90,7 @@ Danach ist dein **[HQ](hq)** deine Startseite, und im **[Netzwerk](network)**-St
 - [Lesezeichen](bookmarks): gespeicherte Links, in Ordnern
 - [Kalender](calendar): Termine und Einladungen
 - [Links und Graph](links-and-graph): `[[Links]]` zwischen deinen Seiten, „Verlinkt von“ und eine Karte, wie alles zusammenhängt
+- [Schreib-Workflow](workflow): Notizen, Karten, Wiki, Artikel und Webseiten gemeinsam nutzen, von der ersten Idee bis zum fertigen Text
 
 <!-- creative_tools -->
 ### Kreativwerkzeuge

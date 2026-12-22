@@ -154,7 +154,7 @@ as drafts like any other post, and they show up in your **Inbox**.
 
 ## Submitting
 
-Click **Post** (or press the keyboard shortcut configured in Display Settings) to publish. A draft is auto-saved as you type so you won't lose work.
+Click **Post** (or press **Ctrl+Enter**, changeable in Settings → Keyboard) to publish. A draft is auto-saved as you type so you won't lose work.
 
 ## Drafts
 

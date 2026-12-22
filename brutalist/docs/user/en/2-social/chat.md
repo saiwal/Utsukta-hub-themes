@@ -18,9 +18,11 @@ Click a room name to enter it.
 ## Inside a Chatroom
 
 Once inside a room, you see:
-- **Message history** — scrollable log of recent messages
+- **Message history** — the most recent messages; scroll up (or click **Load older messages** at the top) for earlier ones
 - **Message input** — at the bottom, type and send
-- **Participant list** — who else is in the room (if shown)
+- **Participant list** — the people button in the title bar shows who's in the room
+
+Hover a sender's picture or name, or anyone in the participant list (tap on a phone), to see their card: profile link, connect, message and the other actions you know from posts. Direct messages in Messenger work the same way.
 
 ![Chatroom view with message history, input field, and participant list](chat/room.png)
 

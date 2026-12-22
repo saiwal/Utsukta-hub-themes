@@ -876,8 +876,14 @@ class Item
     // POST /spa/item — create a top-level post
     private function createPost(): void
     {
-        $uid  = Auth::requireLocalJson();
+        // A visitor (remote or guest-token) may post to someone else's wall:
+        // core's Item::post() checks post_wall for the observer, as with jot.
+        Auth::requireLoggedInJson();
+        $uid  = intval(local_channel());
         $body = Auth::$parsedBody;
+        if (!$uid && intval($body['profile_uid'] ?? 0) <= 0) {
+            Response::error(400, 'profile_uid is required');
+        }
 
         $content = trim($body['body'] ?? '');
         if (!$content) {
@@ -897,11 +903,11 @@ class Item
         // Notifier. Gated server-side on the poster's own pconfig opt-in, so a
         // disabled toggle cannot be bypassed by calling the API directly.
         // Expressed to core as nopush, since core owns the summon now.
-        $localOnly = (!empty($body['local_only']) && get_pconfig($uid, 'spa', 'local_only_posts')) ? 1 : 0;
+        $localOnly = ($uid && !empty($body['local_only']) && get_pconfig($uid, 'spa', 'local_only_posts')) ? 1 : 0;
 
         // "Only to mentioned groups" (GroupOnly.php): public posts only. Held
         // back from core's Notifier so the marker is stored before it runs.
-        $groupOnly = !$localOnly && $profileUid === $uid && !empty($body['group_only']) && ($body['scope'] ?? '') === 'public';
+        $groupOnly = $uid && !$localOnly && $profileUid === $uid && !empty($body['group_only']) && ($body['scope'] ?? '') === 'public';
 
         // Markdown is an input format, not a storage format: store bbcode, and
         // edits start from that bbcode, as in core.
@@ -916,7 +922,10 @@ class Item
             $content = $this->expandCardTags($content);
             // [[target]] → absolute [url]: a post federates, and a [[ ]] or a
             // relative link would resolve against whoever displays it.
-            $content = Links::rewriteWikilinks($content, 'text/bbcode', \App::get_channel(), null, true);
+            // A visitor has no channel here to resolve [[ ]] against.
+            if (local_channel()) {
+                $content = Links::rewriteWikilinks($content, 'text/bbcode', \App::get_channel(), null, true);
+            }
         }
 
         $fields = self::coreAclFields($body, $profileUid) + [
@@ -1033,7 +1042,10 @@ class Item
             $content = $this->expandCardTags($content);
             // [[target]] → absolute [url]: a post federates, and a [[ ]] or a
             // relative link would resolve against whoever displays it.
-            $content = Links::rewriteWikilinks($content, 'text/bbcode', \App::get_channel(), null, true);
+            // A visitor has no channel here to resolve [[ ]] against.
+            if (local_channel()) {
+                $content = Links::rewriteWikilinks($content, 'text/bbcode', \App::get_channel(), null, true);
+            }
         }
 
         // parent (the id), never parent_mid: core's parent_mid branch is gated
@@ -1127,12 +1139,12 @@ class Item
     // Exclusive RSVP toggle: removes conflicting RSVP verbs, toggles the chosen one.
     private function toggleRsvpReaction(string $mid, string $activityVerb): void
     {
-        $this->requireLocalChannel();
+        // Remote (OWA) visitors too, like core's Like module. The RSVP lives
+        // on the event's copy (its uid), as toggleReaction() stores likes.
+        $ob_hash = Auth::requireLoggedIn();
         $this->requireCsrf();
 
         $uid = local_channel();
-        $channel = App::get_channel();
-        $ob_hash = $channel['channel_hash'];
         $item_normal = item_normal();
 
         $target = $this->resolveItem($mid, $ob_hash);
@@ -1140,12 +1152,13 @@ class Item
             json_return_and_die(['error' => 'Item not found or permission denied']);
         }
 
+        $targetUid = intval($target['uid']);
         $obHashEsc = dbesc($ob_hash);
         $targetMid = dbesc($target['mid']);
 
         // Find any existing RSVP from this viewer on this item
         $existing = dbq("SELECT id, verb FROM item
-                         WHERE uid = $uid
+                         WHERE uid = $targetUid
                            AND verb IN ('Accept','Reject','TentativeAccept')
                            AND thr_parent = '$targetMid'
                            AND author_xchan = '$obHashEsc'
@@ -1170,7 +1183,7 @@ class Item
 
         // Add the new RSVP reaction
         $datarray = self::buildReactionArray(
-            $target, $activityVerb, $ob_hash, intval($channel['channel_account_id']));
+            $target, $activityVerb, $ob_hash, intval($target['aid']));
 
         $post = item_store($datarray);
         if (!$post['success']) {
@@ -1178,7 +1191,8 @@ class Item
         }
         self::summonWithApproval('like', $post);
 
-        if (in_array($activityVerb, ['Accept', 'TentativeAccept']) && $target['obj_type'] === 'Event') {
+        // A visitor has no calendar on this hub; core adds it for local_channel() only.
+        if ($uid && in_array($activityVerb, ['Accept', 'TentativeAccept']) && $target['obj_type'] === 'Event') {
             event_addtocal($target['id'], $uid);
         }
 
@@ -1753,11 +1767,12 @@ class Item
     // Owner or admin only. Federated drop.
     private function deleteItem(string $mid): void
     {
-        $this->requireLocalChannel();
+        // Remote (OWA) visitors too: core's item/drop lets anyone delete what
+        // they authored or own, wherever it's stored (ThreadItem's $dropping).
+        $ob_hash = Auth::requireLoggedIn();
         $this->requireCsrf();
 
         $uid = local_channel();
-        $ob_hash = get_observer_hash();
 
         // Prefer the caller's own copy (needed below to correctly tell whether
         // this is really their own stream copy); falls back to any accessible
@@ -1775,6 +1790,8 @@ class Item
         // them perform a real, federated delete. Mirrors core's
         // Zotlabs/Module/Item.php::get() (/item/drop/:id).
         $local_delete = ($uid && $uid == $i['uid']);
+        if (intval($i['item_type']) === ITEM_TYPE_CARD)
+            \Utsukta\SpaCore\Api\Live::cardsChanged(intval($i['uid']));
 
         $can_delete = (
             $ob_hash && in_array($ob_hash, [$i['author_xchan'], $i['owner_xchan'], $i['source_xchan']], true)
@@ -1790,6 +1807,9 @@ class Item
         if (!($can_delete || $local_delete)) {
             json_return_and_die(['error' => 'Permission denied']);
         }
+
+        if (intval($i['item_type']) === ITEM_TYPE_ARTICLE)
+            \Utsukta\SpaCore\Api\ArticleCollab::forget(intval($i['uid']), $i['uuid']);
 
         if ($local_delete && !$can_delete) {
             // Local-only removal: just this one row (drop_item()'s internal

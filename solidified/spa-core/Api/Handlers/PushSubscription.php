@@ -85,7 +85,9 @@ class PushSubscription
             return $pub;
         }
 
-        require_once __DIR__ . '/../../vendor/autoload.php';
+        // The theme's autoloader is already in (mod/spa.php). This used to
+        // require '../../vendor/autoload.php' from here — <theme>/spa-core/vendor,
+        // which doesn't exist — a fatal on every hub's first key request.
         $keys = \Minishlink\WebPush\VAPID::createVapidKeys();
         Config::Set('system', 'webpush_vapid_public', $keys['publicKey']);
         Config::Set('system', 'webpush_vapid_private', $keys['privateKey']);

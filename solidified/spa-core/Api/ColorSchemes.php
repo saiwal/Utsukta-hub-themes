@@ -9,7 +9,7 @@ namespace Utsukta\SpaCore\Api;
 final class ColorSchemes
 {
     public const ALL = [
-        'light', 'pastel-soft', 'warm-paper', 'mint', 'sakura', 'latte-cream',
+        'light', 'pastel-soft', 'warm-paper', 'mint', 'sakura', 'latte-cream', 'bauhaus',
         'dark', 'nord', 'dracula', 'monokai', 'one-dark', 'cyberpunk',
         'rose-pine', 'gruvbox-dark', 'gruvbox-light', 'catppuccin-latte',
         'catppuccin-mocha', 'solarized-light', 'solarized-dark', 'tokyo-night', 'matrix',

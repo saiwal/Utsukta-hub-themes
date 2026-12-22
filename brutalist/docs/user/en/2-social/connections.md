@@ -13,7 +13,7 @@ app is installed (see **Settings → Integrations**).
 Everyone you're connected to.
 
 - **Search connections…** finds someone by name or address. **Filters** narrows the list by **Status** (pending, forum, unreachable…), and **Sort by** reorders it.
-- **Connect** sends a connection request: type an address and click it. **Import from CSV** adds many at once.
+- **Add connection** (the main button at the top; on mobile the floating button) sends a connection request: type an address and click **Connect**. **Import from CSV** adds many at once.
 - A **Pending** badge means a request is waiting for you. Click **Approve** to accept it.
 - **Unreachable** means every hub that contact lives on has stopped accepting deliveries.
 - On each row, **Direct message** starts a private conversation. **More actions** has **Edit** (role, closeness and permissions), **Details**, **Start chatroom** and **Remove**.

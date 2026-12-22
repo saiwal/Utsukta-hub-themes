@@ -132,6 +132,8 @@ class Pconfig
                 'uid'        => 0,
                 'channel'    => '',
                 'is_remote'  => true,
+                // So the client can tell which items the visitor wrote (Delete).
+                'observer_hash' => (string) $observer['xchan_hash'],
                 'my_address' => (string) (get_my_address() ?: ''),
             ];
             if ($channel_param !== '') {

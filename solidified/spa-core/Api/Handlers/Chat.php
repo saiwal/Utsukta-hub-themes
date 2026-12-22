@@ -7,11 +7,14 @@
  *   GET  /spa/chat/:nick/acl-options  → connections + groups for create form
  *   GET  /spa/chat/:nick/:room_id     → room detail + presence
  *   POST /spa/chat/:nick/:room_id/send   → post message
- *   POST /spa/chat/:nick/:room_id/messages → fetch messages (paginated)
+ *   POST /spa/chat/:nick/:room_id/messages → fetch messages {after_id? | before_id? | since?, limit, presence? (false = omit)}
  *   POST /spa/chat/:nick/:room_id/join    → enter room (set presence)
  *   POST /spa/chat/:nick/:room_id/leave   → leave room (clear presence)
  *   POST /spa/chat/:nick/new              → create chatroom (owner only)
  *   POST /spa/chat/:nick/:room_id/drop    → delete chatroom (owner only)
+ *   POST /spa/chat/:nick/:room_id/push    → Web Push for this room {push: bool} (local channels)
+ *   POST /spa/chat/:nick/status           → own presence status {status: online|away} (local channels;
+ *                                           saved in pconfig spa/chat_status, applied to every room)
  */
 
 namespace Utsukta\SpaCore\Api\Handlers;
@@ -32,6 +35,9 @@ class Chat
     private string $action    = '';
     private int    $subjectUid = 0;
 
+    /** Set by ChatFed's signed `room` route: the HTTP signature replaces CSRF. */
+    public static bool $viaHub = false;
+
     private function parseArgs(): void
     {
         $this->nick   = \App::$argv[2] ?? '';
@@ -47,7 +53,7 @@ class Chat
 
         $this->subjectUid = intval($channel['channel_id']);
 
-        if ($arg3 && $arg3 !== 'new' && $arg3 !== 'acl-options')
+        if ($arg3 && $arg3 !== 'new' && $arg3 !== 'acl-options' && $arg3 !== 'status')
             $this->roomId = intval($arg3);
     }
 
@@ -111,6 +117,8 @@ class Chat
                 'last_msg'  => $last_chat ? $last_chat[0]['created'] : null,
                 'last_other' => $last_other ? $last_other[0]['created'] : null,
                 'is_owner'  => (local_channel() && local_channel() == $this->subjectUid),
+                // Web Push on for this room (the viewer's own setting; local channels only).
+                'push'      => local_channel() && ChatFed::pushOn(local_channel(), z_root() . '/chat/' . $this->nick . '/' . $room_id),
             ];
         }
 
@@ -164,6 +172,10 @@ class Chat
             $this->createRoom();
             return;
         }
+        if ($arg3 === 'status') {
+            $this->setStatus();
+            return;
+        }
 
         if (!$this->roomId)
             Response::error(400, 'Room ID required');
@@ -186,6 +198,9 @@ class Chat
                 break;
             case 'update':
                 $this->updateRoom();
+                break;
+            case 'push':
+                $this->setPush();
                 break;
             default:
                 Response::error(400, 'Unknown action');
@@ -410,6 +425,16 @@ class Chat
         return [$allow_cid, $allow_gid, $deny_cid, $deny_gid];
     }
 
+    /** Web Push for new messages here while you're not in the room (ChatFed delivers it). */
+    private function setPush(): void
+    {
+        $uid = Auth::requireLocalJson();
+        $url = z_root() . '/chat/' . $this->nick . '/' . $this->roomId;
+        if (!ChatFed::setPush($uid, $url, !empty(Auth::$parsedBody['push'])))
+            Response::error(404, 'Room not found');
+        Response::send(['push' => ChatFed::pushOn($uid, $url)]);
+    }
+
     private function dropRoom(): void
     {
         $uid = Auth::requireLocalJson();
@@ -431,17 +456,51 @@ class Chat
 
     private function joinRoom(): void
     {
-        \Utsukta\SpaCore\Api\Handlers\Csrf::validate();
+        if (!self::$viaHub) Csrf::validate();
         $observer = App::get_observer();
         $ob_hash  = $observer ? $observer['xchan_hash'] : '';
         if (!$ob_hash)
             Response::error(403, 'Authentication required');
 
-        $x = Chatroom::enter($ob_hash, $this->roomId, 'online', $_SERVER['REMOTE_ADDR'] ?? '');
+        $status = self::ownStatus();
+        $x = Chatroom::enter($ob_hash, $this->roomId, $status, $_SERVER['REMOTE_ADDR'] ?? '');
         if (!$x)
             Response::error(403, 'Cannot join room');
+        // enter() keeps an existing row's status (a rejoin after pagehide).
+        q("UPDATE chatpresence SET cp_status = '%s' WHERE cp_room = %d AND cp_xchan = '%s'",
+            dbesc($status), intval($this->roomId), dbesc($ob_hash));
 
-        Response::send(['success' => true]);
+        // Live members refresh their presence list now (a no-op without the sidecar).
+        \Utsukta\SpaCore\Api\Live::presenceChanged($this->roomId);
+        Response::send(['success' => true, 'status' => $status]);
+    }
+
+    /** The viewer's chosen status: 'away' only if a local channel set it (a visitor has no pconfig). */
+    private static function ownStatus(): string
+    {
+        $uid = local_channel();
+        return $uid && get_pconfig($uid, 'spa', 'chat_status') === 'away' ? 'away' : 'online';
+    }
+
+    /** POST /spa/chat/:nick/status — saved once, applied to every room the viewer is in now. */
+    private function setStatus(): void
+    {
+        $uid = Auth::requireLocalJson();
+        $status = Auth::$parsedBody['status'] ?? '';
+        // Only what core's chatsvc renders: anything else shows as "Online" there.
+        if (!in_array($status, ['online', 'away'], true))
+            Response::error(400, 'status must be online or away');
+
+        if ($status === 'away') set_pconfig($uid, 'spa', 'chat_status', 'away');
+        else del_pconfig($uid, 'spa', 'chat_status');
+
+        $hash = App::get_channel()['channel_hash'];
+        $rooms = q("SELECT cp_room FROM chatpresence WHERE cp_xchan = '%s'", dbesc($hash)) ?: [];
+        q("UPDATE chatpresence SET cp_status = '%s' WHERE cp_xchan = '%s'", dbesc($status), dbesc($hash));
+        foreach (array_unique(array_column($rooms, 'cp_room')) as $room)
+            \Utsukta\SpaCore\Api\Live::presenceChanged(intval($room));
+
+        Response::send(['status' => $status]);
     }
 
     private function leaveRoom(): void
@@ -451,6 +510,8 @@ class Chat
         $ob_hash  = $observer ? $observer['xchan_hash'] : '';
         if ($ob_hash) {
             Chatroom::leave($ob_hash, $this->roomId, $_SERVER['REMOTE_ADDR'] ?? '');
+            ChatFed::clearThrottle($this->roomId, $ob_hash);
+            \Utsukta\SpaCore\Api\Live::presenceChanged($this->roomId);
         }
         Response::send(['success' => true]);
     }
@@ -481,12 +542,44 @@ class Chat
         $raw  = file_get_contents('php://input');
         $body = $raw ? (json_decode($raw, true) ?? []) : [];
 
-        $since  = notags(trim($body['since'] ?? ''));   // ISO datetime
-        $limit  = max(1, min(100, intval($body['limit'] ?? 50)));
+        $since   = notags(trim($body['since'] ?? ''));   // ISO datetime (second precision)
+        $afterId = intval($body['after_id'] ?? 0);        // chat_id is monotonic: exact, no same-second misses
+        $beforeId = intval($body['before_id'] ?? 0);      // the page just older than this chat_id (scrollback)
+        $limit   = max(1, min(100, intval($body['limit'] ?? 50)));
 
-        if ($since) {
+        // Keep the poller present: core's cron drops presence older than 3
+        // minutes, and only a poll proves the viewer still has the room open.
+        q("UPDATE chatpresence SET cp_last = '%s' WHERE cp_room = %d AND cp_xchan = '%s'",
+            dbesc(datetime_convert()), intval($this->roomId), dbesc($ob_hash));
+
+        if ($afterId) {
             $msgs = q(
-                "SELECT chat.*, xchan.xchan_name, xchan.xchan_photo_m, xchan.xchan_url
+                "SELECT chat.*, xchan.xchan_name, xchan.xchan_photo_m, xchan.xchan_url, xchan.xchan_addr, xchan.xchan_network
+                 FROM chat
+                 LEFT JOIN xchan ON xchan.xchan_hash = chat.chat_xchan
+                 WHERE chat.chat_room = %d AND chat.chat_id > %d
+                 ORDER BY chat.chat_id ASC
+                 LIMIT %d",
+                intval($this->roomId),
+                intval($afterId),
+                intval($limit)
+            );
+        } elseif ($beforeId) {
+            $msgs = q(
+                "SELECT chat.*, xchan.xchan_name, xchan.xchan_photo_m, xchan.xchan_url, xchan.xchan_addr, xchan.xchan_network
+                 FROM chat
+                 LEFT JOIN xchan ON xchan.xchan_hash = chat.chat_xchan
+                 WHERE chat.chat_room = %d AND chat.chat_id < %d
+                 ORDER BY chat.chat_id DESC
+                 LIMIT %d",
+                intval($this->roomId),
+                intval($beforeId),
+                intval($limit)
+            );
+            if ($msgs) $msgs = array_reverse($msgs);
+        } elseif ($since) {
+            $msgs = q(
+                "SELECT chat.*, xchan.xchan_name, xchan.xchan_photo_m, xchan.xchan_url, xchan.xchan_addr, xchan.xchan_network
                  FROM chat
                  LEFT JOIN xchan ON xchan.xchan_hash = chat.chat_xchan
                  WHERE chat.chat_room = %d AND chat.created > '%s'
@@ -498,7 +591,7 @@ class Chat
             );
         } else {
             $msgs = q(
-                "SELECT chat.*, xchan.xchan_name, xchan.xchan_photo_m, xchan.xchan_url
+                "SELECT chat.*, xchan.xchan_name, xchan.xchan_photo_m, xchan.xchan_url, xchan.xchan_addr, xchan.xchan_network
                  FROM chat
                  LEFT JOIN xchan ON xchan.xchan_hash = chat.chat_xchan
                  WHERE chat.chat_room = %d
@@ -510,25 +603,13 @@ class Chat
             if ($msgs) $msgs = array_reverse($msgs);
         }
 
-        $messages = [];
-        foreach (($msgs ?: []) as $m) {
-            $raw     = $m['chat_text'];
-            $decoded = base64url_decode(str_rot47($raw));
-            $body    = ($decoded !== false && mb_check_encoding($decoded, 'UTF-8')) ? $decoded : $raw;
-            $messages[] = [
-                'id'          => intval($m['chat_id']),
-                'body'        => $body,
-                'created'     => $m['created'],
-                'author_name' => Response::decodeEntities($m['xchan_name'] ?? ''),
-                'author_avatar' => $m['xchan_photo_m'] ?? '',
-                'author_url'  => $m['xchan_url'] ?? '',
-                'author_hash' => $m['chat_xchan'],
-            ];
-        }
+        $messages = array_map([self::class, 'formatMessage'], $msgs ?: []);
 
-        // Also return presence list
-        $presence = q(
-            "SELECT cp_xchan, xchan.xchan_name, xchan.xchan_photo_m, xchan.xchan_url, cp_status
+        // A live client refetches presence only on a `presence` event, so it
+        // asks for messages alone (`presence: false`) on a `chat` one.
+        $withPresence = ($body['presence'] ?? true) !== false;
+        $presence = !$withPresence ? [] : q(
+            "SELECT cp_xchan, xchan.xchan_name, xchan.xchan_photo_m, xchan.xchan_url, xchan.xchan_addr, xchan.xchan_network, cp_status
              FROM chatpresence
              LEFT JOIN xchan ON xchan.xchan_hash = cp_xchan
              WHERE cp_room = %d",
@@ -542,6 +623,8 @@ class Chat
                 'name'   => Response::decodeEntities($p['xchan_name'] ?? ''),
                 'avatar' => $p['xchan_photo_m'] ?? '',
                 'url'    => $p['xchan_url'] ?? '',
+                'addr'    => $p['xchan_addr'] ?? '',
+                'network' => $p['xchan_network'] ?? '',
                 'status' => $p['cp_status'],
             ];
         }
@@ -570,7 +653,7 @@ class Chat
 
         Response::send([
             'messages'      => $messages,
-            'presence'      => $present,
+            ...($withPresence ? ['presence' => $present] : []),
             'viewer_hash'   => $viewer_hash,
             'room_name'     => $room[0]['cr_name'],
             'bookmark_url'  => $bookmark_url,
@@ -594,7 +677,7 @@ class Chat
 
     private function sendMessage(): void
     {
-        \Utsukta\SpaCore\Api\Handlers\Csrf::validate();
+        if (!self::$viaHub) Csrf::validate();
         $observer = App::get_observer();
         $ob_hash  = $observer ? $observer['xchan_hash'] : '';
         if (!$ob_hash)
@@ -664,6 +747,39 @@ class Chat
             );
         }
 
-        Response::send(['success' => true, 'created' => datetime_convert()]);
+        // The stored row, in the messages shape, so the sender shows it without a fetch.
+        $mine = q(
+            "SELECT chat.*, xchan.xchan_name, xchan.xchan_photo_m, xchan.xchan_url, xchan.xchan_addr, xchan.xchan_network
+             FROM chat LEFT JOIN xchan ON xchan.xchan_hash = chat.chat_xchan
+             WHERE chat.chat_room = %d AND chat.chat_xchan = '%s'
+             ORDER BY chat.chat_id DESC LIMIT 1",
+            intval($this->roomId),
+            dbesc($ob_hash)
+        );
+
+        Response::send([
+            'success' => true,
+            'created' => $mine ? $mine[0]['created'] : datetime_convert(),
+            'message' => $mine ? self::formatMessage($mine[0]) : null,
+        ]);
+    }
+
+    /** A chat row joined with its author's xchan → the API's message shape. */
+    private static function formatMessage(array $m): array
+    {
+        $raw     = $m['chat_text'];
+        $decoded = base64url_decode(str_rot47($raw));
+        $body    = ($decoded !== false && mb_check_encoding($decoded, 'UTF-8')) ? $decoded : $raw;
+        return [
+            'id'          => intval($m['chat_id']),
+            'body'        => $body,
+            'created'     => $m['created'],
+            'author_name' => Response::decodeEntities($m['xchan_name'] ?? ''),
+            'author_avatar' => $m['xchan_photo_m'] ?? '',
+            'author_url'  => $m['xchan_url'] ?? '',
+            'author_hash' => $m['chat_xchan'],
+            'author_addr' => $m['xchan_addr'] ?? '',
+            'author_network' => $m['xchan_network'] ?? '',
+        ];
     }
 }

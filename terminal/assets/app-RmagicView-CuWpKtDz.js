@@ -1,0 +1,1 @@
+import{m as e}from"./app-routing-ZEgmhLrP.js";function t(){return e()(`/login`,{replace:!0}),null}export{t as default};

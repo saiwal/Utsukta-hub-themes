@@ -109,8 +109,13 @@ const token = await getCsrfToken();  // cached, or fetched
 resetCsrfToken();                    // invalidate (e.g. after a 403)
 ```
 
-Server side, `Auth::requireLocalJson()` validates the header against
-`$_SESSION['solidified_csrf']`.
+Server side, `Auth::requireLocalJson()` (through `Csrf::validate()`) checks the
+header against an HMAC of the session id, keyed with config `spa.csrf_key`. The
+token is never stored: core's database sessions don't lock, so a stored token was
+lost to parallel requests on a fresh session (two 403s on every first page after
+login). A new session id (login) means a new token, so `submitLogin` calls
+`resetCsrfToken()`. A value in `$_SESSION['solidified_csrf']` is still accepted
+(tests and handler harnesses set one).
 
 ## API Response Envelope
 

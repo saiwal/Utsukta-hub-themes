@@ -63,7 +63,7 @@
 
 <!-- widget_overview -->
 
-एडिट मोड में जिन विजेट पर ⚙ होता है, उनकी अपनी सेटिंग्स हैं: Categories, Tags, Archive, Article Teaser, RSS Feed, HTML Block, Clock, Pomodoro, Weather, Embed, Menu Bar, Menu List, Link List, Event Card, Card Showcase, Shop Item Card, Newspaper Feed, Chatroom Card, Photo Album Strip, Photo Slideshow, Saved Search Posts, Filtered Posts, Messages और Performance। नीचे हर एक के विवरण में लिखा है कि आप क्या तय कर सकते हैं।
+एडिट मोड में जिन विजेट पर ⚙ होता है, उनकी अपनी सेटिंग्स हैं: Categories, Tags, Archive, Article Teaser, RSS Feed, HTML Block, Clock, Pomodoro, Weather, Embed, Menu Bar, Menu List, Link List, Event Card, Card Showcase, Shop Item Card, Channel Feed, Chatroom Card, Photo Album Strip, Photo Slideshow, Saved Search Posts, Filtered Posts, Messages और Performance। नीचे हर एक के विवरण में लिखा है कि आप क्या तय कर सकते हैं।
 
 
 <!-- widget_overview -->
@@ -82,11 +82,11 @@
 | article teaser        | channel, profile, articles                     | right                                      | -      | ✅       |
 | bookmarked rooms      | chat*                                          | right                                      | -      | -        |
 | categories            | articles, cards, channel, profile, notepad     | right, footer                              | -      | -        |
+| channel feed          | channel                                        | contentTop                                 | -      | -        |
 | chat room card        | channel, profile, chat                         | right                                      | -      | ✅       |
 | clock                 | any                                            | right, contentTop                             | -      | ✅       |
 | connections           | channel, profile                               | right                                      | -      | -        |
 | contact card          | any                                            | right                                      | -      | -        |
-| chronological feed    | channel                                        | contentTop                                 | -      | -        |
 | direct message panel  | hq*                                            | contentTop                                    | -      | -        |
 | drafts                | articles, hq, wiki, webpages, notepad, network | right                                      | -      | -        |
 | embed                 | any                                            | right, contentTop, footer                     | -      | ✅       |
@@ -101,13 +101,13 @@
 | menu_tree             | any                                            | right, footer                              | -      | ✅       |
 | my subscriptions      | cart*, channel, profile                        | right                                      | -      | -        |
 | navigation tree       | help*                                          | right                                      | -      | -        |
-| newspaper feed        | channel                                        | contentTop                                 | -      | -        |
 | notices panel         | hq                                             | contentTop                                    | -      | -        |
 | notifications         | any                                            | right                                      | ✅     | -        |
 | pinned chat rooms     | any                                            | right                                      | ✅     | -        |
 | pomodoro              | any                                            | right, contentTop                             | -      | ✅       |
 | popular posts         | channel, profile, articles                     | right                                      | -      | -        |
 | popular articles      | channel, profile                               | right                                      | -      | -        |
+| quick actions         | hq                                             | contentTop                                 | -      | -        |
 | quick compose buttons | any                                            | contentTop                                    | -      | -        |
 | quick composer        | any (hq*, network*)                            | contentTop                                    | -      | -        |
 | quick note            | any (hq*)                                      | right                                      | -      | -        |
@@ -116,13 +116,11 @@
 | rss                   | any                                            | right                                      | -      | ✅       |
 | saved search          | network                                        | right                                      | -      | -        |
 | scheduled posts       | any (hq*)                                      | right                                      | -      | -        |
-| scrapbook feed        | channel                                        | contentTop                                 | -      | -        |
 | service_classes       | siteinfo*                                      | contentTop                                 | -      | -        |
 | shop item card        | channel, profile, cart                         | right                                      | -      | ✅       |
 | shop subscribers      | cart*, channel                                 | right                                      | -      | -        |
 | tags                  | articles, cards, channel, profile, notepad     | right, footer                              | -      | -        |
 | themes info           | siteinfo*                                      | contentTop                                 | -      | -        |
-| timeline feed         | channel                                        | contentTop                                 | -      | -        |
 | upcoming events       | hq*                                            | contentTop                                    | -      | -        |
 | usage quotas          | hq                                             | contentTop                                    | -      | -        |
 | welcome               | hq*                                            | header                                     | -      | -        |
@@ -144,6 +142,11 @@
 ### Activity Heatmap
 
 किसी चैनल की activity (की गई पोस्ट) को heatmap के रूप में दिखाता है। Activity heatmap एक दृश्य चार्ट है जो रंग की गहराई से दिखाता है कि यूज़र कब और कहाँ ज़्यादा सक्रिय रहे। गहरे या गर्म रंग ज़्यादा activity बताते हैं; हल्के या ठंडे रंग कम activity।
+<!-- bonsai -->
+
+### Bonsai
+
+Activity Heatmap का दूसरा दृश्य: edit mode में widget की settings खोलें और *दृश्य* में *बोनसाई* चुनें। HQ पर और चैनल पेज के दाएँ साइडबार में सबसे ऊपर यह बोनसाई के रूप में शुरू होता है। एक छोटा ASCII बोनसाई जो चैनल की पोस्ट के साथ बढ़ता है। उसका आकार हर चैनल के लिए अलग है, वह चैनल की उम्र के साथ बढ़ता है (शुरू में एक पौधा, लगभग तीन साल में पूरा बड़ा), साल भर की पोस्ट उसे थोड़ा और फैलाती हैं, पिछले 30 दिन तय करते हैं कि पत्ते कितने घने हैं, और पत्ते मौसम के साथ बदलते हैं। शांत महीने में वह खाली रहता है, पर कभी मरता नहीं।
 <!-- addons_info -->
 
 ### Addons Info
@@ -246,6 +249,20 @@ Notepad में यह विजेट **Notebooks** कहलाता है
 ### Channel Activity
 
 आपके ताज़ा articles, cards, webpages, wiki पेज, फ़ाइलें और फ़ोटो एक जगह, हर प्रकार का एक टैब। खोलने के लिए किसी प्रविष्टि पर क्लिक करें, या वह ऐप खोलने के लिए टैब के शीर्षक पर। जो ऐप आपने इंस्टॉल नहीं किए, उनके टैब छिपे रहते हैं।
+<!-- channel_feed -->
+
+### Channel Feed
+
+चैनल की पोस्ट। एडिट मोड में विजेट के ⚙ (**Configure**) पर क्लिक करें और **शामिल लेआउट** चुनें:
+
+- **फ़ीड** — पूरी पोस्ट, एक के नीचे एक
+- **ग्रिड** — कार्डों की masonry ग्रिड
+- **सूची** — छोटी पंक्तियाँ
+- **टाइमलाइन** — पेज पर नीचे की ओर खड़ी timeline
+- **समाचार पत्र** — masthead वाला अख़बार का पहला पन्ना; **अनुभाग** में वे श्रेणियाँ चुनें जिन्हें उनकी ताज़ा पोस्ट के साथ अपना अनुभाग मिले
+- **स्क्रैपबुक** — हर पोस्ट की पहली फ़ोटो पर आधारित तस्वीरों वाला लेआउट
+
+दो या ज़्यादा चुनने पर टूलबार में उनके बीच बदलने वाला switcher दिखता है, और हर विज़िटर की पसंद उसके डिवाइस पर याद रहती है। केवल एक चुनने पर चैनल हमेशा वही लेआउट दिखाता है और switcher नहीं होता। जब तक आप इसे न बदलें, फ़ीड, ग्रिड, सूची और टाइमलाइन शामिल रहते हैं।
 <!-- chat_room_card -->
 
 ### Chatroom Card
@@ -277,11 +294,6 @@ Notepad में यह विजेट **Notebooks** कहलाता है
 ### Contact Card
 
 मौजूदा पेज के चैनल का छोटा प्रोफ़ाइल सारांश — फ़ोटो, नाम, जगह और connect बटन — वही जानकारी जो पूरे प्रोफ़ाइल हेडर में दिखती है।
-<!-- chronological_feed -->
-
-### Chronological Feed
-
-चैनल की डिफ़ॉल्ट पोस्ट स्ट्रीम, तारीख़ के क्रम में, list, feed और masonry लेआउट के बीच बदलने वाले switcher के साथ। जब तक Newspaper, Timeline या Scrapbook लेआउट न लगा हो, चैनल पेज पर यही सामान्य feed विजेट दिखता है।
 <!-- direct_message_panel -->
 
 ### Direct Message Panel
@@ -392,14 +404,6 @@ Graph के बगल में बैठता है और तय करत�
 ### Navigation
 
 दस्तावेज़ के सेक्शन और पेज ब्राउज़ करने के लिए सिमटने वाला विषय-सूची पेड़, जो docs में आगे बढ़ते हुए आपकी मौजूदा जगह हाइलाइट करता है।
-<!-- newspaper_feed -->
-
-### Newspaper Feed
-
-चैनल की पोस्ट को category के सेक्शनों में बाँटकर दिखाता है, हर एक में उसकी ताज़ा कुछ पोस्ट — एक लंबी तारीख़वार सूची की जगह, विषय के हिसाब से सजे अख़बार के पहले पन्ने जैसा।
-
-इसे बदलने के लिए एडिट मोड में विजेट के ⚙ (**Configure**) पर क्लिक करें: जिन categories को **Sections** के रूप में दिखाना है, उन पर tick लगाएँ। वे उसी क्रम में दिखती हैं जिसमें आप tick करते हैं।
-
 <!-- notices_panel -->
 
 ### Notices Panel
@@ -438,11 +442,16 @@ Graph के बगल में बैठता है और तय करत�
 ### Popular Cards
 
 चैनल के सबसे ज़्यादा engagement वाले cards की सूची, वे सामने लाते हुए जिन पर लोगों ने सबसे ज़्यादा प्रतिक्रिया या चर्चा की।
+<!-- quick_actions -->
+
+### त्वरित कार्य
+
+HQ पर एक-कदम वाले शॉर्टकट (डिफ़ॉल्ट रूप से पंक्ति की एक-चौथाई चौड़ाई): **पोस्ट आयात करें** किसी दूसरे Hubzilla या फ़ेडिवर्स सर्वर की पोस्ट उसके लिंक से लाकर जवाबों सहित खोलता है; **कनेक्ट करें** किसी पते पर connection request भेजता है; **फ़ाइल अपलोड करें** फ़ाइलें आपके क्लाउड के सबसे ऊपर के फ़ोल्डर में रखता है; **लिंक बुकमार्क करें** लिंक को आपके बुकमार्क में सहेजता है; **नया चैटरूम** रूम बनाकर खोलता है। हर टाइल तभी दिखती है जब उसका ऐप इंस्टॉल हो। नई पोस्ट, लेख और नोट्स के लिए **Quick compose** इस्तेमाल करें।
 <!-- quick_compose_btns -->
 
 ### Quick Compose
 
-नई पोस्ट, direct message, webpage, wiki पेज या article शुरू करने के लिए जल्दी खोलने वाले बटनों की पंक्ति — हर बटन तभी दिखता है जब उसका ऐप इंस्टॉल हो।
+नई पोस्ट, direct message, article, card, note या event शुरू करने के लिए जल्दी खोलने वाले बटनों की पंक्ति — हर बटन तभी दिखता है जब उसका ऐप इंस्टॉल हो।
 <!-- quick_composer -->
 
 ### Post Composer
@@ -486,11 +495,6 @@ Graph के बगल में बैठता है और तय करत�
 ### Scheduled Posts
 
 देर से छपने के लिए आपकी कतार में रखी पोस्ट, उनके तय छपने के समय के साथ। अभी कुछ तय न हो तो विजेट छिपा रहता है।
-<!-- scrapbook_feed -->
-
-### Scrapbook Feed
-
-चैनल की पोस्ट को तस्वीरों वाली masonry scrapbook की तरह दिखाता है, हर पोस्ट की पहली फ़ोटो निकालकर, Pinterest जैसे दृश्य लेआउट में।
 <!-- service_classes -->
 
 ### Service Classes
@@ -530,11 +534,6 @@ Graph के बगल में बैठता है और तय करत�
 
 ये सेटिंग्स एडिट मोड में विजेट के ⚙ (**Configure**) में हैं। विजेट की हर कॉपी अपनी सेटिंग्स रखती है।
 
-<!-- timeline_feed -->
-
-### Timeline Feed
-
-चैनल की पोस्ट को खड़ी timeline के रूप में दिखाता है, पेज पर नीचे की ओर तारीख़ के क्रम में समूह बनाकर।
 <!-- upcoming_events -->
 
 ### Upcoming Events

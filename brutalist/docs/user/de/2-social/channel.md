@@ -55,6 +55,10 @@ Besuchst du deinen eigenen Kanal (`/channel/<dein-nick>`), kannst du:
 Die Werkzeugleiste der Pinnwand hat links eine Sortiersteuerung, rechts gruppiert den
 Ansichtsumschalter und die Schaltflächen für Verfassen, Direktnachricht und Suche.
 
+Auf deinem eigenen Kanal bestimmst du in den Einstellungen des Kanal-Feed-Widgets
+(Bearbeitungsmodus, ⚙), welche Darstellungen der Umschalter anbietet – auch Zeitung und
+Sammelalbum. Ist nur eine enthalten, gibt es keinen Umschalter.
+
 Eine Kanal-Pinnwand bietet fünf Sortierungen:
 
 - **Neueste** – neueste Beiträge zuerst. Der Standard.

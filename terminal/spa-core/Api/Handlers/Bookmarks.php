@@ -133,7 +133,8 @@ class Bookmarks
                 // A room on another hub opens there; zid() keeps you logged in.
                 'visit_url' => (intval($row['mitem_flags']) & MENU_ITEM_ZID) ? zid($link) : $link,
                 'last_other' => $remote[$link]['last_other'] ?? null,
-                'push'       => $remote[$link]['push'] ?? false,
+                // Rooms here: Web Push only (their dot comes from the room list).
+                'push'       => $remote[$link]['push'] ?? ChatFed::pushOn($uid, $link),
                 'title' => self::unescapeStored($row['mitem_desc']),
             ];
         }
@@ -256,7 +257,7 @@ class Bookmarks
             Response::error(404, 'Chat bookmark not found');
 
         if (!ChatFed::setPush($uid, self::unescapeStored($r[0]['mitem_link']), !empty($data['push'])))
-            Response::error(400, 'Push is only for rooms on another hub');
+            Response::error(403, 'Not a room you may chat in');
 
         Response::send(['success' => true]);
     }
@@ -556,6 +557,11 @@ class Bookmarks
 
         $item    = $this->requireBookmarkItem($uid, $mitem_id);
         $menu_id = intval($item['mitem_menu_id']);
+
+        // Unbookmarking a room ends its Web Push. For a room here that matters:
+        // its push rides the owner's subscription, which no notice would ever drop.
+        if (intval($item['mitem_flags']) & MENU_ITEM_CHATROOM)
+            ChatFed::setPush($uid, self::unescapeStored($item['mitem_link']), false);
 
         menu_del_item($menu_id, $uid, $mitem_id);
         menu_sync_packet($uid, get_observer_hash(), $menu_id);

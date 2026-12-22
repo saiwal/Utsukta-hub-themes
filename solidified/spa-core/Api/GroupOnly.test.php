@@ -3,7 +3,7 @@ if (PHP_SAPI !== 'cli') exit;   // deployed into the web root by the build; neve
 /**
  * Check for GroupOnly: a marked public post's recipients are the groups it
  * mentions, not every connection. Runs core's own collect_recipients(), so it
- * also proves the hook is registered (re-enable the theme if it fails there).
+ * also proves the hook is registered.
  * Term rows for a synthetic item id are written inside a transaction and
  * rolled back; nothing is delivered.
  *

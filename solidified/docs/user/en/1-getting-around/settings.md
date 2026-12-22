@@ -184,7 +184,7 @@ follow you to any device you log in on.
 - **Font size** and **Font family**: the fonts are grouped by style. The Accessibility group includes OpenDyslexic.
 - **Corner roundness**: how rounded cards, buttons and panels are.
 - **Background**: a preset image or pattern, or a **Custom URL**. **Clear** removes it.
-- **Widget style**: how sidebar and page widgets are framed (card, section, rail, fold and more). Visitors to your pages see your choice.
+- **Widget style**: how sidebar and page widgets are framed (card, section, rail, fold and more). Visitors to your pages see your choice. **Bauhaus** gives each widget a red, blue or yellow title band; **Zine** makes widgets tilted paper cut-outs with sticker labels. They pair with the **Bauhaus** colour scheme and the **Josefin Sans** font, and with the **Special Elite** typewriter font.
 - **Surfaces**: how cards, panels and sidebars sit over your background image. *Solid* (the default) hides it, *See-through* lets it show faintly through a tint at no performance cost, and *Frosted glass* blurs it. Blur is heavy on slower devices, so low-end phones get See-through instead.
 - **Theme**: the classic Hubzilla server theme. It needs a page reload.
 
@@ -205,6 +205,45 @@ follow you to any device you log in on.
 
 **Widget layout → Reset layout to default** puts the widgets on every page
 back where they started.
+
+---
+
+## Keyboard
+
+Keyboard shortcuts work on every page; press **?** for the list of the ones
+that work where you are. The main ones:
+
+- **j** / **k** move through a list, **Enter** opens, **g g** / **G** jump to
+  the top / bottom; **[** / **]** switch tabs.
+- **c** writes a new post, **n** adds a new item on this page (an event, a
+  note…), **s** searches the page, **Ctrl+K** opens the search palette,
+  **H** turns on help mode.
+- **g** then a letter goes to a page: **g n** Network, **g m** Messenger,
+  **g C** Calendar, **g h** HQ… After **g** a box lists the letters.
+- **u** then a letter changes the view: **u t** next colour scheme, **u v**
+  next stream view, **u s** next sort order, **u e** edit the widget layout.
+- On a focused post: **r** reply, **l** like, **d** dislike, **b** boost,
+  **\*** star, **o** more actions, **v** show more. On a focused row:
+  **e** edit, **d** delete, **o** more actions.
+- While something plays: **p** play/pause, **,** / **.** seek, **<** / **>**
+  previous/next, **m** mute, **=** / **-** volume, **x** stop, **F** favourite.
+- **Ctrl+Enter** sends what you're writing.
+
+The terminal app uses the same keys. Like Display, these settings follow you
+to any device you log in on, and to the terminal app.
+
+- **Single-key shortcuts**: turn this off to stop the one-key shortcuts that
+  work everywhere. Ctrl+K, Ctrl+Enter and the keys of the media player,
+  calendar and other pages keep working.
+- **Change**: press the new key, or two keys one after the other (like
+  **g q**). Escape cancels. Keys the browser already uses (/, ', space, the
+  arrows, Ctrl and Alt combinations) can't be picked, and neither can a key
+  another shortcut in the same place already has.
+- **Turn off**: that one shortcut no longer has a key.
+- **Reset** puts one key back; **Reset all keys** puts them all back.
+
+The number keys 1–9 (jump to a navigation link) can only be turned off or
+reset, not moved to other keys.
 
 ---
 

@@ -138,3 +138,18 @@ A live view of the hub's log, newest first.
 - **Search messages…**, the level and file filters, or click a request or function name to show only its entries. **Clear filters** resets them.
 - **Copy** an entry, or **Download** the whole log.
 - **Settings**: turn **Debugging** on or off, and choose the **Log level** and **Log file**. Nothing is logged while debugging is off. High log levels make the file grow fast, so turn them down once you're done.
+
+<!-- live -->
+## Live
+
+An optional helper program, the *live sidecar*, that makes chat, direct
+messages and notifications arrive instantly instead of every few seconds, and
+lets people edit wiki pages and notes together live.
+Without it the hub works exactly as before.
+
+- The top card says whether the sidecar is **running** and how many people are connected.
+- **Use the live sidecar** turns it on for everyone. Clients only use it while it's running, and go back to polling when it stops.
+- **Live features** chooses what it's used for.
+- **Running the sidecar** gives ready-made setup for your server: a systemd service and the web-server rule for nginx or Apache. It needs [Bun](https://bun.sh) installed. The service contains the hub's secret, so keep it private; **New secret** replaces it, after which the sidecar must be restarted with the new one.
+
+On a Docker install (solidified-plus) the sidecar comes preconfigured. Installation: see the admin guide, [Live sidecar](/help/admin/live-sidecar).

@@ -97,13 +97,16 @@ channel may have neither app.
   pconfig lookup and, if the room has any subscriber, queues
   `['Addon', 'spa_chatfed', 'notice', <room>, <sender>]`.
 
-All outbound HTTP runs in core's QueueWorker through the `daemon_addon` hook,
-never in the sender's request. The daemon skips the sender and anyone present
+All of this outbound HTTP runs in core's QueueWorker through the `daemon_addon` hook,
+never in the sender's request. (The one exception is the remote-room proxy below,
+which a user waits on.) The daemon skips the sender and anyone present
 in the room, and throttles to one notice per room per subscriber per
 **5 minutes** (`Zotlabs\Lib\Cache`, key `spa_chatfed:<room>:<xchan>`).
 
-Known ceiling: a message inside that window, after you have opened the room,
-raises no new dot. Shrink `ChatFed::THROTTLE` if it matters.
+A visitor leaving the room ends their window (`ChatFed::clearThrottle()`, from `Chat` leave and
+the live heartbeat's presence sync), so the next message after a visit notifies at once. Without
+a visit in between nothing is lost: the first notice's dot is still lit (its time and push text
+just lag by up to 5 minutes). A visit through a hub without spa-core's leave never clears it.
 
 ## Where requests go
 
@@ -118,13 +121,61 @@ The receiving side checks the signer *owns* the room: a hubloc row for the
 signer with `hubloc_addr = <nick>@<host>` from the room URL. Without that, any
 zot channel could light up dots for rooms it doesn't own.
 
+## Remote rooms in your own hub
+
+A bookmarked room on another SPA hub opens in a chat window **here**, like a
+local one: no tab to its hub, your own UI, drafts and alerts.
+
+```
+browser ──POST /spa/chatfed/proxy (session, CSRF)──▶ your hub
+                                                      └ signed as your channel
+                                         POST /spa/chatfed/room ──▶ owner's hub
+                                                                     signer = observer,
+                                                                     Chat's own handler runs
+browser ═══════ wss://<owner hub>/live?token=… (minted there, fetched via the proxy) ═══════▶ owner's sidecar
+```
+
+- **Owner's hub** (`ChatFed::room()`): verifies the signature and a `ts` within
+  120s (a replayed `send` would post twice), checks the room is one the signer
+  may chat in (404 otherwise, as subscribe), applies the site/channel block lists,
+  sets the signer as the observer and hands the request to `Chat` with its argv —
+  so every check Chat makes for an OWA visitor applies, the `chat_post` hook
+  fires, presence is theirs. `Chat::$viaHub` skips CSRF; the signature stands in.
+  `token` mints a live token for `room:<id>` and nothing else.
+- **Your hub** (`ChatFed::proxy()`): local channel only, a room on another host
+  only, the action whitelist, and the target is the host's zot hubloc, never the
+  URL. Synchronous with a 10s timeout — a user is waiting, and it's one person's
+  window, not a fan-out (notices stay queued). The answer is relayed with its
+  status; anything that isn't spa-core's envelope (a classic hub) is a 502.
+- **Live**: the browser opens a second WebSocket, to the owner's sidecar, with
+  that token (`createLiveClient(remoteLiveMint(url), {closeWhenIdle})` in
+  `chat/store.ts`). WebSockets aren't bound by CORS; the token is the
+  authentication. Events, typing and the `{here}` presence signal then work as
+  for a local room, against the owner's hub. Without a sidecar there, the window
+  polls through the proxy every 3s. Under core's opt-in CSP the hub's policy
+  must allow `wss:` in `connect-src`.
+- **Client**: `remoteRoomOf(bm)` (`chat/bookmarks.ts`) turns a bookmark into the
+  session target, named `<nick>@<host>`, which keeps its window, drafts and alert setting apart from a
+  same-numbered local room. `chatApi(nick, id, remote)` picks the proxy. The
+  Bookmarked Rooms widget opens it in a chat window (`openRemoteChat`); Messenger
+  opens it in its pane at `/messenger/<you>/remote/<bookmark id>` — under your own
+  Messenger, so the sidebar (your pins) stays, rather than a `/chat/<nick>@<host>`
+  url whose sidebar would try to list the other hub's rooms. Seen
+  state is the newest message's time on that hub (`markRemoteChatSeenAt`), the
+  clock `last_other` uses. The bookmark button is hidden (the room is opened from
+  its bookmark), and uploads are off in a *restricted* remote room: its ACL names
+  the other hub's privacy groups, so a file stored here under it would be public.
+- **Fallback**: if the first join or fetch fails (a classic hub, the room gone,
+  access revoked, the hub down), the window says so and links to the room on its
+  own hub, as bookmarks did before.
+
 ## Setup
 
 The hooks (`chat_post`, `daemon_addon` → `hooks/chatfed.php`; `spa_webpush` →
 `hooks/webpush.php`) are registered on theme enable by `SpaTheme::enable()`
 (spa-core), which gives the route and every shared hook to one enabled
-spa-core theme at a time. **An existing hub must
-disable and re-enable the theme once** to pick them up.
+spa-core theme at a time. After an update the
+owner re-registers them itself ([Hooks](hooks)).
 
 ## Check
 
@@ -132,7 +183,10 @@ disable and re-enable the theme once** to pick them up.
 with two local channels standing in for the two hubs: signature rejection,
 subscribe + ACL, owner check, bookmark gate, monotonic time, future clamp, the
 daemon's delivery, the throttle, the 404 that drops a subscription, and the push
-opt-in plus the `spa_webpush` payload (captured with an in-process hook).
+opt-in plus the `spa_webpush` payload (captured with an in-process hook), and the
+`room` route (signature, stale `ts`, action list, join/send/messages/token/leave as
+the signer, a restricted room refused). The proxy itself needs a second hub: it
+refuses a room on its own host, so one hub can't exercise it.
 
 ```
 ddev exec php core/extend/theme/utsukta-themes/solidified/spa-core/Api/Handlers/ChatFed.test.php [owner] [subscriber]
@@ -142,10 +196,29 @@ A true two-hub test needs a second ddev hub.
 
 ## Web Push
 
-Per room, off by default: the bell on a remote row of the Bookmarked Rooms
-widget calls `POST /spa/bookmarks/chat-push { id, push }`, which sets pconfig
-`spa_chat_push`. Turning it on first runs `subscribeToPush()` for this device —
-idempotent — so the preference never exists without a push subscription behind it.
+Per room, off by default: the bell (`chat/PushToggle.tsx`) on a row of the
+Bookmarked Rooms widget calls `POST /spa/bookmarks/chat-push { id, push }`; on a
+room row (Chatrooms widget, Messenger's room list) `POST /spa/chat/:nick/:room/push
+{ push }`. Both set pconfig `spa_chat_push` through `ChatFed::setPush()`. The
+room's own alert bell (sound → push → silent, `ChatRoomPane`) is the same switch
+for a local channel: its "push" state is this setting (read from the room list's
+`push`, or a remote room's bookmark), and only sound/silent stay per browser
+(`chat/notify.ts`); a visitor's bell stays per browser. Turning it
+on first runs `subscribeToPush()` for this device — idempotent — so the preference
+never exists without a push subscription behind it.
+
+**Rooms on this hub** (bookmarked or not, your own included) use the notice
+machinery without the notice: `setPush()` — only for a room the channel may chat
+in — also adds a *push subscription* to the owner's `spa_chat_subs`, keyed
+`<cr_id>.p.<md5(xchan)>`. The `chat_post` hook already queues the daemon job for
+any subscriber, and `sendNotices()` handles a `.p.` key by pushing in-process
+(no HTTP), under the same rules: not the sender, not anyone present in the room
+(an open window alerts on its own, so there's no double alert), the room's access
+re-checked, 5 minutes per room per person. The title is your bookmark's, else the
+room's name; the link is the room, without a zid. Turning push off, unbookmarking
+the room, losing access, or the `spa_chat_push` key going away all drop the
+subscription. Room lists carry the viewer's state as `push` on each room
+(`ChatFed::pushOn()`), and chat bookmarks as `push` for every room.
 
 A notice that moves `spa_chat_last` forward, for a room with push on, calls
 `ChatFed::push()`, which fires the **`spa_webpush`** hook with the same datarray
@@ -168,4 +241,6 @@ Pushes inherit the notice throttle, so at most one per room every 5 minutes.
 ## Not done yet
 
 - **Seen state across devices**: still localStorage.
+- **Remote rooms**: one socket per open remote room (not per hub); the proxy is
+  untested against a real second hub.
 - Stale `spa_chat_last` / `spa_chat_push` keys after an unbookmark are left behind (tiny, harmless).

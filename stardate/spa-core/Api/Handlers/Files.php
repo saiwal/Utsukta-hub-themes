@@ -32,7 +32,7 @@ class Files
 {
     private const ROW_COLUMNS = "id, hash, filename, filetype, filesize, folder,
                     display_path, is_dir, is_photo, created, edited, revision,
-                    allow_cid, allow_gid, deny_cid, deny_gid";
+                    allow_cid, allow_gid, deny_cid, deny_gid, uid, creator";
 
     public function get(): void
     {
@@ -159,6 +159,12 @@ class Files
                 break;
             case 'categories':
                 $this->updateCategories($uid, $owner, $data);
+                break;
+            case 'delete':
+                $this->deleteItem($uid, $owner, $obs_hash, $data);
+                break;
+            case 'claim':
+                $this->claimItems($uid, $obs_hash, $data);
                 break;
             default:
                 Response::error(404, 'Unknown action');
@@ -409,6 +415,85 @@ class Files
         // Return fresh metadata
         $updated = $this->fetchRow($uid, $hash);
         Response::send($updated ? $this->formatRow($updated) : null);
+    }
+
+    // ── Delete ───────────────────────────────────────────────────────────────
+    //
+    // Core's WebDAV delete rule (Storage/File.php + Directory.php delete()):
+    // the owner deletes anything; another write_storage holder only files they
+    // created, never a folder. Applied here rather than through /cloud because
+    // core can't apply it: Directory::FileData() never selects `creator`, so
+    // that comparison fails for every non-owner, and /cloud reports a DAV
+    // error as an HTML page with HTTP 200, so the client can't even tell.
+    private function canDelete(array $row): bool
+    {
+        return intval(local_channel()) === intval($row['uid'])
+            || (!intval($row['is_dir']) && $row['creator'] === get_observer_hash());
+    }
+
+    private function deleteItem(int $uid, array $channel, string $ob_hash, array $data): void
+    {
+        $hash = (string) ($data['hash'] ?? '');
+        if ($hash === '') Response::error(400, 'hash required');
+
+        // Like WebDAV, only what the observer can see can be deleted.
+        $r = q(
+            "SELECT uid, hash, is_dir, creator FROM attach WHERE uid = %d AND hash = '%s' "
+                . permissions_sql($uid, $ob_hash, 'attach') . " LIMIT 1",
+            intval($uid),
+            dbesc($hash)
+        );
+        if (!$r) Response::error(404, 'File not found');
+        if (!$this->canDelete($r[0])) Response::error(403, 'Only the channel owner can delete folders or files uploaded by others');
+
+        attach_delete($uid, $hash);
+        $sync = attach_export_data($channel, $hash, true);
+        if ($sync) Libsync::build_sync_packet($uid, ['file' => [$sync]]);
+
+        Response::send(['deleted' => $hash]);
+    }
+
+    // ── Claim: let a visitor see what they just uploaded ─────────────────────
+    //
+    // WebDAV gives a new file or folder the parent folder's ACL, else the
+    // channel's default ACL (Storage/Directory.php createFile, attach_mkdir),
+    // and never adds the uploader — so a guest outside that audience loses
+    // sight of their own upload. Core has no hook there, so the client calls
+    // this right after a visitor's PUT/MKCOL. Only rows the caller created,
+    // and only the caller is added: it widens nothing beyond them.
+    // ponytail: a deny_gid group holding the uploader still hides it; the
+    // owner's deny wins there, as it should.
+    private function claimItems(int $uid, string $ob_hash, array $data): void
+    {
+        if (intval(local_channel()) === $uid) Response::send(['claimed' => 0]);
+
+        $names = array_filter(array_map('strval', (array) ($data['names'] ?? [])));
+        if (!$names) Response::error(400, 'names required');
+
+        $me = '<' . $ob_hash . '>';
+        $claimed = 0;
+        foreach ($names as $name) {
+            $r = q(
+                "SELECT hash, allow_cid, allow_gid, deny_cid, deny_gid FROM attach
+                  WHERE uid = %d AND folder = '%s' AND filename = '%s' AND creator = '%s' LIMIT 1",
+                intval($uid),
+                dbesc((string) ($data['folder'] ?? '')),
+                dbesc($name),
+                dbesc($ob_hash)
+            );
+            if (!$r) continue;
+            $row = $r[0];
+            $allow = $row['allow_cid'];
+            // Public (no allow list) already includes them; else add them.
+            if (($allow !== '' || $row['allow_gid'] !== '') && !str_contains($allow, $me)) {
+                $allow .= $me;
+            }
+            $deny = str_replace($me, '', $row['deny_cid']);
+            if ($allow === $row['allow_cid'] && $deny === $row['deny_cid']) continue;
+            attach_change_permissions($uid, $row['hash'], $allow, $row['allow_gid'], $deny, $row['deny_gid'], false, true);
+            $claimed++;
+        }
+        Response::send(['claimed' => $claimed]);
     }
 
     // ── Rename / Move / Copy ─────────────────────────────────────────────────
@@ -804,6 +889,7 @@ class Files
             'created'      => $row['created'],
             'edited'       => $row['edited'],
             'revision'     => intval($row['revision']),
+            'can_delete'   => $this->canDelete($row),
             'acl' => [
                 'allow_gid' => $this->expandAcl($row['allow_gid']),
                 'allow_cid' => $this->expandAcl($row['allow_cid']),

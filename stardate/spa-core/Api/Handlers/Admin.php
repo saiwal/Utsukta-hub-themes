@@ -2,6 +2,7 @@
 namespace Utsukta\SpaCore\Api\Handlers;
 
 use Utsukta\SpaCore\Api\Auth;
+use Utsukta\SpaCore\Api\Live;
 use Utsukta\SpaCore\Api\Response;
 use Zotlabs\Lib\Config;
 use Zotlabs\Lib\Queue as LibQueue;
@@ -146,6 +147,7 @@ class Admin
             case 'service-classes': $this->getServiceClasses(); break;
             case 'db-updates':     $this->getDbUpdates();     break;
             case 'logs':           $this->getLogs();          break;
+            case 'live':           $this->getLive();          break;
             default:
                 Response::error(404, "Unknown admin section: {$section}");
         }
@@ -171,6 +173,7 @@ class Admin
             case 'logs':            $this->postLogs();           break;
             case 'queueworker':     $this->postQueueworker();    break;
             case 'inspect-queue':   $this->postQueue();          break;
+            case 'live':            $this->postLive();           break;
             default:
                 Response::error(404, "Unknown admin section: {$section}");
         }
@@ -283,7 +286,6 @@ class Admin
             'maximagesize'             => self::cfgInt('maximagesize'),
 
             // Behavior
-            'enable_context_help'      => self::cfgBool('enable_context_help'),
             'sse_enabled'              => self::cfgBool('sse_enabled'),
             'feed_contacts'            => self::cfgBool('feed_contacts'),
             'fetch_replies'            => self::cfgBool('fetch_replies'),
@@ -327,7 +329,7 @@ class Admin
             'publish_all', 'no_community_page', 'mirror_frontpage',
             'verify_email', 'register_wo_email', 'auto_channel_create',
             'invitation_only', 'invitation_also',
-            'enable_context_help', 'sse_enabled', 'feed_contacts', 'fetch_replies', 'verifyssl',
+            'sse_enabled', 'feed_contacts', 'fetch_replies', 'verifyssl',
         ];
 
         foreach ($str_fields as $k)
@@ -788,6 +790,64 @@ class Admin
         Response::send(['status' => 'ok']);
     }
 
+    // ── Live (the optional Bun sidecar) ────────────────────────────────────────
+
+    private function getLive(): void
+    {
+        $seen = Live::lastSeen();
+        Response::send([
+            'enabled'      => Live::enabled(),
+            'url'          => (string) Config::Get('spa', 'live_url', ''),
+            'internal'     => (string) Config::Get('spa', 'live_internal', ''),
+            'features'     => Live::features(),
+            'all_features' => Live::FEATURES,
+            'secret'       => Live::secret(),
+            'hub_url'      => z_root(),
+            // Deployed by the theme build next to spa-core/ (packages/spa-live, bundled).
+            'server_path'  => dirname(__DIR__, 3) . '/spa-live/server.js',
+            'public_url'   => Live::publicUrl(),
+            'internal_url' => Live::internalUrl(),
+            'running'      => Live::running(),
+            'last_seen'    => $seen ? datetime_convert('UTC', 'UTC', '@' . $seen, 'c') : null,
+            'connections'  => (int) Config::Get('spa', 'live_conns', 0),
+            // Per home hub, from the last heartbeat (Handlers/Live::heartbeat). host "" = unknown xchan.
+            // blocked: on core's site blocklist now (its sockets close at the next heartbeat).
+            'hubs'         => Live::running() ? array_map(fn($h) => $h + ['blocked' => $h['url'] !== '' && !check_siteallowed($h['url'])],
+                (array) Config::Get('spa', 'live_hubs', [])) : [],
+        ]);
+    }
+
+    private function postLive(): void
+    {
+        $d = Auth::$parsedBody;
+        if (isset($d['enabled']))
+            Config::Set('spa', 'live_enabled', intval((bool) $d['enabled']));
+        foreach (['url' => 'live_url', 'internal' => 'live_internal'] as $in => $key) {
+            if (!isset($d[$in])) continue;
+            $v = trim((string) $d[$in]);
+            if ($v !== '' && !preg_match('#^(wss?|https?)://#', $v))
+                Response::error(400, "$in must be a ws(s):// or http(s):// URL");
+            Config::Set('spa', $key, $v);
+        }
+        if (isset($d['features']) && is_array($d['features']))
+            Config::Set('spa', 'live_features', array_values(array_intersect(Live::FEATURES, $d['features'])));
+        // A new secret: the sidecar must be restarted with it before it can check in again.
+        if (!empty($d['regenerate_secret']))
+            Config::Set('spa', 'live_secret', bin2hex(random_bytes(32)));
+        // Block a hub from Admin → Live's list: core's site blocklist (Admin → Security),
+        // which also stops its OWA logins; the next heartbeat closes its sockets.
+        if (!empty($d['block_host'])) {
+            $host = strtolower(trim((string) $d['block_host']));
+            if (!preg_match('/^[a-z0-9.-]+(:\d+)?$/', $host) || $host === strtolower(\App::get_hostname()))
+                Response::error(400, 'Not a blockable host');
+            $list = (array) (Config::Get('system', 'blacklisted_sites') ?: []);
+            if (!in_array($host, $list, true))
+                Config::Set('system', 'blacklisted_sites', array_values(array_merge($list, [$host])));
+            Response::send(['status' => 'ok']);
+        }
+        Response::send(['status' => 'ok']);
+    }
+
     // ── Features ──────────────────────────────────────────────────────────────
 
     private function getFeatures(): void
@@ -870,12 +930,10 @@ class Admin
                 $info     = get_plugin_info($name);
                 $addons[] = [
                     'slug'        => $name,
-                    'name'        => $info['name'] ?? $name,
-                    'description' => $info['description'] ?? '',
-                    'version'     => $info['version'] ?? '',
-                    'author'      => is_array($info['author'] ?? null)
-                        ? implode(', ', array_column($info['author'], 'name'))
-                        : ($info['author'] ?? ''),
+                    'name'        => self::plainHeader($info['name'] ?? $name),
+                    'description' => self::plainHeader($info['description'] ?? ''),
+                    'version'     => self::plainHeader($info['version'] ?? ''),
+                    'author'      => self::addonAuthors($info['author'] ?? []),
                     'installed'   => plugin_is_installed($name),
                     'active'      => in_array($name, App::$plugins, true),
                     'has_settings' => isset($with_admin[$name]),
@@ -892,6 +950,29 @@ class Admin
     // _uninstall() hook functions (hook table registration), not just a
     // config flip, so we call them the same way core does rather than only
     // touching the "system.addon" list ourselves.
+    /**
+     * get_plugin_info() runs escape_tags() over the whole addon header before
+     * parsing it, so every value arrives HTML-escaped (the SPA renders text, so
+     * it would show "&lt;"), and its "Name <email>" split never matches: each
+     * author comes back as one escaped "Name &lt;email&gt;" string.
+     */
+    private static function plainHeader(string $s): string
+    {
+        return trim(html_entity_decode($s, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+    }
+
+    /** Author names only, comma-joined: the e-mail part is dropped. */
+    public static function addonAuthors(array|string $authors): string
+    {
+        $names = [];
+        foreach ((array) $authors as $a) {
+            $raw = self::plainHeader(is_array($a) ? ($a['name'] ?? '') : (string) $a);
+            $raw = trim(preg_replace('/\s*<[^>]*>/', '', $raw));
+            if ($raw !== '') $names[] = $raw;
+        }
+        return implode(', ', $names);
+    }
+
     private function postAddons(): void
     {
         $data   = Auth::$parsedBody;
@@ -1139,6 +1220,15 @@ class Admin
                 $allowed_list = array_values(array_filter($allowed_list, fn($t) => $t !== $name));
             } else {
                 $allowed_list[] = $name;
+            }
+
+            // As core's Admin/Themes does, and before the save: the theme's own
+            // enable/disable registers or drops its routes and hooks (SpaTheme).
+            $cfg = "view/theme/$name/php/config.php";
+            if (is_file($cfg)) {
+                require_once($cfg);
+                $fn = $name . '_theme_admin_' . (in_array($name, $allowed_list) ? 'enable' : 'disable');
+                if (function_exists($fn)) $fn();
             }
 
             Config::Set('system', 'allowed_themes', implode(',', $allowed_list));

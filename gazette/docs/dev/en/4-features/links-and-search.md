@@ -134,7 +134,38 @@ books) aren't listed. On mobile, the app drawer's search matches the same `useJu
 list and runs the same `useContentSearch`
 under its app matches. Visitors only get the app jump.
 
+The `/search` page (`modules/search/SearchView.tsx`) is the palette as a page,
+from the same pieces: term and filters live in the URL in core's shape (`?tag=x` for a lone `#x`, else `?search=`; plus `types`,
+`dbegin`, `dend`), so a search can be linked. Core renders hashtags as
+`/search?tag=x` links, and those open here as the term `#x` (whose rows go to
+the network/public stream); `?search=x` seeds a plain term.
+
 Notes link as `/notepad?note=<uuid>` (`Notes.php` `note` filter).
+
+**Prefixes** (`parseTerm` in `search.ts`, palette and drawer alike): `@name`
+searches your connections (`GET /spa/connections?search=`, local users) and
+offers "Search the directory" → `/directory/people?search=` (which
+`DirectorySection` seeds from the URL); a person on this hub opens in the
+SPA, anyone else on their own site. `#tag rest` runs `/spa/find` with
+`tag` (and `rest` as the term) plus "Posts tagged" rows for `/network` and
+`/pubstream` where the viewer can open them. `?topic` searches the user
+help (`GET /spa/help/search?term=` — `term`, since Hubzilla routes on `q`).
+A prefixed term skips the app jumps.
+
+**Module context**: `ModuleDef.search` (`{ types?, prefix? }`) says how the
+palette opens on that module's pages, by Ctrl+K or the header icon:
+`types` preselects content kinds, shown as a removable "In: …" chip
+(Backspace in an empty field drops it); `prefix` starts the term in a mode
+(directory → `@`, help → `?`, pubstream → `#`). The palette reads it once on
+open from `moduleIdForPath(location.pathname)`.
+
+**This page**: when the page registered `usePageSearch`, the palette adds
+"Filter this page for '…'" (a plain term, or one in the module's own
+prefix — pubstream's tag) and "Clear the filter" rows, which call its
+`onSearch`/`onClear` (`Entry.action`). Ctrl+K lists them after the jumps;
+a module header's `PageSearchButton` (`openPageSearch()`), the mobile
+search bar's "Full search" (`openPageSearch(term)`) and the `s` key
+put them first and seed the term with the active filter, selected.
 
 Checks: `Handlers/Links.test.php` (`npm run test:php -- Links`),
 `node --experimental-strip-types packages/spa-core/src/lib/wikilinks.test.ts`.

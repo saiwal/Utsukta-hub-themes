@@ -1,0 +1,1 @@
+function e(e){return e.trim().split(/\s+/).map(e=>e.match(/[\p{L}\p{N}]/u)?.[0]).filter(e=>!!e).slice(0,2).map(e=>e.toUpperCase()).join(``)||([...e.trim()][0]??``)}function t(e){let t=0;for(let n=0;n<e.length;n++)t=t*31+e.charCodeAt(n)&0xffffff;return t%360}export{e as n,t};

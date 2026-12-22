@@ -241,6 +241,12 @@ trait ItemCollection
 
         foreach ($items as $item) {
             if (intval($item['item_thread_top'])) {
+                // Held back (awaiting moderation, declined, or scheduled): see
+                // mayViewHeld(). item_normal() isn't applied to this query.
+                if ((intval($item['item_blocked']) || intval($item['item_delayed']))
+                    && !$this->mayViewHeld($item, $profile_uid, $ob_hash)) {
+                    Response::error(404, $label . ' not found');
+                }
                 $root = $this->formatCollectionItem($item, $ob_hash, $nick);
             } else {
                 $comments[] = $this->formatCollectionItem($item, $ob_hash, $nick);
@@ -256,6 +262,12 @@ trait ItemCollection
         Response::send([static::COLL_NAME => $root, 'comments' => $comments]);
     }
 
+    /** Who may open a held item: the owner and its author (Articles adds its reviewers). */
+    private function mayViewHeld(array $item, int $profile_uid, string $ob_hash): bool
+    {
+        return local_channel() === $profile_uid || ($ob_hash && $item['author_xchan'] === $ob_hash);
+    }
+
     // -------------------------------------------------------------------------
     // GET /spa/<plural>/:nick
     // -------------------------------------------------------------------------
@@ -264,7 +276,8 @@ trait ItemCollection
         int    $profile_uid,
         string $ob_hash,
         string $permission_sql,
-        string $nick
+        string $nick,
+        array  $meta = []
     ): never {
         $itemspage = max(1, min(30, intval(get_pconfig(local_channel(), 'system', 'itemspage') ?: 10)));
         $offset    = max(0, intval($_GET['start'] ?? 0));
@@ -338,7 +351,9 @@ trait ItemCollection
             $this->hydrateInIdOrder($r, $ob_hash, $nick),
             $offset,
             $itemspage,
-            count($r)
+            count($r),
+            false,
+            $meta
         );
     }
 
@@ -467,6 +482,7 @@ trait ItemCollection
                 'address' => $item['author']['xchan_addr']           ?? '',
                 'url'     => $item['author']['xchan_url']            ?? '',
                 'hash'    => $item['author']['xchan_hash']           ?? '',
+                'network' => $item['author']['xchan_network']        ?? '',
                 'photo'   => [
                     'src'      => $item['author']['xchan_photo_m']        ?? '',
                     'mimetype' => $item['author']['xchan_photo_mimetype'] ?? '',
