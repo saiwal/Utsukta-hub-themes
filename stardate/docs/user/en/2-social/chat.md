@@ -18,7 +18,7 @@ Click a room name to enter it.
 ## Inside a Chatroom
 
 Once inside a room, you see:
-- **Message history** — scrollable log of recent messages
+- **Message history** — the most recent messages; scroll up (or click **Load older messages** at the top) for earlier ones
 - **Message input** — at the bottom, type and send
 - **Participant list** — the people button in the title bar shows who's in the room
 

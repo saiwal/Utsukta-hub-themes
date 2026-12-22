@@ -174,7 +174,7 @@ class ChatFed
             Response::error(404, 'Unknown hub');
 
         $body = ['room_url' => $room['url'], 'action' => $action, 'ts' => time()];
-        foreach (['after_id' => 'intval', 'limit' => 'intval', 'body' => 'strval', 'mimetype' => 'strval'] as $k => $cast)
+        foreach (['after_id' => 'intval', 'before_id' => 'intval', 'limit' => 'intval', 'body' => 'strval', 'mimetype' => 'strval'] as $k => $cast)
             if (isset($data[$k]))
                 $body[$k] = $cast($data[$k]);
         if (($data['presence'] ?? true) === false)

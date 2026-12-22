@@ -7,7 +7,7 @@
  *   GET  /spa/chat/:nick/acl-options  → connections + groups for create form
  *   GET  /spa/chat/:nick/:room_id     → room detail + presence
  *   POST /spa/chat/:nick/:room_id/send   → post message
- *   POST /spa/chat/:nick/:room_id/messages → fetch messages {after_id? | since?, limit, presence? (false = omit)}
+ *   POST /spa/chat/:nick/:room_id/messages → fetch messages {after_id? | before_id? | since?, limit, presence? (false = omit)}
  *   POST /spa/chat/:nick/:room_id/join    → enter room (set presence)
  *   POST /spa/chat/:nick/:room_id/leave   → leave room (clear presence)
  *   POST /spa/chat/:nick/new              → create chatroom (owner only)
@@ -544,6 +544,7 @@ class Chat
 
         $since   = notags(trim($body['since'] ?? ''));   // ISO datetime (second precision)
         $afterId = intval($body['after_id'] ?? 0);        // chat_id is monotonic: exact, no same-second misses
+        $beforeId = intval($body['before_id'] ?? 0);      // the page just older than this chat_id (scrollback)
         $limit   = max(1, min(100, intval($body['limit'] ?? 50)));
 
         // Keep the poller present: core's cron drops presence older than 3
@@ -563,6 +564,19 @@ class Chat
                 intval($afterId),
                 intval($limit)
             );
+        } elseif ($beforeId) {
+            $msgs = q(
+                "SELECT chat.*, xchan.xchan_name, xchan.xchan_photo_m, xchan.xchan_url, xchan.xchan_addr, xchan.xchan_network
+                 FROM chat
+                 LEFT JOIN xchan ON xchan.xchan_hash = chat.chat_xchan
+                 WHERE chat.chat_room = %d AND chat.chat_id < %d
+                 ORDER BY chat.chat_id DESC
+                 LIMIT %d",
+                intval($this->roomId),
+                intval($beforeId),
+                intval($limit)
+            );
+            if ($msgs) $msgs = array_reverse($msgs);
         } elseif ($since) {
             $msgs = q(
                 "SELECT chat.*, xchan.xchan_name, xchan.xchan_photo_m, xchan.xchan_url, xchan.xchan_addr, xchan.xchan_network

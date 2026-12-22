@@ -203,6 +203,16 @@ try {
     check('room messages as the signer', $c === 200 && ($j['data']['viewer_hash'] ?? '') === $sub['channel_hash']
         && in_array('chatfed room probe', array_column($j['data']['messages'] ?? [], 'body'), true));
     check('presence: false omits it', !array_key_exists('presence', $j['data'] ?? []));
+
+    // Scrollback: the page just older than an id, oldest first.
+    foreach (['two', 'three'] as $text)
+        $room($sub, 'send', ['body' => "chatfed page $text"]);
+    $ids = array_map('intval', array_column(q("SELECT chat_id FROM chat WHERE chat_room = %d ORDER BY chat_id ASC", $rid), 'chat_id'));
+    $page = fn(int $before, int $limit) => array_map('intval', array_column(
+        $room($sub, 'messages', ['before_id' => $before, 'limit' => $limit, 'presence' => false])[1]['data']['messages'] ?? [], 'id'));
+    check('before_id: the page just before it, oldest first', count($ids) >= 3 && $page(end($ids), 2) === array_slice($ids, -3, 2));
+    check('before_id: nothing before the first message', $page($ids[0], 2) === []);
+
     [$c, $j] = $room($sub, 'token');
     check('room token is 200 (a grant, or null without a sidecar)', $c === 200
         && ($j['data'] === null || ($j['data']['topics'] ?? null) === ["room:$rid"]));
