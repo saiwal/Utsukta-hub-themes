@@ -5,8 +5,8 @@ require_once('include/items.php');
 
 use App;
 use Utsukta\SpaCore\Api\Auth;
+use Utsukta\SpaCore\Api\Concerns\SetsConversationTarget;
 use Utsukta\SpaCore\Api\Response;
-use Zotlabs\Daemon\Master;
 
 /**
  * Scheduled (delayed-publish) posts — items stored with item_delayed = 1 by
@@ -16,6 +16,8 @@ use Zotlabs\Daemon\Master;
  */
 class Scheduled
 {
+    use SetsConversationTarget;
+
     // GET  /spa/scheduled           → list the local channel's pending posts
     // POST /spa/scheduled/publish   → { uuid } publish immediately
     // POST /spa/scheduled/delete    → { uuid } cancel (delete) a pending post
@@ -77,20 +79,27 @@ class Scheduled
             case 'publish':
                 // Mirror Daemon\Cron's delayed-publish step, but also pull the
                 // publish date forward — the item was slated for the future and
-                // would otherwise sort ahead of newer posts.
+                // would otherwise sort ahead of newer posts. Straight SQL:
+                // item_store_update() ignores these columns in its input.
+                $now = datetime_convert();
+                q("UPDATE item SET created = '%s', edited = '%s', commented = '%s', received = '%s', changed = '%s'
+                   WHERE id = %d",
+                    dbesc($now), dbesc($now), dbesc($now), dbesc($now), dbesc($now),
+                    intval($rows[0]['id'])
+                );
+                // "Disable comments" closes them at the publish time.
+                $closed = $rows[0]['comments_closed'] === $rows[0]['created'] ? $now : $rows[0]['comments_closed'];
                 xchan_query($rows);
                 $items = fetch_post_tags($rows);
                 $item = $items[0];
-                $now = datetime_convert();
                 $item['item_delayed'] = 0;
-                foreach (['created', 'edited', 'commented', 'received', 'changed'] as $f) {
-                    $item[$f] = $now;
-                }
+                $item['edited'] = $now;
+                $item['comments_closed'] = $closed;
                 $post = item_store_update($item);
                 if (empty($post['success'])) {
                     Response::error(500, 'Publish failed');
                 }
-                Master::Summon(['Notifier', 'wall-new', $post['item_id']]);
+                self::summonWithApproval('wall-new', $post);
                 Response::send(['published' => true]);
                 break;
 
