@@ -31,7 +31,7 @@ Themes section server के `view/theme` फ़ोल्डर में इं
 <!-- installing_new_themes -->
 ## नई थीम इंस्टॉल करना
 
-थीम का फ़ोल्डर server पर `view/theme/` (या `extend/theme/`) में रखें, फिर यह पेज reload करें।
+थीम का फ़ोल्डर server पर `view/theme/` (या `extend/theme/`) में रखें, फिर यह पेज reload करें। थीम repository के लिए `util/add_theme_repo` इस्तेमाल करें; Utsukta थीमों के लिए [Server पर इंस्टॉल करना](bare-metal) देखें।
 
 <!-- after_upgrading_this_interface -->
 ## इस इंटरफ़ेस के अपग्रेड के बाद

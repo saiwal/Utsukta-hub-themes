@@ -5,6 +5,13 @@
 <!-- contents -->
 ## विषय-सूची
 
+<!-- installation -->
+### इंस्टॉलेशन
+
+- [Docker](docker): hubzilla-docker image से इस इंटरफ़ेस वाला हब
+- [Server पर](bare-metal): Linux server पर Hubzilla, फिर Utsukta थीमें; मौजूदा हब में यह इंटरफ़ेस जोड़ने के लिए भी
+- [लाइव सेवा](live-sidecar): वैकल्पिक realtime सहायक प्रोग्राम, Docker के साथ और उसके बिना
+
 <!-- monitoring -->
 ### निगरानी
 

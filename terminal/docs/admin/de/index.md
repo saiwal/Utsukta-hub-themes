@@ -5,6 +5,13 @@ Dieses Handbuch behandelt den Admin-Bereich unter `/admin`. Er ist nur für Kont
 <!-- contents -->
 ## Inhalt
 
+<!-- installation -->
+### Installation
+
+- [Docker](docker): Ein Hub mit dieser Oberfläche aus dem Image hubzilla-docker
+- [Auf einem Server](bare-metal): Hubzilla auf einem Linux-Server, dann die Utsukta-Themes; auch um diese Oberfläche zu einem bestehenden Hub hinzuzufügen
+- [Live-Dienst](live-sidecar): Das optionale Echtzeit-Hilfsprogramm, mit und ohne Docker
+
 <!-- monitoring -->
 ### Überwachung
 

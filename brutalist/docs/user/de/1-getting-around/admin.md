@@ -149,4 +149,4 @@ funktioniert der Hub genau wie bisher.
 - **Live-Funktionen** legt fest, wofür er genutzt wird.
 - **Den Dienst betreiben** liefert fertige Einrichtung für deinen Server: einen systemd-Dienst und die Regel für nginx oder Apache. Dafür muss [Bun](https://bun.sh) installiert sein. Der Dienst enthält das Geheimnis des Hubs, halte ihn privat; **Neues Geheimnis** ersetzt es, danach muss der Dienst damit neu gestartet werden.
 
-Bei einer Docker-Installation (solidified-plus) ist der Dienst schon eingerichtet.
+Bei einer Docker-Installation (solidified-plus) ist der Dienst schon eingerichtet. Installation: siehe Admin-Handbuch, [Live-Dienst](/help/admin/live-sidecar).

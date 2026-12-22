@@ -31,7 +31,7 @@ Das Standard-Theme – für Besucher und für Nutzer, die keines gewählt haben 
 <!-- installing_new_themes -->
 ## Neue Themes installieren
 
-Leg den Ordner des Themes auf dem Server in `view/theme/` (oder `extend/theme/`) und lade diese Seite neu.
+Leg den Ordner des Themes auf dem Server in `view/theme/` (oder `extend/theme/`) und lade diese Seite neu. Für ein Theme-Repository nimm `util/add_theme_repo`; zu den Utsukta-Themes siehe [Installation auf einem Server](bare-metal).
 
 <!-- after_upgrading_this_interface -->
 ## Nach einem Upgrade dieser Oberfläche
