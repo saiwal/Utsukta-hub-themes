@@ -51,6 +51,10 @@ When you visit your own channel (`/channel/<your-nick>`), you can:
 The wall toolbar has a sort control on the left, with the view switcher and the
 compose / direct-message / search buttons grouped at the right.
 
+On your own channel you choose which layouts the switcher offers — Newspaper and
+Scrapbook too — in the Channel Feed widget's settings (edit mode, ⚙). With only one
+included, there is no switcher.
+
 A channel wall offers five orders:
 
 - **Latest** — newest posts first. The default.

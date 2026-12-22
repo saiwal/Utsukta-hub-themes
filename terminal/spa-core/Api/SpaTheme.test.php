@@ -40,6 +40,7 @@ touch("view/theme/$tmp/mod/spa.php");
 
 $routes  = Route::get();
 $allowed = Config::Get('system', 'allowed_themes', '');
+$sig     = Config::Get('spa', 'hooks_sig');
 // Every theme's hook rows, restored as-is in finally: a handover can land on
 // any spa-core theme, and deleting only $tmp's rows once left a second,
 // live hook set behind (every push and notice fired twice).
@@ -59,6 +60,17 @@ try {
     check("$me owns /spa", SpaTheme::owner() === $me && spaRoutes() === 1);
     check("$me has its hooks ($n)", hookRows($me) === $n);
 
+    // An update changed the table: one row missing, one no longer in it.
+    q("DELETE FROM hook WHERE hook = 'permissions_list' AND file LIKE '%s'", dbesc("view/theme/$me/hooks/%"));
+    register_hook('spa_gone', "view/theme/$me/hooks/gone.php", "{$me}_gone");
+    SpaTheme::sync();
+    check('sync leaves a known table alone', (bool) q("SELECT id FROM hook WHERE hook = 'spa_gone'"));
+    Config::Set('spa', 'hooks_sig', 'old');
+    SpaTheme::sync();
+    check('sync after an update adds and drops rows', hookRows($me) === $n
+        && !q("SELECT id FROM hook WHERE hook = 'spa_gone'")
+        && q("SELECT id FROM hook WHERE hook = 'permissions_list' AND file LIKE '%s'", dbesc("view/theme/$me/hooks/%")));
+
     Config::Set('system', 'allowed_themes', "$me,$tmp");
     SpaTheme::enable($tmp);
     check('second enable leaves owner', SpaTheme::owner() === $me && spaRoutes() === 1 && hookRows($tmp) === 0);
@@ -67,6 +79,9 @@ try {
     check('owner disable hands over route', SpaTheme::owner() === $tmp && spaRoutes() === 1);
     check('…and hooks', hookRows($me) === 0 && hookRows($tmp) === $n);
 
+    Config::Set('spa', 'hooks_sig', 'old');
+    SpaTheme::sync();
+    check('a non-owner copy never syncs', Config::Get('spa', 'hooks_sig') === 'old');
     SpaTheme::enable($me);
     check('re-enable of non-owner is a no-op', SpaTheme::owner() === $tmp && hookRows($me) === 0);
 
@@ -89,6 +104,7 @@ try {
     }
     Config::Set('system', 'routes', $routes);
     Config::Set('system', 'allowed_themes', $allowed);
+    $sig ? Config::Set('spa', 'hooks_sig', $sig) : Config::Delete('spa', 'hooks_sig');
     @unlink("view/theme/$tmp/mod/spa.php");
     @rmdir("view/theme/$tmp/mod");
     @rmdir("view/theme/$tmp");

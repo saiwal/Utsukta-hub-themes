@@ -27,17 +27,21 @@ The list is `SpaTheme::HOOKS` (`packages/spa-core/php/Api/SpaTheme.php`), one
 (`solidified_theme_admin_enable()` in `src/php/config.php` →
 `SpaTheme::enable()`), so:
 
-- **A new or changed row needs the theme re-enabled** on every existing hub
-  (Admin → Themes, disable + enable). Until then the hook simply doesn't fire,
-  and nothing reports the problem.
+- **A new, changed or dropped row registers itself after an update.** Enabling
+  stores a hash of the table (config `spa/hooks_sig`), and `Router::dispatch`
+  calls `SpaTheme::sync()`, which re-registers the owner's table when the hash
+  differs. The hooks fire from the *next* request on, and nothing happens until
+  someone opens the SPA. A row deleted from the database by hand isn't noticed:
+  disable + enable the owner. `ArticlePerms::migrate()` runs with it, but a
+  change to `migrate()` alone doesn't change the hash.
 - Only **one** enabled spa-core theme owns the hooks (and the `/spa` route).
   With two sets registered, every push, chat notice and forum notification
   would fire twice. On disable, ownership passes to the next enabled theme that
   ships `mod/spa.php`.
 
 Adding a hook: write `src/hooks/<file>.php` with `solidified_<fn>`, put the
-logic in a spa-core class, add the row to `SpaTheme::HOOKS`, re-enable the
-theme on ddev, and check it landed:
+logic in a spa-core class, add the row to `SpaTheme::HOOKS`, build, open the
+SPA on ddev, and check it landed:
 
 ```sh
 ddev mysql -e "select hook, file, fn from hook where file like '%solidified%'"
@@ -60,7 +64,7 @@ payload by reference and a literal is a PHP fatal. Assign it to a variable first
 | `encode_person` | `chatids.php` `chatids_encode_person` | `ChatAddresses::encodePerson` | Publishes a public profile's Matrix / Delta Chat addresses as ActivityPub actor fields. [Chat apps](chat-apps) |
 | `cron` | `cartsubs.php` `cartsubs_cron` | `Handlers\Cart::onCron` | Expires cart subscriptions and purges abandoned carts. [Cart](cart) |
 | `collect_public_recipients` | `grouponly.php` `grouponly_collect` | `GroupOnly::collect` | Narrows a group-only public post's delivery to the groups it mentions. [Group-only delivery](group-only-delivery) |
-| `permissions_list` | `articleperms.php` `articleperms_permissions_list` | `ArticlePerms::permissionsList` | Adds the `write_articles` permission (who may submit articles). Theme enable also runs `ArticlePerms::migrate()`, seeding it from `write_pages`. [Co-authored articles](article-coauthoring) |
+| `permissions_list` | `articleperms.php` `articleperms_permissions_list` | `ArticlePerms::permissionsList` | Adds the `write_articles` permission (who may submit articles). Registration also runs `ArticlePerms::migrate()`, seeding it from `write_pages`. [Co-authored articles](article-coauthoring) |
 | `chat_post` | `live.php` `live_chat_post` | `Live::onChatPost` | Live layer: `chat` on `room:<id>` and the owner's `user:<hash>`, sent at request shutdown (core fires the hook *before* inserting the row). Returns at once without the sidecar. [Live protocol](live-protocol) |
 | `item_stored` | `live.php` `live_item_stored` | `Live::onItemStored` | Live layer: `dm` on the local channel's `user:<hash>` for a stored DM copy (`item_private = 2`), sent or received. |
 | `enotify_store_end` | `live.php` `live_notify` | `Live::onNotify` | Live layer: `notify` on the recipient's `user:<hash>`. |

@@ -20,8 +20,7 @@ only to the mentioned groups.
   `spa_grouponly` to `item.postopts`, then summons the Notifier itself. With
   no group mentioned it is an ordinary public post.
 - The `collect_public_recipients` hook (`hooks/grouponly.php` →
-  `GroupOnly::collect()`, registered by `SpaTheme::HOOKS`, so **re-enable the
-  theme**) replaces "all connections" with those groups. Core passes the
+  `GroupOnly::collect()`, registered by `SpaTheme::HOOKS`) replaces "all connections" with those groups. Core passes the
   thread top for comments, so your comments in the thread stay group-only too.
   pubcrawl still adds the activity's `to` mentions, so a mentioned person is
   delivered to as well.

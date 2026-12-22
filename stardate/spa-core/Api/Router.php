@@ -102,6 +102,8 @@ class Router
         // Decode percent-encoded segments (needed for mid values in /spa/item/:mid/*)
         \App::$argv = array_map('urldecode', \App::$argv);
 
+        SpaTheme::sync();
+
         $resource = \App::$argv[1] ?? null;
 
         if (!$resource) {

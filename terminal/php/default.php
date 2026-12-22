@@ -3,7 +3,7 @@
 /**
  * * Name: default
  *   * Description: Terminal default
- *   * Version: 1.0RC2
+ *   * Version: 1.0 RC2
  *   * Author: Saiwal
  *   * Maintainer: Saiwal
  *   * ContentRegion: aside, right_aside_wrapper

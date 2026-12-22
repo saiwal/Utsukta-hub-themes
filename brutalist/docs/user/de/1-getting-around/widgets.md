@@ -63,7 +63,7 @@ Jede Änderung (hinzufügen, entfernen, umsortieren oder konfigurieren) wird sof
 
 <!-- widget_overview -->
 
-Widgets mit einem ⚙ im Bearbeitungsmodus haben eigene Einstellungen: Kategorien, Tags, Archiv, Artikel-Teaser, RSS-Feed, HTML-Block, Uhr, Pomodoro, Wetter, Einbettung, Menüleiste, Menüliste, Linkliste, Termin-Karte, Karten-Schaukasten, Shop-Artikelkarte, Zeitungs-Feed, Chatroom-Karte, Fotoalbum-Leiste, Foto-Diaschau, Beiträge einer gespeicherten Suche, Gefilterte Beiträge, Nachrichten und Leistung. Die Beschreibung jedes Widgets unten sagt, was du einstellen kannst.
+Widgets mit einem ⚙ im Bearbeitungsmodus haben eigene Einstellungen: Kategorien, Tags, Archiv, Artikel-Teaser, RSS-Feed, HTML-Block, Uhr, Pomodoro, Wetter, Einbettung, Menüleiste, Menüliste, Linkliste, Termin-Karte, Karten-Schaukasten, Shop-Artikelkarte, Kanal-Feed, Chatroom-Karte, Fotoalbum-Leiste, Foto-Diaschau, Beiträge einer gespeicherten Suche, Gefilterte Beiträge, Nachrichten und Leistung. Die Beschreibung jedes Widgets unten sagt, was du einstellen kannst.
 
 
 <!-- widget_overview -->
@@ -82,11 +82,11 @@ Widgets mit einem ⚙ im Bearbeitungsmodus haben eigene Einstellungen: Kategorie
 | article teaser        | channel, profile, articles                     | right                                      | -      | ✅       |
 | bookmarked rooms      | chat*                                          | right                                      | -      | -        |
 | categories            | articles, cards, channel, profile, notepad     | right, footer                              | -      | -        |
+| channel feed          | channel                                        | contentTop                                 | -      | -        |
 | chat room card        | channel, profile, chat                         | right                                      | -      | ✅       |
 | clock                 | any                                            | right, contentTop                             | -      | ✅       |
 | connections           | channel, profile                               | right                                      | -      | -        |
 | contact card          | any                                            | right                                      | -      | -        |
-| chronological feed    | channel                                        | contentTop                                 | -      | -        |
 | direct message panel  | hq*                                            | contentTop                                    | -      | -        |
 | drafts                | articles, hq, wiki, webpages, notepad, network | right                                      | -      | -        |
 | embed                 | any                                            | right, contentTop, footer                     | -      | ✅       |
@@ -101,7 +101,6 @@ Widgets mit einem ⚙ im Bearbeitungsmodus haben eigene Einstellungen: Kategorie
 | menu_tree             | any                                            | right, footer                              | -      | ✅       |
 | my subscriptions      | cart*, channel, profile                        | right                                      | -      | -        |
 | navigation tree       | help*                                          | right                                      | -      | -        |
-| newspaper feed        | channel                                        | contentTop                                 | -      | -        |
 | notices panel         | hq                                             | contentTop                                    | -      | -        |
 | notifications         | any                                            | right                                      | ✅     | -        |
 | pinned chat rooms     | any                                            | right                                      | ✅     | -        |
@@ -117,13 +116,11 @@ Widgets mit einem ⚙ im Bearbeitungsmodus haben eigene Einstellungen: Kategorie
 | rss                   | any                                            | right                                      | -      | ✅       |
 | saved search          | network                                        | right                                      | -      | -        |
 | scheduled posts       | any (hq*)                                      | right                                      | -      | -        |
-| scrapbook feed        | channel                                        | contentTop                                 | -      | -        |
 | service_classes       | siteinfo*                                      | contentTop                                 | -      | -        |
 | shop item card        | channel, profile, cart                         | right                                      | -      | ✅       |
 | shop subscribers      | cart*, channel                                 | right                                      | -      | -        |
 | tags                  | articles, cards, channel, profile, notepad     | right, footer                              | -      | -        |
 | themes info           | siteinfo*                                      | contentTop                                 | -      | -        |
-| timeline feed         | channel                                        | contentTop                                 | -      | -        |
 | upcoming events       | hq*                                            | contentTop                                    | -      | -        |
 | usage quotas          | hq                                             | contentTop                                    | -      | -        |
 | welcome               | hq*                                            | header                                     | -      | -        |
@@ -149,7 +146,7 @@ Zeigt die Aktivität eines Kanals (verfasste Beiträge) als Heatmap. Eine Aktivi
 
 ### Bonsai
 
-Die zweite Ansicht der Aktivitäts-Heatmap: Öffne im Bearbeitungsmodus die Einstellungen des Widgets und wähle unter *Ansicht* den *Bonsai*. Auf HQ startet es als Bonsai. Ein kleiner ASCII-Bonsai, der mit den Beiträgen des Kanals wächst. Seine Form ist für jeden Kanal eigen, er wächst mit dem Alter des Kanals (anfangs ein Setzling, nach etwa drei Jahren ausgewachsen), die Beiträge des Jahres lassen ihn etwas mehr verzweigen, die letzten 30 Tage bestimmen, wie dicht sein Laub ist, und die Blätter folgen der Jahreszeit. Nach einem ruhigen Monat ist er kahl, aber er stirbt nie.
+Die zweite Ansicht der Aktivitäts-Heatmap: Öffne im Bearbeitungsmodus die Einstellungen des Widgets und wähle unter *Ansicht* den *Bonsai*. Auf HQ und ganz oben in der rechten Seitenleiste der Kanalseite startet es als Bonsai. Ein kleiner ASCII-Bonsai, der mit den Beiträgen des Kanals wächst. Seine Form ist für jeden Kanal eigen, er wächst mit dem Alter des Kanals (anfangs ein Setzling, nach etwa drei Jahren ausgewachsen), die Beiträge des Jahres lassen ihn etwas mehr verzweigen, die letzten 30 Tage bestimmen, wie dicht sein Laub ist, und die Blätter folgen der Jahreszeit. Nach einem ruhigen Monat ist er kahl, aber er stirbt nie.
 <!-- addons_info -->
 
 ### Addons-Info
@@ -252,6 +249,20 @@ Diese Einstellungen liegen im Bearbeitungsmodus unter dem ⚙ (**Konfigurieren**
 ### Kanal-Aktivität
 
 Deine neuesten Artikel, Karten, Webseiten, Wiki-Seiten, Dateien und Fotos an einem Ort, ein Tab pro Art. Klick einen Eintrag an, um ihn zu öffnen, oder die Überschrift des Tabs, um die App zu öffnen. Tabs für nicht installierte Apps sind ausgeblendet.
+<!-- channel_feed -->
+
+### Kanal-Feed
+
+Die Beiträge des Kanals. Klick im Bearbeitungsmodus auf das ⚙ (**Konfigurieren**) des Widgets und wähle die **Enthaltenen Darstellungen**:
+
+- **Feed** – ganze Beiträge untereinander
+- **Raster** – ein Mauerwerk-Raster aus Karten
+- **Liste** – kompakte Zeilen
+- **Zeitstrahl** – eine senkrechte Zeitleiste
+- **Zeitung** – eine Titelseite mit Zeitungskopf; unter **Rubriken** wählst du die Kategorien, die eine eigene Rubrik mit ihren neuesten Beiträgen bekommen
+- **Sammelalbum** – eine bildbetonte Darstellung rund um das erste Foto jedes Beitrags
+
+Sind zwei oder mehr ausgewählt, zeigt die Werkzeugleiste einen Umschalter, und die Wahl jedes Besuchers wird auf seinem Gerät gemerkt. Ist nur eine ausgewählt, zeigt der Kanal immer diese Darstellung, ohne Umschalter. Solange du nichts änderst, sind Feed, Raster, Liste und Zeitstrahl enthalten.
 <!-- chat_room_card -->
 
 ### Chatroom-Karte
@@ -283,11 +294,6 @@ Zeigt ein Raster der Verbindungen des Kanals (mit Fotos und Namen) und einen Lin
 ### Kontaktkarte
 
 Eine Mini-Profilübersicht des Kanals der aktuellen Seite – Foto, Name, Ort und eine Verbinden-Schaltfläche –, mit denselben Daten wie im vollen Profilkopf.
-<!-- chronological_feed -->
-
-### Chronologischer Feed
-
-Der Standard-Beitragsstream des Kanals, nach Datum sortiert, mit einem Umschalter zwischen Listen-, Feed- und Mauerwerk-Darstellung. Das ist das übliche Feed-Widget auf einer Kanalseite, sofern nicht die Zeitungs-, Zeitleisten- oder Sammelalbum-Darstellung genutzt wird.
 <!-- direct_message_panel -->
 
 ### Direktnachrichten-Feld
@@ -398,14 +404,6 @@ Deine eigenen Abonnements im Shop des Kanals, den du gerade ansiehst: was du abo
 ### Navigation
 
 Aufklappbarer Inhaltsverzeichnis-Baum zum Durchstöbern der Dokumentationsbereiche und -seiten, der beim Lesen deine aktuelle Position hervorhebt.
-<!-- newspaper_feed -->
-
-### Zeitungs-Feed
-
-Zeigt die Beiträge des Kanals nach Kategorien in Rubriken gruppiert, jede mit ihren neuesten paar Beiträgen – wie eine Zeitungstitelseite, nach Themen statt als eine chronologische Liste.
-
-Im Bearbeitungsmodus klickst du auf das ⚙ (**Konfigurieren**) des Widgets, um es zu ändern: hake die Kategorien an, die als **Rubriken** erscheinen sollen. Sie erscheinen in der Reihenfolge, in der du sie anhakst.
-
 <!-- notices_panel -->
 
 ### Hinweis-Feld
@@ -497,11 +495,6 @@ Die neuesten Beiträge, die zu einer deiner gespeicherten Suchen passen (speiche
 ### Geplante Beiträge
 
 Zeigt Beiträge, die du zur verzögerten Veröffentlichung eingeplant hast, mit ihrem geplanten Zeitpunkt. Das Widget bleibt verborgen, wenn gerade nichts geplant ist.
-<!-- scrapbook_feed -->
-
-### Sammelalbum-Feed
-
-Zeigt die Beiträge des Kanals als bildbetontes Mauerwerk-Sammelalbum und holt das erste Foto jedes Beitrags hervor, für eine visuelle Darstellung im Pinterest-Stil.
 <!-- service_classes -->
 
 ### Diensteklassen
@@ -541,11 +534,6 @@ Die Hashtags, die in den Beiträgen des Kanals vorkommen. Ein Klick filtert dara
 
 Diese Einstellungen liegen im Bearbeitungsmodus unter dem ⚙ (**Konfigurieren**) des Widgets. Jede Kopie behält ihre eigenen.
 
-<!-- timeline_feed -->
-
-### Zeitleisten-Feed
-
-Zeigt die Beiträge des Kanals als senkrechte Zeitleiste, chronologisch gruppiert und geordnet.
 <!-- upcoming_events -->
 
 ### Anstehende Termine

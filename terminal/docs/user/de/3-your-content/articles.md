@@ -61,6 +61,36 @@ Ein Artikel kann mehrere Autorinnen und Autoren haben. Öffne beim Bearbeiten de
 
 > **Hinweis:** Wird der Artikel auf den klassischen Hubzilla-Seiten bearbeitet (zum Beispiel mit dem Theme redbasic), werden die Liste der Mitwirkenden und ihre Nennung zurückgesetzt. Der Verlauf bleibt erhalten.
 
+## Ein Magazin betreiben
+
+Dein Kanal kann Artikel anderer veröffentlichen, wie ein Magazin: Beitragende schreiben, du und deine Prüfer entscheiden, was erscheint. Wer schreibt, wird als Autorin oder Autor genannt, „in“ deinem Kanal.
+
+**Einrichten**
+
+1. **Lege fest, wer einreichen darf.** Gib diesen Personen die Berechtigung, Artikel bei deinem Kanal einzureichen (**Can submit articles to my channel**), zum Beispiel über eine Rolle unter **Kontaktrollen**.
+2. **Wähle deine Prüfer** (optional). Nimm sie in eine Privatsphäre-Gruppe auf und wähle diese unter **Einstellungen → Integrationen → Artikel** (Zahnrad) → **Prüfer**. Ohne Gruppe prüfst nur du.
+
+> **Hinweis:** Jeder Prüfer kann allein veröffentlichen, auch einen eigenen Artikel. Nimm nur Personen auf, denen du das anvertraust.
+
+**Einen Artikel einreichen** (Beitragende)
+
+Öffne die Artikelseite des Magazins, wähle **Neuer Artikel** und speichere. Der Artikel **wartet auf Freigabe**; bis zur Veröffentlichung sehen ihn nur du, der Kanalinhaber und die Prüfer. Du kannst ihn weiter bearbeiten. Bilder lassen sich hier nicht hochladen, aber du kannst anderswo gespeicherte verlinken, etwa aus deiner eigenen Cloud.
+
+**Einen Artikel prüfen**
+
+Öffne ihn auf der Artikelseite; der Kanalinhaber findet ihn auch in der **Moderationswarteschlange**. Im Bereich **Prüfung** können Prüfer:
+
+- **Kommentieren**: den ganzen Artikel, oder nur im Text markierte Wörter. Die Autorin oder der Autor kann antworten.
+- **Änderungen anfordern**, mit einer Notiz. Danach wird der Artikel überarbeitet und mit **Erneut einreichen** zurückgeschickt.
+- **Freigeben und veröffentlichen**. Die Prüfung bleibt privat: Leser sehen ihre Kommentare nie.
+- **Ablehnen**. Der Artikel bleibt bei der Autorin oder dem Autor und kann überarbeitet **erneut eingereicht** werden.
+
+Alle Beteiligten werden außerdem in einem privaten Beitrag „Review: …“ benachrichtigt und können dort aus ihrem eigenen Stream antworten.
+
+**Nach der Veröffentlichung**
+
+Die Autorin oder der Autor kann den Artikel weiterhin direkt korrigieren, ohne neue Prüfung. Der Kanalinhaber wird darüber benachrichtigt und kann über **Verlauf** eine frühere Version zurückholen. Um Artikel zu einer Ausgabe zu bündeln, fügt der Kanalinhaber sie derselben **Serie** hinzu.
+
 <!-- visiting_someone_elses_articles -->
 ## Die Artikel von jemand anderem lesen
 

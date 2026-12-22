@@ -153,8 +153,7 @@ webhooks; nothing here stores a payment method.
 ## Cron
 
 The theme registers one `cron` hook (`src/hooks/cartsubs.php` →
-`Cart::onCron()`, listed in `SpaTheme::HOOKS`, so an existing hub must
-re-enable the theme):
+`Cart::onCron()`, listed in `SpaTheme::HOOKS`):
 
 - `expireSubscriptions()`: ends every subscription whose `sub_nexttrigger` has
   passed, across all sellers.

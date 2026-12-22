@@ -54,6 +54,36 @@ An article can have more than one author. While editing your article, open **Edi
 
 > **Note:** Editing the article on the classic Hubzilla pages (for example with the redbasic theme) resets its editor list and its co-author credits. The history is kept.
 
+## Running a Magazine
+
+Your channel can publish other people's articles, like a magazine: contributors write, your reviewers help you check them, and you decide what goes out. The writer is named as the author, "in" your channel.
+
+**Set it up**
+
+1. **Choose who may submit.** Give them the permission **Can submit articles to my channel**, for example through a role under **Contact Roles**.
+2. **Choose your reviewers** (optional). Put them in a privacy group, then pick it under **Settings → Integrations → Articles** (gear icon) → **Reviewers**. Without a group, only you review.
+
+> **Note:** Reviewers can comment and ask for changes. Only you, the channel's owner, can publish or decline.
+
+**Submit an article** (contributors)
+
+Open the magazine's Articles page, press **New article** and save. The article waits as **Awaiting approval**; until it's published, only you, the channel's owner and the reviewers can see it. You can keep editing meanwhile. Pictures can't be uploaded here, but you can link ones stored elsewhere, such as in your own cloud.
+
+**Review an article**
+
+Open it from your Articles page; the owner also finds it in the **Moderation Queue**. In the **Review** panel, reviewers can:
+
+- **Comment** on the whole article, or select words in the text to comment on just those. The author can answer.
+- **Request changes**, with a note, on the whole article or on words you selected. The author edits and presses **Resubmit**.
+- **Approve and publish** (the channel's owner only). The review stays private: readers never see its comments.
+- **Decline** (the channel's owner only). The author keeps the article, and can rework it and press **Resubmit**.
+
+The author and the reviewers are also told in a private post called "Review: …", and can answer there from their own stream.
+
+**After it's published**
+
+The author can still correct their article directly, without a new review. The channel's owner gets a notification when that happens, and can bring back an earlier version from **History**. To gather articles into an issue, the owner adds them to the same **series**.
+
 ## Visiting Someone Else's Articles
 
 Navigate to `/articles/<their-nick>` to see their published articles. Only public articles are visible to visitors.

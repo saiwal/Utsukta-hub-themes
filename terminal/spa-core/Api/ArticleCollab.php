@@ -145,9 +145,9 @@ class ArticleCollab
     /**
      * Record the version a save just stored. The first save also records the
      * version it replaced, so the article as it was before history began can
-     * be restored too.
+     * be restored too. False when the save changed no text.
      */
-    public static function record(array $orig, array $saved, string $by): void
+    public static function record(array $orig, array $saved, string $by): bool
     {
         $uid  = intval($orig['uid']);
         $uuid = $orig['uuid'];
@@ -172,7 +172,7 @@ class ArticleCollab
         $same = fn(array $a) => $a['title'] === ($saved['title'] ?? '') && $a['body'] === ($saved['body'] ?? '')
             && $a['summary'] === ($saved['summary'] ?? '') && $a['mimetype'] === ($saved['mimetype'] ?? '');
         if ($same($last))
-            return;   // an ACL, slug or series change: no new text to keep
+            return false;   // an ACL, slug or series change: no new text to keep
         // One person saving again within minutes (a co-editing session) amends
         // their revision rather than flooding the list — unless it's the seed.
         if (count($h) > 1 && $last['by'] === $by && strtotime($now) - strtotime($last['at']) < self::MERGE_SECS)
@@ -183,6 +183,7 @@ class ArticleCollab
         while (count($h) > 1 && strlen($json = json_encode($h)) > self::HISTORY_SIZE)
             array_shift($h);
         self::writeHistory($uid, $uuid, json_encode($h));
+        return true;
     }
 
     private static function writeHistory(int $uid, string $uuid, string $json): void
@@ -211,14 +212,18 @@ class ArticleCollab
      * type, NOTIFY_WALL, is stored already seen (no badge) and worded "posted
      * to your wall". enotify_store_end still runs, so Web Push and the live
      * layer fire as for any notice. No email (core's mailer is inside submit()).
+     * $once: skip it while the same notice is still unread.
      */
-    public static function notice(int $uid, string $from, string $template, string $link): void
+    public static function notice(int $uid, string $from, string $template, string $link, bool $once = false): void
     {
         $x  = q("SELECT xchan_name, xchan_url, xchan_photo_s FROM xchan WHERE xchan_hash = '%s' LIMIT 1", dbesc($from));
         $ch = channelx_by_n($uid);
         if (!$x || !$ch)
             return;
         $msg = sprintf($template, '[zrl=' . $x[0]['xchan_url'] . ']' . $x[0]['xchan_name'] . '[/zrl]');
+        if ($once && q("SELECT id FROM notify WHERE uid = %d AND otype = 'spa_article' AND seen = 0 AND link = '%s' AND msg = '%s' LIMIT 1",
+            $uid, dbesc($link), dbesc($msg)))
+            return;
         $d = [
             'hash' => $from, 'xname' => $x[0]['xchan_name'], 'url' => $x[0]['xchan_url'], 'photo' => $x[0]['xchan_photo_s'],
             'created' => datetime_convert(), 'msg' => $msg, 'aid' => intval($ch['channel_account_id']), 'uid' => $uid,

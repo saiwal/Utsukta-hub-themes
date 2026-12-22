@@ -9,7 +9,8 @@ namespace Utsukta\SpaCore\Api;
  * picks (pconfig spa/article_reviewers = its pgrp.hash), checked live like
  * editor groups. A held article is item_blocked ITEM_MODERATED while under
  * review and ITEM_BLOCKED once declined (it leaves the Moderate queue but
- * stays with its author, who can still read and delete it).
+ * stays with its author, who can still read, rework, resubmit and delete it).
+ * Only the owner approves or declines; the group comments and asks for changes.
  *
  * The log is one pconfig row of the owner per article (cat CAT, k = uuid),
  * direct SQL for the reason ArticleCollab keeps history there: iconfig would
@@ -149,7 +150,7 @@ final class ArticleReview
         return (string) preg_replace(self::MARKER_RE, '', $body);
     }
 
-    /** Publish a held article: the owner or a reviewer said yes. */
+    /** Publish a held article: the owner said yes (only they may). */
     public static function approve(array $item, string $by, string $text = ''): void
     {
         // The review's anchors never reach the published text.
@@ -160,7 +161,23 @@ final class ArticleReview
         self::notifyAuthor($item, $by, t('%1$s approved %2$s'), $text);
     }
 
-    /** Decline a held article: out of the queue, still the author's to read and delete. */
+    /** The author sends it back in, after changes were asked or a decline: under review again. */
+    public static function resubmit(array $item, string $by, string $text = ''): void
+    {
+        q("UPDATE item SET item_blocked = %d WHERE id = %d", intval(ITEM_MODERATED), intval($item['id']));
+        self::add(intval($item['uid']), $item['uuid'], $by, 'resubmitted', $text);
+        self::notifyReviewers($item, $by, t('%1$s resubmitted %2$s for review'), $text);
+    }
+
+    /** Tell the owner its author changed a published article: one unread notice at a time. */
+    public static function noticeLiveEdit(array $item, string $by): void
+    {
+        $ch = channelx_by_n(intval($item['uid']));
+        if ($ch)
+            self::noticeOwner($ch, $item, $by, t('%1$s edited the published article %2$s'), true);
+    }
+
+    /** Decline a held article: out of the queue, still the author's to rework or delete. */
     public static function decline(array $item, string $by, string $text = ''): void
     {
         q("UPDATE item SET item_blocked = %d WHERE id = %d", intval(ITEM_BLOCKED), intval($item['id']));
@@ -256,12 +273,12 @@ final class ArticleReview
                 $uid, self::CAT, dbesc('post:' . $item['uuid']), dbesc($arr['mid']));
     }
 
-    private static function noticeOwner(array $ch, array $item, string $by, string $template): void
+    private static function noticeOwner(array $ch, array $item, string $by, string $template, bool $once = false): void
     {
         $link  = z_root() . '/articles/' . $ch['channel_address'] . '/' . $item['uuid'];
         $title = $item['title'] !== '' ? Response::decodeEntities($item['title']) : t('an article');
         ArticleCollab::notice(intval($ch['channel_id']), $by,
-            str_replace('%2$s', '[zrl=' . $link . ']' . str_replace('%', '%%', $title) . '[/zrl]', $template), $link);
+            str_replace('%2$s', '[zrl=' . $link . ']' . str_replace('%', '%%', $title) . '[/zrl]', $template), $link, $once);
     }
 
     /**

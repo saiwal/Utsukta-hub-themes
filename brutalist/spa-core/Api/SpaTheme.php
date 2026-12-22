@@ -29,7 +29,6 @@ final class SpaTheme
         ['collect_public_recipients', 'grouponly', 'grouponly_collect'],
         ['permissions_list', 'articleperms', 'articleperms_permissions_list'],
         // The live layer: each returns at once unless Admin → Live is on and the sidecar runs.
-        // Saving Admin → Live re-registers these, so no theme re-enable is needed for them.
         ['chat_post', 'live', 'live_chat_post'],
         ['item_stored', 'live', 'live_item_stored'],
         ['enotify_store_end', 'live', 'live_notify'],
@@ -71,15 +70,45 @@ final class SpaTheme
         }
     }
 
+    /**
+     * Router::dispatch, every /spa request: registers the table again when an
+     * update changed it, so nobody has to re-enable the theme. The new hooks
+     * fire from the next request on (core loaded them before this ran).
+     */
+    public static function sync(): void
+    {
+        $o = self::owner();
+        // Only the owner's own copy may judge: another theme's older table would fight it.
+        if ($o === null || !str_contains(__DIR__, "/$o/")) return;
+        if (Config::Get('spa', 'hooks_sig') !== self::sig($o)) self::set($o, true);
+    }
+
+    private static function sig(string $t): string
+    {
+        return md5($t . json_encode(self::HOOKS));
+    }
+
     private static function set(string $t, bool $on): void
     {
         $on ? Route::register("view/theme/$t/mod/spa.php", 'spa')
             : Route::unregister("view/theme/$t/mod/spa.php", 'spa');
+        $keep = [];
         foreach (self::HOOKS as [$hook, $file, $fn]) {
-            $on ? register_hook($hook, "view/theme/$t/hooks/$file.php", "{$t}_$fn")
-                : unregister_hook($hook, "view/theme/$t/hooks/$file.php", "{$t}_$fn");
+            $row = [$hook, "view/theme/$t/hooks/$file.php", "{$t}_$fn"];
+            if ($on) {
+                register_hook(...$row);
+                $keep[] = $row;
+            }
+        }
+        // Everything else under the theme's hooks/: all of it on disable, rows
+        // since dropped from the table on enable.
+        foreach (q("SELECT * FROM hook WHERE file LIKE '%s'", dbesc("view/theme/$t/hooks/%")) ?: [] as $h) {
+            if (!in_array([$h['hook'], $h['file'], $h['fn']], $keep, true))
+                q("DELETE FROM hook WHERE id = %d", intval($h['id']));
         }
         // Seeds write_articles from write_pages and write_cards' limit row; insert-only, so safe on every enable.
-        if ($on) ArticlePerms::migrate();
+        if (!$on) return;
+        ArticlePerms::migrate();
+        Config::Set('spa', 'hooks_sig', self::sig($t));   // last: a failed run is retried
     }
 }

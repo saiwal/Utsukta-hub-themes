@@ -845,10 +845,6 @@ class Admin
                 Config::Set('system', 'blacklisted_sites', array_values(array_merge($list, [$host])));
             Response::send(['status' => 'ok']);
         }
-        // Register the live hooks on hubs that enabled the theme before they existed
-        // (idempotent: SpaTheme re-registers its whole table).
-        if (($owner = \Utsukta\SpaCore\Api\SpaTheme::owner()) !== null)
-            \Utsukta\SpaCore\Api\SpaTheme::enable($owner);
         Response::send(['status' => 'ok']);
     }
 
@@ -1224,6 +1220,15 @@ class Admin
                 $allowed_list = array_values(array_filter($allowed_list, fn($t) => $t !== $name));
             } else {
                 $allowed_list[] = $name;
+            }
+
+            // As core's Admin/Themes does, and before the save: the theme's own
+            // enable/disable registers or drops its routes and hooks (SpaTheme).
+            $cfg = "view/theme/$name/php/config.php";
+            if (is_file($cfg)) {
+                require_once($cfg);
+                $fn = $name . '_theme_admin_' . (in_array($name, $allowed_list) ? 'enable' : 'disable');
+                if (function_exists($fn)) $fn();
             }
 
             Config::Set('system', 'allowed_themes', implode(',', $allowed_list));

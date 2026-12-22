@@ -469,6 +469,21 @@ Two consequences worth knowing:
 
 The old `slots: { right: [loader] }` module field is deprecated and **ignored** by the registry (a console warning fires if non-empty). Migrate to `widgets`.
 
+## Retired widgets: `channel.feed_<layout>`
+
+The channel feed used to be seven widgets, one per layout. It is now one,
+`channel.feed`, whose config lists the layouts to include:
+`{ "views": ["masonry", "newspaper"], "categories": ["news"] }` (`categories` are
+the newspaper's sections). One view hides the switcher; no `views` means
+feed, masonry, list and timeline (`src/modules/channel/feed-views.ts`).
+
+Saved layouts still hold the old ids, so `parseEntry()` rewrites them through
+`RETIRED_WIDGETS` in `widget-layout.ts` (`channel.feed_newspaper` →
+`channel.feed` with `views: ["newspaper"]`, keeping its categories and width);
+the next save stores the new form. Layout templates and visitors' views use the
+same parser. The TUI mirrors the map in `tui/widgets.rs` (`retired`). To fold
+another widget into one, add a row there and in the TUI — never just drop an id.
+
 ## Retired slot: `gridTop`
 
 `gridTop` used to sit between `header` and `contentTop` and packed its widgets

@@ -571,8 +571,8 @@ Files (`/cloud`) is out of scope: no live features planned (decided 2026-12-15).
 
 - [x] Hooks (`hooks/live.php`, three `SpaTheme::HOOKS` rows): `chat_post` → `room:<id>` + owner's
       `user:`, sent at request shutdown because core fires the hook before inserting the row;
-      `item_stored` (`item_private = 2`) → `dm`; `enotify_store_end` → `notify`. Saving Admin → Live
-      re-registers the hook table, so existing hubs need no theme re-enable.
+      `item_stored` (`item_private = 2`) → `dm`; `enotify_store_end` → `notify`. `SpaTheme::sync()`
+      registers them after an update, so existing hubs need no theme re-enable.
 - [x] `Chat.php`: `after_id` on messages (closes SERVER-GAPS G3 item 3); `presence` published on
       join/leave; the poll now refreshes `chatpresence.cp_last` (before, core's cron dropped an SPA
       chatter after 3 minutes — a pre-existing bug).
@@ -1033,7 +1033,7 @@ other direction: fediverse users posting *into* a Hubzilla group.
   (default 2).
 - The relayed copy keeps the group's own `view_stream` scope, so a public forum stays public —
   Lemmy needs that.
-- New hook row in `SpaTheme::HOOKS` → re-enable the theme on every hub.
+- New hook row in `SpaTheme::HOOKS`: registers itself after an update (`SpaTheme::sync()`).
 
 **Better place: pubcrawl, not a spa-core hook.** spa-core has no hook before `Activity::store`,
 so a post the group has no `send_stream` for is gone before any theme code sees it. pubcrawl's
@@ -1139,3 +1139,201 @@ What Hubzilla needs:
   inside a `[share]`, or over `max_tagged_forums` → not relayed; group setting off → not relayed.
 
 
+
+## ActivityPub features to port from Forte
+
+**Status: planned, not started.** Forte (`../forte`, Mike Macgirvin's fork of the same lineage,
+v26.12.21) has ActivityPub in core (`src/Lib/Activity.php`, `src/Lib/ActivityPub.php`,
+`src/Module/Inbox.php`) and is ahead of Hubzilla core + pubcrawl in a few places. This entry lists
+what is worth porting, split by where it can live. Studied 2026-12-21.
+
+### Design decisions already made
+
+- **Port features, not the implementation.** Forte's `Activity.php` depends on 19 `Code\…`
+  classes and on schema Hubzilla lacks (`xchan_type`, `item.replyto`/`approved`/`sender`,
+  `abook_rself`, `hubloc_openwebauth`); its xchan hashes are `did:key` based, so a transplant
+  would re-key every connection. Core's `Activity.php` also builds Zot6 packets, so swapping it
+  changes Hubzilla↔Hubzilla federation too.
+- **Don't port Forte's relayed-Announce check.** `Inbox.php:161-169` (commit `ff96cc1a3`, the same
+  advisory as hzaddons `a4b5a0e2`) 403s a Lemmy relay whose actor is already known and accepts
+  an unknown actor unverified. The `pubcrawl-fix-for-lemmy` branch (fetch the activity from its
+  origin) is better on both counts.
+- **Keep LD signatures.** Forte dropped `RsaSignature2017` verification; Mastodon still uses it
+  on forwarded replies.
+- Skip portable identities, nomadic locations and the Nomad protocol: they come with Forte's schema.
+
+### In spa-core (hooks, no pubcrawl change)
+
+Outbound through core's `encode_item` (`Zotlabs/Lib/Activity.php:783`) and `encode_activity`
+(`:1229`), which fire before pubcrawl signs and queues; inbound through `decode_note` (`:2774`,
+raw `$act` + the item row about to be stored) and `can_comment_on_post` (`include/items.php:347`).
+Each is a new row in `SpaTheme::HOOKS` + a `src/hooks/<file>.php`.
+
+1. **Interaction policies, outbound** (first to build): add `interactionPolicy`
+   (`canReply`/`canLike`/`canAnnounce` with `automaticApproval`) and `canReply`, derived from the
+   item's `comment_policy` and `comments_closed`. Port of Forte's `getInteractionPolicy()`
+   (`forte/src/Lib/Activity.php:1790-1829`) and `:1591-1601`. Core keeps sending its own
+   `commentPolicy` (`:654`).
+2. **Interaction policies, inbound**: read `interactionPolicy`/`canReply` into
+   `$s['comment_policy']` or `comments_closed`, so the reply box hides on GoToSocial and
+   Mastodon 4.4+ posts that refuse replies. Port of `forte/src/Lib/Activity.php:4183-4210`.
+3. **Unlisted posts**: a composer toggle stores an SPA postopt (as `group_only` does); the hooks
+   move `as:Public` from `to` to `cc` on both the object and the wrapping activity. Forte:
+   `Activity::getPostopts()`, `ActivityPub.php` `notifier_process`.
+4. **Outbound mention rewriting**: `@Display Name` → `@user@host` in the federated `content` only.
+   Forte: `Activity::rewrite_mentions_sub()`.
+5. **Context-collection reply discovery**: add Forte's `context` walk (`findInContext`,
+   `isInCollection`, `fetch_replies`) as a source in `Concerns/FetchesRemoteReplies.php`, next to
+   Mastodon `replies` and the Lemmy comment-list fallback. Covers Forte/Streams Conversation
+   Containers (FEP-171b/400e/7888).
+6. **Event fields**: keep more of an incoming Event in `decode_note` (location, end time,
+   timezone) and emit them in `encode_item`. Fields only; RSVP flows are inbox work (below).
+
+### Needs pubcrawl or core (upstream merge requests, not spa-core)
+
+- **FEP-8b32 proofs ahead of HTTP signatures** in `Mod_Inbox.php` (pubcrawl has the TODO at
+  `:78`; Forte `Inbox.php:85-100`). Fits beside the origin-fetch fallback.
+- **Multibox delivery (FEP-0499)**: one signed POST per remote server for private recipients.
+  Replaces pubcrawl's `notifier_hub` delivery, so an spa-core hook would double-deliver.
+  Forte: `ActivityPub.php` `notifier_process`, `Inbox.php` multibox branch.
+- **GoToSocial reply approval** (reply requests, `approvedBy`): inbox handling. Without it our
+  replies to a manual-approval post stay pending on the GoToSocial side, as today.
+- **Event collections and `Invite`/`Accept` RSVP handling**: inbox plus an ActivityStreams route
+  (Forte `Apgateway.php`, `encode_event_collection`).
+- **Outbound object proofs on every activity** (Forte signs activity and object with
+  `JcsEddsa2022`); post-quantum `Mldsa44Jcs2024` is behind a toggle in Forte, wait.
+
+### Known ceilings (deliberate — mark with `ponytail:` comments when built)
+
+- New hook rows only register on the first SPA request after an update.
+- An already-delivered post served from pubcrawl's `ObjCache` keeps its old shape until edited.
+- `encode_item` also runs for Zot6: extra fields are harmless there, but check unlisted
+  (`as:Public` in `cc`) against a second Hubzilla hub.
+
+### Verification (when this gets picked up)
+
+- ddev two hubs + lemmy-ddev (`../hz-ddev2/seed/seed-all.sh`): a post with comments restricted
+  carries `interactionPolicy`; an unlisted post shows `as:Public` in `cc` and still reaches
+  hz-ddev2 over Zot6.
+- Inbound: a captured GoToSocial/Mastodon 4.4 object with `canReply` limited to followers sets
+  `comment_policy`, and `can_comment` is false for a non-follower in `/spa/display`.
+- A `*.test.php` per hook on synthetic encode/decode arrays (no network), like
+  `GroupOnly.test.php`.
+
+## Voice and video in chatrooms (LiveKit)
+
+**Status: planned, not started (2026-12-22).**
+
+Discord-style voice/video: every chatroom gets a voice channel next to its text. Media goes through
+a **LiveKit** SFU the hub admin already runs (here: the one serving Synapse / Element Call). The hub
+never touches media: PHP checks permissions and mints LiveKit tokens, the browser talks to LiveKit
+directly. Optional per hub, like the live layer: unconfigured = no call UI, nothing else changes.
+
+### Design decisions already made
+
+- **LiveKit, not a mesh and not Jitsi.** A WebRTC mesh breaks past ~4 video participants and needs
+  our own TURN; an iframe isn't "built in". LiveKit brings its own TURN/TCP fallback, so NAT is its
+  problem. Mediasoup etc. would mean running a second SFU.
+- **Share the Synapse SFU.** LiveKit doesn't care who mints tokens: anyone with the API key/secret
+  can. Room names are namespaced `hz:<hub host>:<cr_id>`, so they can't collide with Element Call
+  rooms (`lk-jwt-service` names rooms from Matrix room ids). Give Hubzilla **its own key pair** in
+  `livekit.yaml` `keys:` so it can be revoked without touching Matrix.
+- **Independent of the Bun sidecar.** Calls work on a hub without the live layer. The sidecar only
+  adds the "who's in voice" push (Phase 4); without it, the client polls.
+- **The permission check is `roomAllowed()`** (`Handlers/Live.php` — `perm_is_allowed(owner,
+  observer, 'chat')` + the room's ACL), the same check that gates the `room:` topic. Whoever may
+  read the room may join its voice and publish. Remote (OWA) visitors included, as for chat.
+- **No Matrix interop.** Same SFU, different calls: joining an Element Call needs the MatrixRTC
+  protocol (`m.rtc.member` state, `lk-jwt-service` tokens). A possible later project via the
+  Messenger Matrix tab's matrix-js-sdk, not part of this.
+- **Not in the TUI.** No terminal client for calls. The TUI ignores the new keymap actions' scope.
+
+### Server (spa-core)
+
+- **Config** (`Config` cat `spa`): `call_url` (the `wss://` URL clients connect to), `call_key`,
+  `call_secret`. Set in Admin → Live (new "Calls" card; `Handlers/Admin.php` `getLive`/`postLive`).
+  `getLive` never returns the secret, only whether one is set. The Twirp API URL is `call_url` with
+  `wss`→`https`.
+- **`Api/LiveKit.php`** (new, ~80 lines): `jwt(array $claims)` — HS256 with `hash_hmac`, no new
+  dependency (core vendors no JWT lib; we don't need one) — and `api(string $method, array $body)`,
+  a `z_post_url` to `<api>/twirp/livekit.RoomService/<method>` with a short-lived server token
+  (`video: {roomCreate, roomList, roomAdmin, room}`). `available()` = all three settings present.
+- **`POST /spa/call/token {room}`** (`Handlers/Call.php`, new route in `Router.php`):
+  `Auth::requireLoggedInJson()` → `observerAllowed()` (blocked sites/channels get nothing) →
+  `roomAllowed()` → `LiveKit::api('CreateRoom', {name, empty_timeout: 300})` (idempotent; needed
+  because Element Call setups often run with `room.auto_create: false`) → token:
+  `{iss: key, sub: identity, name, metadata: {xchan, avatar, url}, nbf, exp: now+600,
+  video: {room, roomJoin: true, canPublish: true, canSubscribe: true, canPublishData: true}}`.
+  Returns `{url, token, room}`. Never `roomAdmin` to a client — moderation goes through PHP.
+  - **identity** = `<xchan hash>:<8 random hex>`: LiveKit kicks a second connection with the same
+    identity, so two tabs/devices of one person need distinct identities. The xchan rides in
+    `metadata` for the UI (avatar, profile link, "you").
+  - Token expiry only limits *joining*; livekit-client refreshes its own session token while
+    connected.
+- **`/spa/siteinfo`**: `calls: {url} | null`. The client shows nothing when it's null.
+- **Checks**: `Handlers/Call.test.php` — token claims for owner / allowed visitor / denied visitor /
+  blocked observer, JWT verifies against the secret, no `roomAdmin` ever. `LiveKit::api` stubbed.
+
+### Client
+
+- **`livekit-client`** (npm) — lazy import only, added to `HEAVY_TOOLS` in `build-sw.mjs` so it
+  stays out of the precache.
+- **Store `src/modules/chat/call/store.ts`** — module-level, one call at a time (joining another
+  room leaves the current one): `join(roomId)`, `leave()`, `toggleMic/Camera/Screen()`,
+  participants with `isSpeaking`, connection state. Plain signals fed from `Room` events
+  (`ParticipantConnected`, `ActiveSpeakersChanged`, `TrackSubscribed`, `Reconnecting`,
+  `Disconnected`). Imperative, write-then-read state → `createSyncSignal`.
+- **Call bar** — a `global: true` widget in the chat module (`chat.callbar`), mounted like
+  `jellyfin.nowplaying` so the call survives navigation. Unlike that one `visitorVisible: true`
+  (remote visitors call too). Shows room name, who's talking, mic/camera/screen/leave, link back to
+  the room. On mobile it sits above the bottom bar.
+- **In the room view** (`ChatRoom`): a "Join voice" button in the header (a `PageAction`); while
+  joined, a participant strip (avatars, speaking ring, muted icon) above the messages, and a
+  video grid when anyone publishes video. Uses `@ui` primitives only (`IconButton`, `Avatar`,
+  `Tooltip`, `Menu`) and theme tokens: the speaking ring is `accent`, muted is `muted`.
+- **Devices**: a `Menu` per control to pick mic/camera/speaker (`Room.getLocalDevices`), the
+  choice remembered per device in localStorage (not pconfig: device ids are per-browser).
+- **Keys** (`keymap.json`, new scope `call`, level `player` so they work on every page while in a
+  call, like the player keys): `call.mute`, `call.camera`, `call.leave`. Keys to pick with
+  `npm run check:keymap`; labels `settings.key_call_*` + `settings.keys_scope_call` in en/de/hi;
+  re-run `hz-rust-tui/scripts/gen-keys.py`.
+- **i18n**: in the `chat` namespace (en/de/hi), widget label in `widgets`.
+- **Permissions UX**: mic/camera are asked for on first use, not on join-as-listener; a denied
+  permission shows a `Banner`, not a silent failure. Join muted by default (decision to confirm).
+
+### Phases
+
+1. **Server**: config + Admin card, `LiveKit.php`, `/spa/call/token`, siteinfo `calls`, test.
+2. **Voice MVP**: join/leave, mic, speaking indicators, participant strip, call bar across
+   navigation, reconnect states. Audio only.
+3. **Video + screen share**: camera, screen share (`setScreenShareEnabled`), video grid with
+   the active speaker large, device picker.
+4. **"Who's in voice" without joining**: `GET /spa/call/:room` → `ListParticipants` (names +
+   avatars from metadata) shown in the room list and room header. Live without polling: a LiveKit
+   **webhook** (`livekit.yaml` `webhook.urls` — a list, so it sits next to anything Synapse uses)
+   to `POST /spa/call/webhook` (verified with the same key/secret; body hash in the JWT) →
+   `Live::publish('room:<id>', 'voice', …)`. Without the sidecar: poll every 30 s while the room
+   list is open.
+5. **Moderation**: room owner can mute a participant's mic (`MutePublishedTrack`) or remove them
+   (`RemoveParticipant`), through PHP. On an ACL change, a channel block or a site block, PHP
+   removes the affected participants of that room (otherwise they stay in until they leave).
+6. **Later, not planned**: 1:1 calls from a DM with ringing (needs a ring signal on the
+   `user:` topic + Web Push), recording (LiveKit Egress), MatrixRTC interop.
+
+### Dev and testing
+
+- **ddev**: `livekit-server --dev` (fixed key `devkey` / secret `secret`, UDP via `--bind`) as
+  a second `web_extra_daemons` entry next to `spa-live`, or a ddev docker-compose service. Don't
+  develop against the Synapse SFU.
+- Two-browser check: Playwright with `--use-fake-device-for-media-stream
+  --use-fake-ui-for-media-stream`, one context as `utsuktaspike`, one as a remote visitor from
+  hz-ddev2 (OWA) — asserts both see each other's participant and speaking state.
+- Manual: mobile Safari (autoplay needs a user gesture before audio plays — `room.startAudio()`
+  on the join click), a tab in the background on Android.
+
+### Open questions
+
+- Voice in **every** chatroom, or a per-room "voice enabled" switch (Discord has separate voice
+  channels)? Plan assumes every room; a switch would be an owner pconfig list of room ids (no schema change).
+- Join muted or unmuted by default?
+- Max participants per room (LiveKit `max_participants` on `CreateRoom`) — a site setting?

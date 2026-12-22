@@ -174,8 +174,8 @@ browser ═══════ wss://<owner hub>/live?token=… (minted there, fe
 The hooks (`chat_post`, `daemon_addon` → `hooks/chatfed.php`; `spa_webpush` →
 `hooks/webpush.php`) are registered on theme enable by `SpaTheme::enable()`
 (spa-core), which gives the route and every shared hook to one enabled
-spa-core theme at a time. **An existing hub must
-disable and re-enable the theme once** to pick them up.
+spa-core theme at a time. After an update the
+owner re-registers them itself ([Hooks](hooks)).
 
 ## Check
 

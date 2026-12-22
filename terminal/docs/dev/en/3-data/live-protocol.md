@@ -48,7 +48,7 @@ client                          PHP (/spa)                         sidecar (Bun)
 | `doc:file:<nick>:<base64url display path>` | an `.excalidraw` file: `view_storage` + the file's ACL; writers need `write_storage` (what core's DAV put checks) | A co-editing room (Excalidraw) |
 
 Where they come from: `chat_post` / `item_stored` / `enotify_store_end` hooks (`hooks/live.php` →
-`Live::on*`; Admin → Live's save registers them, no theme re-enable needed), `Chat.php`
+`Live::on*`; registered with `SpaTheme::HOOKS`), `Chat.php`
 join/leave, and `ChatFed.php` `notice()`. The stream topics come from `item_stored` too
 (`Live::streamEvents`), once per topic per request, with an id hashed from topic + item mid, so
 the copies one delivery stores for several local channels reach a client as one frame. `chat` is sent at request shutdown, because core fires
