@@ -979,6 +979,11 @@ class Item
         // SPA-only side effects, keyed on the id core just returned.
         if ($localOnly) {
             set_iconfig($iid, 'spa', 'local_only', 1);
+            // nopush only covers this request: a scheduled post is handed to
+            // the Notifier later, by core's Cron. item_forwardable() refuses
+            // 'nodeliver', and addToCollection() copies it to the Add.
+            q("UPDATE item SET postopts = TRIM(BOTH ',' FROM CONCAT(postopts, ',nodeliver')) WHERE id = %d",
+                intval($iid));
         }
         if ($groupOnly) {
             if (GroupOnly::groups($iid)) {

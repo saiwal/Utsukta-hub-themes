@@ -140,7 +140,10 @@ stored as typed and `prepare_text()` renders it with MarkdownExtra alone, with
 no bbcode pass, so those same buttons emit inline HTML (`<u>`, `<span
 style="color:…">`, `<details>`) instead — both MarkdownExtra and `marked` pass
 raw HTML through. The whole table is `src/shared/editor/core/markup.ts`; do not
-put a branch back in the toolbar. Do not "fix" the `__x__` reading with an
+put a branch back in the toolbar. The visual view follows the same rule through
+`htmlToSource(html, mime, bbcodeFallback)`. So do
+inserted attachments (`bbcodeToInsert(bbcode, mime, bbcodeFallback)`): photos and
+media are `[![alt](…)](…)` and `<video>`/`<audio>` in a stored-as-typed body. Do not "fix" the `__x__` reading with an
 extension either: `markdown_to_bb()` would still render it as bold everywhere
 else on the hub and over federation.
 
@@ -187,6 +190,8 @@ node --experimental-strip-types src/shared/editor/core/markedExtended.test.ts
 node --experimental-strip-types src/shared/editor/core/markdown-roundtrip.test.ts
 php packages/spa-core/php/Api/ContentTypes.test.php
 node --experimental-strip-types src/shared/editor/core/markup.test.ts
+node --experimental-strip-types src/shared/editor/core/editableBbcode.test.ts
+node --experimental-strip-types src/shared/editor/core/blockOps.test.ts
 ```
 
 The first two pin the composer dialect (including the `~~`/`~` and `[^a][^b]`
@@ -199,5 +204,6 @@ to one side and not the other is exactly what they catch.
 - `src/shared/editor/core/sourceToHtml.ts` — Markdown → editor HTML (imports the above for its side effect)
 - `src/shared/editor/core/markdownTurndown.ts` — editor HTML → Markdown
 - `src/shared/editor/core/markdownProtect.ts` — bbcode lifting and the raw-embed encoding
+- `src/shared/editor/core/blockOps.ts` — lists, quotes, code blocks, spoilers, inserts and mark removal as DOM edits; use these rather than `execCommand`, whose lists, quotes and `insertHTML` split or drop content
 - `src/shared/editor/core/markup.ts` — what each toolbar button spells in each of the four content formats
 - `packages/spa-core/php/Api/ContentTypes.php` — `toBbcode()`, `gfmToBbcode()`, and the remembered Markdown source

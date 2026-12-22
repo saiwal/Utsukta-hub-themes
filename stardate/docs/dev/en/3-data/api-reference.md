@@ -82,7 +82,7 @@ All mutation endpoints (POST/DELETE) require CSRF protection (see `csrf` endpoin
 | **drafts** | `GET /drafts[?type=]` | List saved drafts (post/article) | list of drafts |
 | | `POST /drafts[/:mid[/delete]]` | Create, update, or delete a draft | draft object / `{ status }` |
 | **scheduled** | `GET /scheduled` | List delayed-publish posts | list |
-| | `POST /scheduled/:action` | Manage a scheduled post (edit/cancel/publish-now) | `{ status }` |
+| | `POST /scheduled/publish\|delete` `{ uuid }` | Publish a scheduled post now (dated now), or cancel it | `{ published }` / `{ deleted }` |
 | **saved-searches** | `GET /saved-searches` | List saved search filters | list |
 | | `POST /saved-searches` | Create a saved search | new record |
 | | `DELETE /saved-searches/:tid` | Delete a saved search | `{ status }` |
