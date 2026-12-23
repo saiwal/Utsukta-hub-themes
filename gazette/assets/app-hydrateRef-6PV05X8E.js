@@ -1,0 +1,1 @@
+import{_ as e,u as t}from"./app-solid-CJEpsO8D.js";import{a as n,t as r}from"./app-hydrateMermaid-3b0M7L_U.js";function i(i){let[a,o]=e();return t(()=>[i(),a()],([,e])=>{e&&(n(e),r(e))}),e=>{o(()=>e)}}export{i as t};

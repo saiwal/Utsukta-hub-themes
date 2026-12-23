@@ -1,6 +1,6 @@
 # Cards
 
-Cards are short, self-contained notes on your channel — a quote you want to keep, a link worth remembering, a definition, a scrap of writing. They live at `/cards/<nick>`, separate from your stream posts, and they federate like everything else on Hubzilla.
+Cards are short, self-contained notes on your channel — a quote you want to keep, a link worth remembering, a definition, a scrap of writing. They live at `/cards/<nick>`, separate from your stream posts. They stay on your channel: a card isn't sent to your followers, so use **Share** to put one in a post when you want them to see it.
 
 Unlike articles, cards have no reading order. The cards page is a pinboard, not a list.
 
@@ -15,9 +15,13 @@ When you write a card you pick a template, and the card is laid out for what it 
 - **Link** — the page title, a clickable shortened URL, your note about it, and the page's image if it has one.
 - **Definition** — the term as a heading with the definition in full underneath.
 
-The template is only a shape. Every card is stored as ordinary Hubzilla markup, so your cards still read correctly in the classic interface and on other servers.
+The template is only a shape. Every card is stored as ordinary Hubzilla markup, so your cards still read correctly in the classic interface.
 
 Every card carries a **share** button and a **read full card** link, plus its categories, tags, and deck.
+
+### Opening a card
+
+A card's own page uses the same four layouts at full size. Under it you can like, dislike, share and comment, as on a post; your own edit and delete are in the **⋮** menu.
 
 ## Decks
 

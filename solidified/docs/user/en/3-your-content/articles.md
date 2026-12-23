@@ -75,7 +75,7 @@ Open it from your Articles page; the owner also finds it in the **Moderation Que
 
 - **Comment** on the whole article, or select words in the text to comment on just those. The author can answer.
 - **Request changes**, with a note, on the whole article or on words you selected. The author edits and presses **Resubmit**.
-- **Approve and publish** (the channel's owner only). The review stays private: readers never see its comments.
+- **Approve and publish** (the channel's owner only). The review stays private: readers never see its comments. Afterwards it folds into one line above the article for you, the author and the reviewers; click it to read it again.
 - **Decline** (the channel's owner only). The author keeps the article, and can rework it and press **Resubmit**.
 
 The author and the reviewers are also told in a private post called "Review: …", and can answer there from their own stream.

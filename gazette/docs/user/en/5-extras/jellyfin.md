@@ -55,7 +55,7 @@ Each track's **⋯** menu has **Play next**, **Add to queue**, **Add to playlist
 
 Your queue and position are remembered: after a reload, press play to carry on where you were.
 
-**Keyboard** (on the Jellyfin page): Space play/pause, ← → seek 10 seconds, Shift+← → previous/next, M mute.
+**Keyboard**: `p` play/pause, `,` and `.` seek 10 seconds, `<` and `>` previous/next, `m` mute, `-` and `=` volume, `F` favourite.
 
 A small player also appears in the right sidebar on other pages, and your phone's lock screen and headphone buttons control playback.
 
@@ -64,8 +64,14 @@ A small player also appears in the right sidebar on other pages, and your phone'
 Click a film to see its details and **Play** (or **Resume**); open a show to pick a season and episode. Under the video:
 
 - **Next** moves to the next episode,
-- **Subtitles** and **Audio** choose tracks (subtitles marked *burned in* restart the stream briefly),
+- **Subtitles** and **Audio** choose tracks (subtitles marked *burned in* restart the stream briefly). The language you pick is remembered for the next video,
+- **Quality** limits the bit rate for a slow connection,
+- **Play next episode automatically** goes on after a short countdown,
 - **Start over**, **Watch together**, the **camera** (screenshot) and **scissors** (clip) buttons.
+
+**Skip intro**, **Skip recap** and **Skip credits** appear over the picture if your server has these marked (an intro-detection plugin does that).
+
+**Keyboard**: the same keys as for music, plus `c` subtitles on/off, `f` full screen and `S` skip intro. Change them in Settings → Keyboard.
 
 Videos your browser can't play directly are converted by your server on the fly — the note at the end of the row says which is happening.
 

@@ -32,6 +32,14 @@ Heights are natural (no fixed `h-64`); the masonry packer in `CardsContentWidget
 
 The kanban board has its own compact face, `components/KanbanCard.tsx`: title, a two-line teaser (dropped when it only repeats the title), then other categories/tags, comment count and a contributor's avatar if there are any. It leaves out what the board already says — the deck is the column, the active board's category is the tab — and has no "read" or share row: the title's link is stretched over the card (`after:inset-0`), and anything else clickable needs `relative z-10` to sit above it. Both faces read the body through `lib/cardFace.ts` and share the `hz-catcard*` theme hooks.
 
+## The card page
+
+`views/CardView.tsx` frames one card: `components/CardBody.tsx` (the content), then author/date, deck and terms, "Mentioned in", and the discussion.
+
+`CardBody` lays the content out by type: a quote as a pull quote, a definition headed by its term, a link as one clickable block with its note below, anything else as title and text. It reads the parts through `typedFields()` (`lib/cardFace.ts`), which falls back to freeform when the body no longer holds what the type needs (say, after an edit in the classic UI) or when a content warning covers it, so nothing is ever dropped. Theme hooks: `hz-card-*`, with `data-template` on `hz-card-content`.
+
+The action row and comments are the posts' own: `shared/views/ItemDiscussion.tsx` renders `PostCard` in `host` mode (no header or body), and `ArticleView` uses the same component. It offers like, dislike, reply and share, plus the page's edit/delete in the ⋮ menu. There is no repeat, star, folder, follow or delivery report (`StreamHandlers.localThread`): cards and articles never federate, so a repeat would only move a counter, because every follower's hub rejects it with "comment parent not found". Share embeds the item in a new post, which does travel.
+
 ## The board model
 
 Two facts define the whole kanban feature:
@@ -120,6 +128,7 @@ src/modules/cards/
 ├── lib/useKanbanDrag.ts         cross-column pointer drag (+ .test.ts)
 ├── lib/cardFace.ts              source text, template, cover: shared by both faces
 ├── components/CardFace.tsx      one card, laid out by template (pinboard, showcase)
+├── components/CardBody.tsx      the card page's content, laid out by template
 ├── components/KanbanCard.tsx    the board's compact card, with the drag grip
 ├── components/KanbanBoard.tsx   tabs, columns, drag, board/column CRUD
 └── widgets/

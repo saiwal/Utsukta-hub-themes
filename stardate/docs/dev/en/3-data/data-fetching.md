@@ -100,7 +100,7 @@ const run = action(function* (show: (list: Task[]) => Task[], fn: () => Promise<
 });
 ```
 
-Writes are batched in Solid 2: inside an action, build the new state yourself instead of reading derived UI back right after a write. Other references: `DraftsWidgetBase.tsx` (delete), `CardView.tsx` (reactions, comments), `KanbanBoard.tsx` (drag moves).
+Writes are batched in Solid 2: inside an action, build the new state yourself instead of reading derived UI back right after a write. Other references: `DraftsWidgetBase.tsx` (delete), `ItemDiscussion.tsx` (reactions, comments on articles and cards), `KanbanBoard.tsx` (drag moves).
 
 ## Writing Data: Mutations
 

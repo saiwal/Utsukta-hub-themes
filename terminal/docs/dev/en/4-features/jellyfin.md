@@ -148,12 +148,33 @@ The sync engine acts through `partyLoad` / `partySetQueue` / `partyMedia`.
 
 `POST /Items/{id}/PlaybackInfo` with `browserDeviceProfile()` — probed with
 `MediaSource.isTypeSupported` (HEVC, AV1, VP9, AC-3/E-AC-3) — decides direct
-play vs an HLS transcode (h264/aac, `ts` segments). HLS plays natively on
+play vs HLS: `ts` segments for h264, fMP4 for HEVC/AV1 where the browser
+decodes them, so the server can copy the picture instead of re-encoding it
+(`CodecProfiles` keep 10-bit h264 and Dolby-Vision-only out). HLS plays natively on
 Safari and through **hls.js/light** elsewhere (lazy chunk, runtime-cached, not
 precached). Text subtitles are `<track>`s (WebVTT only — see quirks); image
-subtitles and non-default audio tracks re-request PlaybackInfo with
+subtitles, text ones the server can't extract (no `DeliveryUrl`) and any audio
+track but the file's first re-request PlaybackInfo with
 `SubtitleStreamIndex`/`AudioStreamIndex` and `forceTranscode`, resuming at the
-current position. Progress is reported with PlaySessionId/MediaSourceId; the
+current position (and staying paused if it was).
+
+- `want` (audio, subtitle) is the one source of truth for the picked tracks:
+  the menus show it, `load()` reads it. Each `load()` supersedes the earlier
+  ones (`seq`); after an `await` it must check `stale()`.
+- `<track>`s and `<option>`s are keyed by stream index. Re-made ones lost
+  their mode and selection: the menu said "Off" with subtitles on screen.
+- The browser's own captions menu is followed through `textTracks` `change`.
+- Starting tracks: `chooseTracks()` (`tracks.ts`, checked by `tracks.test.ts`)
+  — the language last picked in this browser, else the user's Jellyfin
+  defaults. Kept with quality and autoplay in `localStorage`
+  `hz-jellyfin-video` (`settings.ts` `videoPrefs`).
+- A broken stream restarts where it was with a growing delay; a file that
+  won't decode is asked for again as a transcode.
+- Intro/recap/credits: `GET /MediaSegments/{id}` (10.10+, filled by a plugin).
+- Keys: the `player` scope's, plus `player.subtitles`, `player.fullscreen` and
+  `player.skip_segment`; the music player's handlers stand down.
+
+Progress is reported with PlaySessionId/MediaSourceId; the
 transcoder is freed with `DELETE /Videos/ActiveEncodings` on teardown. Next
 episode: `/Shows/{id}/Episodes?StartItemId=…&Limit=2`.
 
@@ -232,6 +253,10 @@ against a real connection).
   has posted capabilities.
 - Declare only **`vtt`** as an External subtitle format; listing srt/ass makes
   the server hand them over unconverted, and `<track>` shows nothing.
+- PlaybackInfo **ignores `AudioStreamIndex`/`SubtitleStreamIndex` without
+  `MediaSourceId`** (the main version's id is the item's), and with no subtitle
+  index it uses the user's default one — burning it in if it's an image.
+  `-1` means none. (Checked on 12.4.)
 - `/Items` search never matches `MusicArtist` — use `/Artists?searchTerm=`.
 - "Continue watching" needs runtime > 5 minutes (server default).
 - Transcodes use `-copyts`: segment timestamps are absolute, not zero-based.

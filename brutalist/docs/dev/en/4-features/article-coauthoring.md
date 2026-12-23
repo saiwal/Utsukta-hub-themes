@@ -158,7 +158,7 @@ can_review, can_decide (approve/decline: owner only), can_resubmit, can_comment,
 name, …}, action, text}]}`. Articles carry `declined`. UI:
 `articles/components/ReviewPanel.tsx` above the body (state banner, one
 chronological log with each text thread placed at its first comment,
-note box, the actions this viewer has); the public comments section is
+note box, the actions this viewer has), folded to one line once approved; the public comments section is
 hidden while the article is held.
 
 ### Comments on the text

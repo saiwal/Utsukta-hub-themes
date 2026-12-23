@@ -58,7 +58,7 @@ Das Menü **⋯** jedes Titels hat **Als Nächstes abspielen**, **Zur Warteschla
 
 Deine Warteschlange und Position werden gemerkt: Nach einem Neuladen drückst du Wiedergabe, um dort weiterzumachen, wo du warst.
 
-**Tastatur** (auf der Jellyfin-Seite): Leertaste Wiedergabe/Pause, ← → 10 Sekunden springen, Umschalt+← → vorheriger/nächster, M stumm.
+**Tastatur**: `p` Wiedergabe/Pause, `,` und `.` 10 Sekunden springen, `<` und `>` vorheriger/nächster, `m` stumm, `-` und `=` Lautstärke, `F` Favorit.
 
 Auf anderen Seiten erscheint außerdem ein kleiner Player in der rechten Seitenleiste, und der Sperrbildschirm deines Handys und die Kopfhörertasten steuern die Wiedergabe.
 
@@ -68,8 +68,14 @@ Auf anderen Seiten erscheint außerdem ein kleiner Player in der rechten Seitenl
 Klick einen Film an, um seine Details und **Abspielen** (oder **Fortsetzen**) zu sehen; öffne eine Serie, um Staffel und Folge zu wählen. Unter dem Video:
 
 - **Weiter** springt zur nächsten Folge,
-- **Untertitel** und **Audio** wählen Spuren (als *eingebrannt* markierte Untertitel starten den Stream kurz neu),
+- **Untertitel** und **Audio** wählen Spuren (als *eingebrannt* markierte Untertitel starten den Stream kurz neu). Die gewählte Sprache wird für das nächste Video gemerkt,
+- **Qualität** begrenzt die Bitrate für langsame Verbindungen,
+- **Nächste Folge automatisch abspielen** macht nach einem kurzen Countdown weiter,
 - **Von vorn**, **Gemeinsam schauen**, die Schaltflächen **Kamera** (Bildschirmfoto) und **Schere** (Clip).
+
+**Intro überspringen**, **Rückblick überspringen** und **Abspann überspringen** erscheinen über dem Bild, wenn dein Server diese Stellen markiert hat (das macht ein Plugin zur Intro-Erkennung).
+
+**Tastatur**: dieselben Tasten wie bei Musik, dazu `c` Untertitel an/aus, `f` Vollbild und `S` Intro überspringen. Ändern kannst du sie unter Einstellungen → Tastatur.
 
 Videos, die dein Browser nicht direkt abspielen kann, wandelt dein Server unterwegs um – der Hinweis am Ende der Zeile sagt, was gerade passiert.
 
