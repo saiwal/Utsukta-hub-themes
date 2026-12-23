@@ -4,23 +4,33 @@ Notes is a private scratchpad attached to your channel. Notes never appear in st
 
 Navigate to `/notepad` or open **Notepad** from the sidebar.
 
-![Notepad: the editor above your notes, notebooks and tags in the sidebar](notepad/notepad.png)
+![Notepad: your notes on the left, the open one on the right, notebooks as tabs above](notepad/notepad.png)
+
+## Finding a Note
+
+Your notes are listed on the left, the last edited first, and the open one is on the right. The first line of a note is its title in the list. On a phone the list comes first: tap a note to open it, and the arrow takes you back.
+
+- The tabs above the list are your **notebooks**, plus **All** and **Starred**. Tap the star on an open note to keep it under **Starred**.
+- **Search**, and the tag and archive widgets in the sidebar, narrow the list. Each active filter shows as a chip; click its × to remove it.
+- **j** / **k** move through the list, **Enter** opens a note, **e** edits it and **d** deletes it.
 
 ## Writing a Note
 
-Click **New note** at the top of the page (on mobile, the floating button), type, and click **Save**. The composer opens in its own window: dock it to the corner to keep reading your notes, keep it as a dialog, or expand it to a full page. Notes support BBCode, Markdown, or plain HTML — choose the format from the dropdown next to the save button.
+For something short, type in **Jot something…** at the top of the list and press **Enter**. It goes into the notebook you have open. The arrows beside it carry what you typed over to the full editor.
 
-Press **Ctrl+Enter** to save without reaching for the mouse.
+For anything longer, click **New note** at the top of the page (on mobile, the floating button). The editor opens where the note will be. Add a notebook if you like, write, and click **Save** or press **Ctrl+Enter**. Notes support BBCode, Markdown, or plain HTML.
 
 ## Editing a Note
 
-Hover a note card to reveal the **Edit** button. The note opens in the composer window with its content and notebooks; save to update or **Cancel** to discard.
+Click the pencil on the open note, or double-click its text. It turns into the editor in place; save to update, or discard with the bin. If you open another note halfway through, your unfinished edit is still there when you come back.
 
-On hubs that run the live sidecar, a note open in two of your tabs or devices is one live draft: what you type in one shows in the other at once. It's saved when you click save in either.
+To keep writing while you use other pages, choose **⋯ → Open in window** instead.
+
+On hubs that run the live sidecar, a note open in two of your own tabs or devices is one live draft: what you type in one shows in the other at once, and a line under the text tells you so. It's saved when you click save in either. Nobody else can join.
 
 ## Deleting a Note
 
-Hover a note card and click **Delete**. A confirmation prompt appears inline — click **Delete** again to confirm, or **Cancel** to go back.
+Choose **⋯ → Delete** on the open note, then confirm with **Delete**, or **Cancel** to keep it.
 
 ## Format Support
 

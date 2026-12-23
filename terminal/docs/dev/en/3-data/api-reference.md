@@ -97,7 +97,7 @@ All mutation endpoints (POST/DELETE) require CSRF protection (see `csrf` endpoin
 | | `DELETE /bookmarks/:id` | Remove a bookmark item | `{ status }` |
 | **delivery** | `GET /delivery` | The channel's recent outgoing deliveries (dreport, ~10 days): counts and the 10 worst failing sites with each one's last result | `{ ok, pending, failed, total, oldest, sites[] }` |
 | | `GET /delivery?site=<host>` | Every failed delivery to that site, newest first (zot `dreport_site` is a host, AP an inbox URL — matched by host) | `{ site, failures: [{ name, recip, result, time, mid }] }` |
-| **notes** | `GET /notes` | List personal notes | list |
+| **notes** | `GET /notes?start=&limit=&order=created\|edited&starred=1&cat=&tag=&search=&dbegin=&dend=&note=<uuid>` | List personal notes (newest created first unless `order=edited`); each carries `starred`, toggled by `POST /item/:mid/star` | list |
 | | `POST /notes` `{ body, mimetype? }` | Create a note directly (bypasses `/item`) | note object |
 | **notify** | `GET /notify/:id` | Look up + mark seen one `notify` row; return redirect target | `{ url, ... }` |
 | **notifications** | `GET /notifications` | Full "System Notifications" list (up to 50, unseen-first) | list |

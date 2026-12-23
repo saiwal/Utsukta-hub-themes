@@ -140,7 +140,9 @@ from the same pieces: term and filters live in the URL in core's shape (`?tag=x`
 `/search?tag=x` links, and those open here as the term `#x` (whose rows go to
 the network/public stream); `?search=x` seeds a plain term.
 
-Notes link as `/notepad?note=<uuid>` (`Notes.php` `note` filter).
+Notes link as `/notepad?note=<uuid>`: the notepad opens that note beside its list
+(fetched through `Notes.php`'s `note` filter when the list doesn't hold it). Such a
+link in a body counts as a backlink, and the open note gets the "Linked from" widget.
 
 **Prefixes** (`parseTerm` in `search.ts`, palette and drawer alike): `@name`
 searches your connections (`GET /spa/connections?search=`, local users) and

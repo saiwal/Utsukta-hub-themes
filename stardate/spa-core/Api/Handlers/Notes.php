@@ -77,7 +77,7 @@ class Notes
                     $r    = attach_by_hash_nodata($hash, $observer['xchan_hash'], $rev);
                     if ($r['success']) {
                         $attachments[] = [
-                            'url'      => z_root() . '/attach/' . $r['data']['hash'],
+                            'href'     => z_root() . '/attach/' . $r['data']['hash'],
                             'length'   => $r['data']['filesize'],
                             'type'     => $r['data']['filetype'],
                             'title'    => urlencode($r['data']['filename']),
@@ -141,7 +141,8 @@ class Notes
     // These never appear in streams or federate — the Notifier skips type != 0.
     // Query params: start (int, default 0), limit (int, default 20),
     //               tag (hashtag filter), dbegin/dend (YYYY-MM-DD date range),
-    //               search (body text search)
+    //               search (body text search), starred (1 = starred only),
+    //               order (created default | edited), note (one note by uuid)
     public function get(): void
     {
         require_once 'include/items.php';
@@ -174,6 +175,14 @@ class Notes
         if ($note !== '') {
             $sql_extra .= " AND item.uuid = '" . dbesc($note) . "' ";
         }
+
+        if (intval($_GET['starred'] ?? 0)) {
+            $sql_extra .= ' AND item.item_starred = 1 ';
+        }
+
+        // The second key keeps pages stable when two notes share a timestamp.
+        $order = (($_GET['order'] ?? '') === 'edited' ? 'item.edited' : 'item.created')
+            . ' DESC, item.id DESC';
 
         $search = trim($_GET['search'] ?? '');
         if ($search) {
@@ -208,13 +217,14 @@ class Notes
 
         $rows = dbq(
             "SELECT item.id, item.mid, item.uuid, item.body, item.title,
-                    item.created, item.edited, item.mimetype, item.attach
+                    item.created, item.edited, item.mimetype, item.attach,
+                    item.item_starred
              FROM item
              WHERE item.uid = $uid
                AND item.item_thread_top = 1
                AND item.verb = 'Create'
                $item_normal $sql_extra
-             ORDER BY item.created DESC
+             ORDER BY $order
              LIMIT $limit OFFSET $start"
         );
 
@@ -233,10 +243,12 @@ class Notes
                 'created'  => $row['created'],
                 'edited'   => $row['edited'],
                 'mimetype' => $row['mimetype'],
+                'starred'  => (bool) intval($row['item_starred']),
                 'categories' => array_values(array_column(
                     get_terms_oftype($row['term'] ?? [], TERM_CATEGORY), 'term')),
                 'attach'   => array_map(function (array $a) use ($root): array {
-                    $href = $a['href'] ?? '';
+                    // 'url': notes created before 2026-12-23 stored the link there.
+                    $href = $a['href'] ?? $a['url'] ?? '';
                     if ($href && str_starts_with($href, '/')) $href = $root . $href;
                     return [
                         'href'     => $href,

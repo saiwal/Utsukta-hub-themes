@@ -62,6 +62,9 @@ check('bbcode list debris is not a wikilink', Links::extractRefs("[[i]] one\n[[/
 check('backlinks path, display', Links::refFromUrl('/display/abc', null)['key'] === 'u:abc');
 check('backlinks path, encoded slug', Links::refFromUrl('/articles/me/caf%C3%A9', null)['key'] === 'a:café');
 check('backlinks path, list page', Links::refFromUrl('/articles/me', null) === null);
+check('backlinks path, note', Links::refFromUrl('/notepad?note=abc-1', null)['key'] === 'u:abc-1');
+check('backlinks path, notepad itself', Links::refFromUrl('/notepad?cat=x', null) === null);
+check('note link in a body', Links::extractRefs("see [url=$z/notepad?note=abc-1]n[/url]", 'me', null) === ['u:abc-1']);
 check('page: link then title', $p('page:about/team') === ['p:about/team', 'pt:about/team']);
 check('webpage path keeps its slashes', Links::refFromUrl('/page/me/about/my%20team', null)['key'] === 'p:about/my team');
 check('webpage path needs a page link', Links::refFromUrl('/page/me', null) === null);

@@ -522,7 +522,7 @@ class Links
         }
         $root = preg_quote(z_root(), '#');
         // Absolute links to this hub, or relative ones right after =, (, a quote or space.
-        if (preg_match_all('#(?:' . $root . '|(?<=[=("\'\s]))(/(?:display|item|articles|cards|page|wiki)/[^\s\[\]<>"\']+)#', $body, $m)) {
+        if (preg_match_all('#(?:' . $root . '|(?<=[=("\'\s]))(/(?:(?:display|item|articles|cards|page|wiki)/|notepad\?)[^\s\[\]<>"\']+)#', $body, $m)) {
             foreach ($m[1] as $url) {
                 // Wiki names encode as Page(20)Two, so parens are legal — only
                 // an unbalanced closer (markdown "(link)") and prose punctuation go.
@@ -602,6 +602,12 @@ class Links
         if (($kind === 'display' || $kind === 'item') && count($seg) === 2) {
             $uuid = rawurldecode($seg[1]);
             return ['key' => "u:$uuid", 'nick' => null, 'uuid' => $uuid];
+        }
+        // Your own notes: /notepad?note=<uuid>, no nick either.
+        if ($kind === 'notepad' && count($seg) === 1) {
+            parse_str(parse_url(html_entity_decode($url, ENT_QUOTES, 'UTF-8'), PHP_URL_QUERY) ?: '', $query);
+            $uuid = is_string($query['note'] ?? null) ? $query['note'] : '';
+            return $uuid !== '' ? ['key' => "u:$uuid", 'nick' => null, 'uuid' => $uuid] : null;
         }
         $nick = isset($seg[1]) ? rawurldecode($seg[1]) : null;
         if ($nick === null || ($onlyNick !== null && $nick !== $onlyNick)) {

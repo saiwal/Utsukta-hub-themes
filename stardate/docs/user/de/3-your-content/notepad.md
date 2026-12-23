@@ -4,26 +4,37 @@ Notizen sind ein privater Schmierzettel, der an deinen Kanal gebunden ist. Notiz
 
 Geh zu `/notepad` oder öffne **Notizblock** in der Seitenleiste.
 
-![Notizblock: der Editor über deinen Notizen, Notizbücher und Tags in der Seitenleiste](../../en/3-your-content/notepad/notepad.png)
+![Notizblock: links deine Notizen, rechts die geöffnete, Notizbücher als Reiter darüber](../../en/3-your-content/notepad/notepad.png)
+
+<!-- finding_a_note -->
+## Eine Notiz finden
+
+Links stehen deine Notizen, die zuletzt bearbeitete zuerst, rechts die geöffnete. Die erste Zeile einer Notiz ist ihr Titel in der Liste. Auf dem Handy siehst du zuerst die Liste: Tipp auf eine Notiz, um sie zu öffnen; der Pfeil führt zurück.
+
+- Die Reiter über der Liste sind deine **Notizbücher**, dazu **Alle** und **Markiert**. Mit dem Stern an einer geöffneten Notiz landet sie unter **Markiert**.
+- Die **Suche** sowie die Tag- und Archiv-Widgets in der Seitenleiste grenzen die Liste ein. Jeder aktive Filter erscheint als Chip; das × entfernt ihn.
+- **j** / **k** bewegen dich durch die Liste, **Enter** öffnet, **e** bearbeitet und **d** löscht eine Notiz.
 
 <!-- writing_a_note -->
 ## Eine Notiz schreiben
 
-Klick oben auf der Seite auf **Neue Notiz** (mobil der schwebende Knopf), tippe und klick auf **Speichern**. Der Editor öffnet sich in einem eigenen Fenster: dock ihn in die Ecke, um weiter deine Notizen zu lesen, lass ihn als Dialog oder vergrößere ihn zur ganzen Seite. Notizen unterstützen BBCode, Markdown oder einfaches HTML – das Format wählst du im Auswahlfeld neben der Speichern-Schaltfläche.
+Für etwas Kurzes tipp oben in der Liste in **Kurz notieren…** und drück **Enter**. Die Notiz landet im gerade geöffneten Notizbuch. Die Pfeile daneben nehmen deinen Text in den großen Editor mit.
 
-Drück **Strg+Enter**, um zu speichern, ohne zur Maus zu greifen.
+Für Längeres klick oben auf der Seite auf **Neue Notiz** (mobil der schwebende Knopf). Der Editor öffnet sich dort, wo die Notiz stehen wird. Gib bei Bedarf ein Notizbuch an, schreib und klick auf **Speichern** oder drück **Strg+Enter**. Notizen unterstützen BBCode, Markdown oder einfaches HTML.
 
 <!-- editing_a_note -->
 ## Eine Notiz bearbeiten
 
-Fahr über eine Notizkarte, um die Schaltfläche **Bearbeiten** zu sehen. Der Editor lädt den vorhandenen Inhalt; speichere zum Aktualisieren oder **Abbrechen** zum Verwerfen.
+Klick auf den Stift der geöffneten Notiz oder doppelklick auf ihren Text. Sie wird an Ort und Stelle zum Editor; speichere zum Aktualisieren oder verwirf mit dem Papierkorb. Öffnest du zwischendurch eine andere Notiz, ist deine angefangene Bearbeitung bei der Rückkehr noch da.
 
-Auf Hubs mit dem Live-Dienst ist eine Notiz, die in zwei deiner Tabs oder Geräte offen ist, ein gemeinsamer Live-Entwurf: Was du in einem tippst, erscheint sofort im anderen. Gespeichert wird sie, wenn du in einem davon speicherst.
+Um beim Schreiben andere Seiten zu nutzen, wähl stattdessen **⋯ → In eigenem Fenster öffnen**.
+
+Auf Hubs mit dem Live-Dienst ist eine Notiz, die in zwei deiner eigenen Tabs oder Geräte offen ist, ein gemeinsamer Live-Entwurf: Was du in einem tippst, erscheint sofort im anderen, und eine Zeile unter dem Text weist darauf hin. Gespeichert wird sie, wenn du in einem davon speicherst. Niemand sonst kann mitmachen.
 
 <!-- deleting_a_note -->
 ## Eine Notiz löschen
 
-Fahr über eine Notizkarte und klick auf **Löschen**. Eine Bestätigung erscheint direkt an Ort und Stelle – klick erneut auf **Löschen** zum Bestätigen oder auf **Abbrechen**, um zurückzugehen.
+Wähl an der geöffneten Notiz **⋯ → Löschen** und bestätige mit **Löschen**, oder behalte sie mit **Abbrechen**.
 
 <!-- format_support -->
 ## Unterstützte Formate

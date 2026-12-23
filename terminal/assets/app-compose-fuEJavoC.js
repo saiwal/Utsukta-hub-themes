@@ -1,1 +1,0 @@
-import{l as e}from"./app-modal-host-Dx4wnTDE.js";import{n as t}from"./app-store-BIA6VT_W.js";function n(n,r,i){e({kind:`note`,scope:i?`note:edit:${i.mid}`:`note:new`,fresh:!i,title:r,props:{nick:n,initial:i&&{mid:i.mid,body:i.body,mimetype:i.mimetype,categories:i.categories??[]},onSaved:()=>void t(!0)}})}export{n as t};
