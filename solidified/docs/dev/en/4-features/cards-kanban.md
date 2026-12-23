@@ -30,6 +30,8 @@ node --experimental-strip-types src/shared/editor/lib/cardTemplates.test.ts
 
 Heights are natural (no fixed `h-64`); the masonry packer in `CardsContentWidget.tsx` handles unequal columns.
 
+The kanban board has its own compact face, `components/KanbanCard.tsx`: title, a two-line teaser (dropped when it only repeats the title), then other categories/tags, comment count and a contributor's avatar if there are any. It leaves out what the board already says — the deck is the column, the active board's category is the tab — and has no "read" or share row: the title's link is stretched over the card (`after:inset-0`), and anything else clickable needs `relative z-10` to sit above it. Both faces read the body through `lib/cardFace.ts` and share the `hz-catcard*` theme hooks.
+
 ## The board model
 
 Two facts define the whole kanban feature:
@@ -116,7 +118,9 @@ src/modules/cards/
 ├── api.ts                       fetchKanban, saveKanbanBoards, renameBoard, moveCard
 ├── lib/kanban.ts                DEFAULT_BOARD, UNFILED, boardView() view signal
 ├── lib/useKanbanDrag.ts         cross-column pointer drag (+ .test.ts)
-├── components/CardFace.tsx      one card, laid out by template
+├── lib/cardFace.ts              source text, template, cover: shared by both faces
+├── components/CardFace.tsx      one card, laid out by template (pinboard, showcase)
+├── components/KanbanCard.tsx    the board's compact card, with the drag grip
 ├── components/KanbanBoard.tsx   tabs, columns, drag, board/column CRUD
 └── widgets/
     ├── CardsHeaderWidget.tsx    title, search, Board/Kanban switcher

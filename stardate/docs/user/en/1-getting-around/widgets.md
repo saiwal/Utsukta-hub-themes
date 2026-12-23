@@ -206,7 +206,7 @@ Shortcuts to the files and folders you've bookmarked in your cloud storage. Clic
 
 ### Bookmarked Rooms
 
-Lists the chatrooms you've bookmarked for quick access, with a way to jump straight into a room or remove a bookmark. A dot marks rooms on this hub with unread messages; a room on another hub opens there in a new tab, logged in as you, and shows a dot only if that hub also runs this interface; its bell turns on push notifications for that room.
+Lists the chatrooms you've bookmarked for quick access, with a way to jump straight into a room or remove a bookmark. A dot marks rooms on this hub with unread messages; rooms open in a docked chat window. A room on another hub does too, or links to its own hub if that hub can't serve it, and shows a dot only if that hub also runs this interface; its bell turns on push notifications for that room.
 <!-- card_deck -->
 
 ### Card Deck
@@ -264,7 +264,7 @@ In edit mode, click the widget's ⚙ (**Configure**) to change it: pick the **Ch
 
 ### Chatrooms
 
-Lists the channel's chatrooms with how many people are in each, and a dot on any with unread messages; click one to join it in a chat window that can be docked, maximised or minimised while you keep browsing. Shown in your dashboard's sidebar by default, and can also be placed in a page's main column.
+Lists the channel's chatrooms with how many people are in each, and a dot on any with unread messages; click one to join it in a chat window that can be docked, maximised or minimised while you keep browsing. On your own pages, the rooms you bookmarked on other channels and other hubs follow (a globe marks another hub's), with the same unread dot. Shown in your dashboard's sidebar by default, and can also be placed in a page's main column.
 <!-- clock_card -->
 
 ### Clock Card Widget
@@ -435,7 +435,7 @@ Lists the channel's cards with the most engagement, surfacing the ones people ha
 
 ### Quick Actions
 
-One-step shortcuts on HQ (a quarter of the row by default): **Import post** fetches a post from another Hubzilla or fediverse server by its link and opens it with its replies; **Connect** sends a connection request to an address; **Upload file** puts files in your cloud's top folder; **Bookmark link** saves a link to your bookmarks; **New chatroom** creates a room and opens it. Each tile shows only while its app is installed. For new posts, articles and notes, use **Quick compose**.
+One-step shortcuts on HQ (a quarter of the row by default): **Import post** fetches a post from another Hubzilla or fediverse server by its link and opens it with its replies; **Connect** sends a connection request to an address; **Upload file** puts files in your cloud's top folder; **Take picture** opens the camera and saves the shot there too; **Bookmark link** saves a link to your bookmarks; **New chatroom** creates a room and opens it. Each tile shows only while its app is installed. For new posts, articles and notes, use **Quick compose**.
 <!-- quick_compose_btns -->
 
 ### Quick Compose

@@ -157,7 +157,7 @@ browser ═══════ wss://<owner hub>/live?token=… (minted there, fe
 - **Client**: `remoteRoomOf(bm)` (`chat/bookmarks.ts`) turns a bookmark into the
   session target, named `<nick>@<host>`, which keeps its window, drafts and alert setting apart from a
   same-numbered local room. `chatApi(nick, id, remote)` picks the proxy. The
-  Bookmarked Rooms widget opens it in a chat window (`openRemoteChat`); Messenger
+  Bookmarked Rooms and Chatrooms (`chat.rooms_list`, own pages only) widgets open it in a chat window (`openRemoteChat`); Messenger
   opens it in its pane at `/messenger/<you>/remote/<bookmark id>` — under your own
   Messenger, so the sidebar (your pins) stays, rather than a `/chat/<nick>@<host>`
   url whose sidebar would try to list the other hub's rooms. Seen

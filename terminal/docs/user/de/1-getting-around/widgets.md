@@ -217,7 +217,7 @@ Verknüpfungen zu den Dateien und Ordnern, die du in deinem Cloud-Speicher mit e
 
 ### Räume mit Lesezeichen
 
-Listet die Chaträume, die du dir für den schnellen Zugriff gemerkt hast, mit der Möglichkeit, direkt in einen Raum zu springen oder ein Lesezeichen zu entfernen. Ein Punkt markiert Räume auf diesem Hub mit ungelesenen Nachrichten; ein Raum auf einem anderen Hub öffnet sich dort in einem neuen Tab, angemeldet als du, und zeigt nur dann einen Punkt, wenn auch dieser Hub diese Oberfläche nutzt; seine Glocke schaltet Push-Benachrichtigungen für diesen Raum ein.
+Listet die Chaträume, die du dir für den schnellen Zugriff gemerkt hast, mit der Möglichkeit, direkt in einen Raum zu springen oder ein Lesezeichen zu entfernen. Ein Punkt markiert Räume auf diesem Hub mit ungelesenen Nachrichten; Räume öffnen sich in einem angedockten Chatfenster. Das gilt auch für einen Raum auf einem anderen Hub (kann der Hub das nicht, erscheint ein Link dorthin); er zeigt nur dann einen Punkt, wenn auch dieser Hub diese Oberfläche nutzt; seine Glocke schaltet Push-Benachrichtigungen für diesen Raum ein.
 <!-- card_deck -->
 
 ### Kartenstapel
@@ -275,7 +275,7 @@ Im Bearbeitungsmodus klickst du auf das ⚙ (**Konfigurieren**) des Widgets, um 
 
 ### Chatrooms
 
-Listet die Chaträume des Kanals mit der Zahl der Leute darin und einem Punkt bei ungelesenen Nachrichten; klick einen an, um ihm in einem Chatfenster beizutreten, das du andocken, maximieren oder minimieren kannst, während du weitersurfst. Standardmäßig in der Seitenleiste deines Dashboards, kann aber auch in die Hauptspalte einer Seite gesetzt werden.
+Listet die Chaträume des Kanals mit der Zahl der Leute darin und einem Punkt bei ungelesenen Nachrichten; klick einen an, um ihm in einem Chatfenster beizutreten, das du andocken, maximieren oder minimieren kannst, während du weitersurfst. Auf deinen eigenen Seiten folgen die Räume, die du bei anderen Kanälen und auf anderen Hubs als Lesezeichen gespeichert hast (ein Globus markiert einen anderen Hub), mit demselben Punkt für Ungelesenes. Standardmäßig in der Seitenleiste deines Dashboards, kann aber auch in die Hauptspalte einer Seite gesetzt werden.
 <!-- clock_card -->
 
 ### Uhr-Widget
@@ -446,7 +446,7 @@ Listet die Karten des Kanals mit der meisten Resonanz und hebt die hervor, auf d
 
 ### Schnellaktionen
 
-Einschritt-Abkürzungen auf HQ (standardmäßig eine Viertelzeile breit): **Beitrag importieren** holt einen Beitrag von einem anderen Hubzilla- oder Fediverse-Server über seinen Link und öffnet ihn samt Antworten; **Verbinden** schickt eine Verbindungsanfrage an eine Adresse; **Datei hochladen** legt Dateien im obersten Ordner deiner Cloud ab; **Link merken** speichert einen Link in deinen Lesezeichen; **Neuer Chatraum** erstellt einen Raum und öffnet ihn. Jede Kachel erscheint nur, solange ihre App installiert ist. Für neue Beiträge, Artikel und Notizen gibt es **Schnell verfassen**.
+Einschritt-Abkürzungen auf HQ (standardmäßig eine Viertelzeile breit): **Beitrag importieren** holt einen Beitrag von einem anderen Hubzilla- oder Fediverse-Server über seinen Link und öffnet ihn samt Antworten; **Verbinden** schickt eine Verbindungsanfrage an eine Adresse; **Datei hochladen** legt Dateien im obersten Ordner deiner Cloud ab; **Foto aufnehmen** öffnet die Kamera und speichert die Aufnahme ebenfalls dort; **Link merken** speichert einen Link in deinen Lesezeichen; **Neuer Chatraum** erstellt einen Raum und öffnet ihn. Jede Kachel erscheint nur, solange ihre App installiert ist. Für neue Beiträge, Artikel und Notizen gibt es **Schnell verfassen**.
 <!-- quick_compose_btns -->
 
 ### Schnell verfassen
