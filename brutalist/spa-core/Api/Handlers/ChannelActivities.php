@@ -223,7 +223,7 @@ class ChannelActivities
     {
         $r = q("SELECT * FROM iconfig LEFT JOIN item ON iconfig.iid = item.id
                 WHERE item.uid = %d AND iconfig.cat = 'system'
-                  AND iconfig.k = 'WEBPAGE' AND item_type = %d
+                  AND iconfig.k = 'WEBPAGE' AND item_type = %d AND item.item_thread_top = 1
                 ORDER BY item.edited DESC LIMIT %d",
             intval($this->uid),
             intval(ITEM_TYPE_WEBPAGE),

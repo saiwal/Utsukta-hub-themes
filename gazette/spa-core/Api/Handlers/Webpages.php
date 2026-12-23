@@ -6,7 +6,10 @@ use Utsukta\SpaCore\Api\Concerns\SetsConversationTarget;
 use Utsukta\SpaCore\Api\Response;
 use Utsukta\SpaCore\Api\ContentTypes;
 use Utsukta\SpaCore\Api\Concerns\ResolvesAcl;
+use Utsukta\SpaCore\Api\Concerns\EmbedsItems;
 use Utsukta\SpaCore\Api\Concerns\EnforcesServiceClass;
+use Utsukta\SpaCore\Api\Concerns\FormatsItems;
+use Utsukta\SpaCore\Api\Concerns\ReactionCounts;
 
 require_once 'include/items.php';
 
@@ -16,6 +19,9 @@ class Webpages
 
     use EnforcesServiceClass;
     use ResolvesAcl;
+    use FormatsItems;
+    use EmbedsItems;
+
     // GET /spa/webpages/:nick               → list webpages  (owner only: write_pages)
     // GET /spa/webpages/:nick?pagelink=…    → render page    (public: view_pages)
     // GET /spa/webpages/:nick?mid=…         → render page    (public: view_pages)
@@ -73,7 +79,11 @@ class Webpages
 
             xchan_query($p, true);
             $p = fetch_post_tags($p, true);
-            Response::send($this->formatDetail($p[0]));
+            $page = $this->formatDetail($p[0]);
+            if ($page['comments']) {
+                $page['discussion'] = $this->discussion($owner, $page['iid'], $ob_hash, $sql_extra);
+            }
+            Response::send($page);
         }
 
         // ── Public page fetch by mid ───────────────────────────────────────────
@@ -165,11 +175,23 @@ class Webpages
                AND iconfig.cat = 'system'
                AND iconfig.k = 'WEBPAGE'
                AND item_type = %d
+               AND item.item_thread_top = 1
                $sql_extra
              ORDER BY item.created DESC",
             $owner,
             intval(ITEM_TYPE_WEBPAGE)
         );
+
+        $cats = [];
+        if ($rows) {
+            $terms = dbq('SELECT oid, term FROM term WHERE uid = ' . $owner . ' AND otype = ' . intval(TERM_OBJ_POST)
+                . ' AND ttype = ' . intval(TERM_CATEGORY)
+                . ' AND oid IN (' . implode(',', array_map('intval', array_column($rows, 'iid'))) . ') ORDER BY tid');
+            foreach ($terms ?: [] as $t) {
+                $cats[intval($t['oid'])][] = $t['term'];
+            }
+        }
+        $front = self::frontPageRow($owner, (string) $ob_hash);
 
         $pages = [];
         foreach (($rows ?: []) as $row) {
@@ -190,6 +212,8 @@ class Webpages
                 'created'    => $row['created'],
                 'edited'     => $row['edited'],
                 'is_private' => (bool) $is_private,
+                'categories' => $cats[intval($row['iid'])] ?? [],
+                'is_front'   => $front && intval($front['id']) === intval($row['iid']),
                 'view_url'   => z_root() . '/page/' . $nick . '/' . $pagelink,
                 'edit_url'   => z_root() . '/editwebpage/' . $nick . '/' . intval($row['iid']),
             ];
@@ -201,7 +225,9 @@ class Webpages
     // POST /spa/webpages
     // Body (JSON): { "action": "create", "nick": "…", title, summary, body, mimetype, pagetitle, scope, allow_cid[], allow_gid[], deny_cid[], deny_gid[] }
     // Body (JSON): { "action": "update", "nick": "…", uuid, title, summary, body, mimetype, pagetitle, scope, allow_cid[], allow_gid[], deny_cid[], deny_gid[] }
+    //   both also take category ("a, b") and comments (bool); an update without them leaves them as they are.
     // Body (JSON): { "action": "delete", "nick": "…", "iid": 123 }
+    // Body (JSON): { "action": "front_page", "nick": "…", "iid": 123 } — 0 clears it; owner only
     public function post(): void
     {
         $obs_hash = Auth::requireLoggedInJson();
@@ -255,7 +281,119 @@ class Webpages
             return;
         }
 
+        if (($body['action'] ?? '') === 'front_page') {
+            $this->setFrontPage($uid, intval($body['iid'] ?? 0));
+        }
+
         Response::error(400, 'Unknown action');
+    }
+
+    // ── Front page ───────────────────────────────────────────────────────────
+    // pconfig spa/front_page holds the page's uuid, so a renamed slug keeps
+    // working. A visitor opening /channel/:nick is taken there (Nav's `front_page`).
+
+    private function setFrontPage(int $uid, int $iid): never
+    {
+        if (local_channel() !== $uid) {
+            Response::error(403, 'Permission denied');
+        }
+        if (!$iid) {
+            set_pconfig($uid, 'spa', 'front_page', '');
+            Response::send(['front_page' => 0]);
+        }
+        $r = q('SELECT uuid FROM item WHERE id = %d AND uid = %d AND item_type = %d AND item_thread_top = 1 AND item_deleted = 0 LIMIT 1',
+            $iid, $uid, intval(ITEM_TYPE_WEBPAGE));
+        if (!$r) {
+            Response::error(404, 'Page not found');
+        }
+        set_pconfig($uid, 'spa', 'front_page', $r[0]['uuid']);
+        Response::send(['front_page' => $iid]);
+    }
+
+    /** The chosen front page (id, pagelink) if it still exists and $observer may see it. */
+    private static function frontPageRow(int $uid, string $observer): ?array
+    {
+        $uuid = (string) get_pconfig($uid, 'spa', 'front_page', '');
+        if (!$uuid) {
+            return null;
+        }
+        $r = q("SELECT item.id, iconfig.v AS pagelink FROM item
+                JOIN iconfig ON iconfig.iid = item.id AND iconfig.cat = 'system' AND iconfig.k = 'WEBPAGE'
+                WHERE item.uid = %d AND item.uuid = '%s' "
+                . item_permissions_sql($uid, $observer) . item_normal($uid, 'item', ITEM_TYPE_WEBPAGE) . ' LIMIT 1',
+            $uid, dbesc($uuid));
+        return $r ? $r[0] : null;
+    }
+
+    /** SPA path of the front page $observer would land on, or ''. */
+    public static function frontPagePath(int $uid, string $nick, string $observer): string
+    {
+        $row = self::frontPageRow($uid, $observer);
+        return $row ? "/page/$nick/" . implode('/', array_map('rawurlencode',
+            explode('/', urldecode(str_replace('%2f', '/', $row['pagelink']))))) : '';
+    }
+
+    // ── Categories and comments ──────────────────────────────────────────────
+
+    /** Replace the page's categories; other terms are left alone. */
+    private function saveCategories(int $uid, int $iid, string $category): void
+    {
+        q('DELETE FROM term WHERE uid = %d AND oid = %d AND otype = %d AND ttype = %d',
+            $uid, $iid, intval(TERM_OBJ_POST), intval(TERM_CATEGORY));
+        $nick = channelx_by_n($uid)['channel_address'] ?? '';
+        foreach (array_unique(array_filter(array_map('trim', explode(',', $category)))) as $cat) {
+            store_item_tag($uid, $iid, TERM_OBJ_POST, TERM_CATEGORY, $cat,
+                z_root() . '/webpages/' . $nick . '?cat=' . urlencode($cat));
+        }
+    }
+
+    /**
+     * Comments are off unless the page asks for them, so pages written before
+     * this existed don't grow a comment box. item_wall is what lets
+     * can_comment_on_post() apply the channel's own post_comments rule to
+     * visitors, as on an article.
+     */
+    private function saveComments(int $uid, int $iid, bool $on): void
+    {
+        if ($on) {
+            \Zotlabs\Lib\IConfig::Set($iid, 'spa', 'comments', '1');
+        } else {
+            \Zotlabs\Lib\IConfig::Delete($iid, 'spa', 'comments');
+        }
+        q('UPDATE item SET item_wall = %d, item_nocomment = %d, comments_closed = ' . ($on ? "'" . dbesc(NULL_DATE) . "'" : 'created')
+            . ' WHERE id = %d AND uid = %d', $on ? 1 : 0, $on ? 0 : 1, $iid, $uid);
+    }
+
+    private function saveExtras(int $uid, int $iid, array $body): void
+    {
+        if (isset($body['category'])) {
+            $this->saveCategories($uid, $iid, (string) $body['category']);
+        }
+        if (isset($body['comments'])) {
+            $this->saveComments($uid, $iid, (bool) $body['comments']);
+        }
+    }
+
+    /** The page as an item plus its comments — what the shared discussion view reads. */
+    private function discussion(int $uid, int $iid, string $ob_hash, string $permission_sql): array
+    {
+        $rows = dbq('SELECT item.*, ' . ReactionCounts::subqueries() . "
+            FROM item
+            WHERE item.uid = $uid AND item.item_deleted = 0
+              AND (item.id = $iid OR (item.parent = $iid AND item.verb != 'Add'"
+              . item_normal($uid, 'item', ITEM_TYPE_WEBPAGE) . "))
+              $permission_sql
+            ORDER BY item.created ASC") ?: [];
+        xchan_query($rows, true);
+        $rows = fetch_post_tags($rows, true);
+
+        $out = ['item' => null, 'comments' => []];
+        foreach ($rows as $row) {
+            $f = $this->formatItem($row, $ob_hash);
+            if (intval($row['id']) === $iid) $out['item'] = $f;
+            else $out['comments'][] = $f;
+        }
+        return $out;
     }
 
     private function createWebpage(array $owner, string $obs_hash, array $body): void
@@ -304,7 +442,7 @@ class Webpages
             'mimetype'        => $mimetype,
             'title'           => $title,
             'summary'         => $summary,
-            'body'            => $content,
+            'body'            => $this->expandEmbedTokens($mimetype, $content),
             'allow_cid'       => $allow_cid,
             'allow_gid'       => $allow_gid,
             'deny_cid'        => $deny_cid,
@@ -329,7 +467,7 @@ class Webpages
 
         // Register the WEBPAGE slug in iconfig (read by the page router and listing)
         \Zotlabs\Lib\IConfig::Set($datarray, 'system', 'WEBPAGE',
-            ($pagetitle ?: basename($mid)), true);
+            ($pagetitle ? \Utsukta\SpaCore\Api\Slugs::free($uid, ITEM_TYPE_WEBPAGE, $pagetitle) : basename($mid)), true);
 
         $post = item_store($datarray);
 
@@ -338,6 +476,7 @@ class Webpages
         }
 
         $this->assignLayoutTemplate($uid, intval($post['item_id']), $body['layout_template'] ?? null);
+        $this->saveExtras($uid, intval($post['item_id']), $body);
 
         self::summonWithApproval('wall-new', $post);
 
@@ -409,7 +548,7 @@ class Webpages
         // would be stored and later rendered raw (prepare_text() does no
         // sanitization at display time for text/html).
         require_once('include/text.php');
-        $content = z_input_filter($content, $mimetype, channel_codeallowed($uid));
+        $content = z_input_filter($this->expandEmbedTokens($mimetype, $content), $mimetype, channel_codeallowed($uid));
 
         if ($scope !== null) {
             [$allow_cid, $allow_gid, $deny_cid, $deny_gid, $item_private, $public_policy] =
@@ -442,6 +581,7 @@ class Webpages
         if (array_key_exists('layout_template', $body)) {
             $this->assignLayoutTemplate($uid, $iid, $body['layout_template']);
         }
+        $this->saveExtras($uid, $iid, $body);
 
         \Zotlabs\Daemon\Master::Summon(['Notifier', 'edit_post', $iid]);
 
@@ -455,12 +595,15 @@ class Webpages
         // iconfig (attached by fetch_post_tags / xchan_query)
         $pagelink = '';
         $layout_template = null;
+        $comments = false;
         if (!empty($item['iconfig']) && is_array($item['iconfig'])) {
             foreach ($item['iconfig'] as $cfg) {
                 if (($cfg['cat'] ?? '') === 'system' && ($cfg['k'] ?? '') === 'WEBPAGE') {
                     $pagelink = urldecode($cfg['v']);
                 } elseif (($cfg['cat'] ?? '') === 'spa' && ($cfg['k'] ?? '') === 'layout_template') {
                     $layout_template = $cfg['v'];
+                } elseif (($cfg['cat'] ?? '') === 'spa' && ($cfg['k'] ?? '') === 'comments') {
+                    $comments = (bool) $cfg['v'];
                 }
             }
         }
@@ -483,6 +626,8 @@ class Webpages
             'deny_cid'        => self::parseHashList($item['deny_cid']  ?? ''),
             'deny_gid'        => self::parseHashList($item['deny_gid']  ?? ''),
             'layout_template' => $layout_template,
+            'categories'      => array_column(get_terms_oftype($item['term'] ?? [], TERM_CATEGORY) ?: [], 'term'),
+            'comments'        => $comments,
         ];
     }
 

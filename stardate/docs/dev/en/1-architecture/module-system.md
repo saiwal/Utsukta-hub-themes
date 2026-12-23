@@ -112,7 +112,7 @@ When `appUrlSlug` is set, the module is suppressed unless an installed Hubzilla 
 
 > **Match on url, never on app name.** `app_name` is a translated string that can stay frozen at whatever it was when an old channel installed the app, so name matching silently fails on non-English or long-lived channels. The url is never translated. The value comes from the app's `.apd` — e.g. `carddav.apd` has `url: $baseurl/cdav/addressbook`, so the slug is `/cdav/addressbook`.
 
-- Routes redirect away (via `ModuleGuard` in `App.tsx`).
+- Routes show a "turned off" page instead (via `ModuleGuard` in `App.tsx`).
 - Slot widgets are not rendered (checked in `Slot.tsx`).
 - The nav item comes from the server's app list and is resolved back to the module by `moduleIdForPath()`, so the module should register a route at the app url itself.
 

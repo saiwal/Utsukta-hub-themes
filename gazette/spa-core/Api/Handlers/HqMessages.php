@@ -420,14 +420,19 @@ class HqMessages
         $search_sql = '';
         if ($search !== '') {
             $search_like = protect_sprintf(dbesc('%' . str_replace(['%', '_'], ['\\%', '\\_'], $search) . '%'));
-            $search_sql = " AND (notify.xname LIKE '$search_like' OR hubloc.hubloc_addr LIKE '$search_like') ";
+            $search_sql = " AND (notify.xname LIKE '$search_like' OR h.hubloc_addr LIKE '$search_like') ";
         }
 
         $blocked_sql = protect_sprintf($this->blockedSqlClause('notify.hash', $this->blockedXchans($uid)));
-        $notices = q("SELECT notify.*, max(hubloc.hubloc_addr) as hubloc_addr FROM notify
-            LEFT JOIN hubloc ON notify.url = hubloc.hubloc_id_url
-            WHERE notify.uid = %d $search_sql $blocked_sql AND hubloc.hubloc_primary = 1
-            GROUP BY notify.id ORDER BY notify.created DESC LIMIT $limit OFFSET $offset",
+        // The address is looked up for the page's rows only: joining hubloc and
+        // grouping did it for every notice the channel has.
+        $notices = q("SELECT notify.*, (SELECT MAX(ha.hubloc_addr) FROM hubloc ha
+                WHERE ha.hubloc_id_url = notify.url AND ha.hubloc_primary = 1) AS hubloc_addr
+            FROM notify
+            WHERE notify.uid = %d $blocked_sql
+            AND EXISTS (SELECT 1 FROM hubloc h
+                WHERE h.hubloc_id_url = notify.url AND h.hubloc_primary = 1 $search_sql)
+            ORDER BY notify.created DESC LIMIT $limit OFFSET $offset",
             intval($uid)
         );
 

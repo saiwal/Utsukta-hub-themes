@@ -37,7 +37,7 @@ All mutation endpoints (POST/DELETE) require CSRF protection (see `csrf` endpoin
 | | `POST /new-channel` | Create the account's first channel; optional `theme` (an allowed theme) + `schema` (one of its `schemas`) → `channel_theme`, `color_scheme`, `font_size`, `corner_radius`, `widget_shell` | new channel info |
 | **manage** | `GET /manage` | List channels available to the current account | list of channels |
 | | `POST /manage` `{ action }` | Switch active channel / set default channel | `{ ...channel }` / `{ default_channel_id }` |
-| **nav** | `GET /nav` | Global nav: menu items, `installed_apps`, identity summary (`viewer`, and `subject` for a visited channel; both carry `created`, the channel's creation date or null) | nav/app config |
+| **nav** | `GET /nav` | Global nav: menu items, `installed_apps`, identity summary (`viewer`, and `subject` for a visited channel; both carry `created`, the channel's creation date or null), and `front_page`: the path of the visited channel's front page, `""` for its owner or when none is set (or the visitor may not see it) | nav/app config |
 | **userconfig** | `GET /userconfig` | Viewer identity, pconfig, pinned/featured/system app lists (safe for anon) | config object |
 | **pconfig** | `GET /pconfig` | Per-channel client-side config (with derived defaults). A remote (OWA) visitor gets `is_remote: true` and `observer_hash`, their own xchan hash | config object |
 | **siteinfo** | `GET /siteinfo` | Public site stats & metadata. `live` is `{url, v, features}` while the live sidecar runs and is switched on, else `null` | site info object |
@@ -103,7 +103,17 @@ All mutation endpoints (POST/DELETE) require CSRF protection (see `csrf` endpoin
 | **notifications** | `GET /notifications` | Full "System Notifications" list (up to 50, unseen-first) | list |
 | | `POST /notifications/markread` `{keys}` | Mark whole buckets read (`network`, `home`, `dm`, `all_events`, `notify`, `pubs`, `forum_<abook_id>`) | `{ ok }` |
 | | `POST /notifications/seen` `{ids}` | Mark items read by uuid or `b64.` mid (max 500) — core's `/sse_bs?sse_rmids=` marking, without its notification counts | `{ ok }` |
-| **stream-widgets** | `GET /stream-widgets[/tags\|pubtags\|categories\|popular]` | Sidebar widget data for the current stream view (`pubtags`: public-stream hashtags, last 30 days, cached 15 min) | widget data |
+| **links** | `GET /links/usage?hash=` or `POST /links/usage` `{hashes[]}` | Where your own files are used (folders count their contents; logged-in channel only). The other `/links/*` routes: `links-and-search.md` | `{ total, files: [{hash, name, count}], items: [{id, type, title, url, draft, edited}] }` |
+| **links** | `POST /links/audience` `{body, audience}` | Which of your own restricted embeds and photos in `body` reach people the original doesn't. `audience` = `{item: uuid}` or `{scope: public\|connections\|me\|custom, allow_cid[], allow_gid[], deny_cid[], deny_gid[]}`; unsure counts as wider | `{ embeds: [{id, title, url, audience: {scope, names[]}, wider}], photos }` |
+| **find** | `GET /find?mine=1` | Owner only: just what you wrote, newest first without a term. Items add `iid`, `private`, `embeddable`, `has_summary` (the Insert picker; `links-and-search.md`) | `{ results }` |
+| **topics** | `GET /topics/:nick` | Hashtags and categories in use, merged by name; 404 while the owner's Graph is off | `{ topics: [{name, count, updated}] }` |
+| **topics** | `GET /topics/:nick?name=&type=&pages=` | One topic. Without `type`, up to 6 items of each kind; with it, that kind's first `pages` × 24 | `{ name, count, updated, counts, items: {type: [{type, id, title, titled, summary, image, url, created, private, event?}]}, has_more, related, intro }` |
+| **topics** | `POST /topics/:nick` `{name, intro}` | Owner: the webpage (iid, 0 = none) shown on top | `{ intro }` |
+| **contentlist** | `GET /contentlist/:nick?types=&topic=&order=&limit=` | Own content of several types (comma list) sorted together; `order` new, old, title or, for events alone, upcoming; `limit` ≤ 20. Doesn't need Graph | `{ items: [as topics], more: url\|null }` |
+| **contentlist** | `GET /contentlist/:nick?names=1` | Hashtags and categories in use | `{ names: [] }` |
+| **feed** | `GET /feed/:nick?topic=` | RSS of a topic's public items | XML |
+| **item** | `GET /item/:id/sharepreview?as=summary\|excerpt` | The block an embed token expands to; no `as` = the whole body | as without `as` |
+| **stream-widgets** | `GET /stream-widgets[/tags\|pubtags\|categories\|popular]` | Sidebar widget data for the current stream view (`type=articles\|cards\|notes\|webpages`, else posts; `pubtags`: public-stream hashtags, last 30 days, cached 15 min) | widget data |
 | **widget-layout** | `POST /widget-layout` `{ layout }` | Save (or `null` to clear) the owner's custom widget arrangement | `{ status }` |
 | **keymap** | `POST /keymap` `{ keymap }` | Save (or `null` to clear) the user's keyboard-shortcut overrides: `{version: 1, enabled, keys: {<action>: <key>}}`, only what differs from `keymap.json`, `""` = action off. Keys in the map's v2 notation (`G` = shift+g, `g n` two keys); the TUI applies them too. Stored in pconfig `spa/keymap`, returned by `GET /pconfig` | `{ status }` |
 | **widget-templates** | `GET /widget-templates` | Owner's saved widget-layout templates | list |
@@ -128,8 +138,8 @@ All mutation endpoints (POST/DELETE) require CSRF protection (see `csrf` endpoin
 | | `POST /files/:nick/delete` `{ hash }` | Delete a file or folder (recursive) by core's WebDAV rule, which `/cloud` itself can't apply to non-owners (its `FileData()` never reads `creator`): owner anything, other `write_storage` holders only their own files. 403 otherwise | `{ deleted }` |
 | | `POST /files/:nick/claim` `{ folder, names[] }` | After a visitor's WebDAV upload/mkdir into `folder` (hash, `""` = root): adds the caller to the ACL of the named items *they created*, which otherwise inherit the parent's or the channel's default ACL and can hide from their own uploader. No-op for the owner | `{ claimed }` |
 | **folders** | `GET /folders` | Flat folder tree for pickers (e.g. attachment/file dialogs) | folder tree |
-| **webpages** | `GET /webpages/:nick[?pagelink=\|mid=]` | List an owner's webpages, or render one public page | page list / rendered page |
-| | `POST /webpages/:nick` | Create/update/delete a webpage | page object |
+| **webpages** | `GET /webpages/:nick[?pagelink=\|mid=]` | List an owner's webpages (rows carry `categories` and `is_front`), or render one public page (`categories`, `comments`; by `pagelink` with comments on also `discussion: {item, comments}` in the canonical item shape) | page list / rendered page |
+| | `POST /webpages/:nick` | `action`: `create`/`update`/`delete`, or `front_page` with `iid` (0 clears; owner only; stored as the page's uuid in pconfig `spa/front_page`). Create/update take `category` ("a, b") and `comments` (bool, default off); an update that omits them keeps them | page object |
 | **menus** | `GET /menus[/:id[/:sub]]` | Own menus, one menu's raw items, or a rendered menu tree | menu(s) |
 | | `POST /menus` | Create/update/delete a menu or its items | `{ status }` |
 | **wiki** | `GET /wiki/:nick[/:wikiName[/:pageName]]` | List wikis, list a wiki's pages, or fetch a page (rendered + raw) | wiki/page data |

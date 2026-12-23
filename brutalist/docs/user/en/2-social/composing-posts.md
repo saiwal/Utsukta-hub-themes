@@ -113,11 +113,22 @@ the equation is added as an image, so it shows correctly on every Hubzilla
 theme and other platforms. Turn the button on in **Settings → Features →
 Editor**.
 
-## Embedding Cards and Posts
+## Inserting Your Own Content
 
-**Insert a card** picks one of your cards and embeds it in the post as a
-compact preview with a link. Embedding someone else's post works the same
-way: use **Share → Share as post** in that post's menu. Private posts can't be embedded.
+**Insert from your channel** finds your own articles, cards, webpages, wiki pages, posts and photo albums. Pick a kind with the chips at the top, or type to search. You can also type `/` in the editor followed by *article*, *card*, *album* and so on.
+
+- **Click a row** to insert a link to it. If you selected text first, that text becomes the link.
+- **Embed** puts a copy of an article, card or post into your text. For an article you choose what to show: its **Summary**, an **Excerpt** (the opening lines), or the **Full article**.
+- From the keyboard, arrows move through the list, **Enter** inserts a link and **Shift+Enter** embeds.
+- **Albums**: open one, untick the photos you don't want, and insert the rest. In posts and comments the photos follow one another. In articles, cards, webpages and wiki pages they form a grid, and a click enlarges a photo. Photos you add to the album later don't appear by themselves.
+
+You can embed in posts, comments, articles, cards, webpages and blocks. Wiki pages and notes take links and albums. An embed is a copy: it doesn't change when you edit the original.
+
+A lock marks what isn't public. If you embed something restricted where more people will read it, you are asked before it is published. **Use a link instead** keeps it restricted, because the link only opens for people who already have access. **Embed anyway** shows a copy to everyone who can read what you publish. Restricted photos stay restricted, so people without access don't see them.
+
+To embed someone else's post, use **Share → Share as post** in that post's menu. Other people's private posts can't be embedded.
+
+**A list that updates itself (webpages only).** Choose **Content list** in the picker, or type `/list`, to add your latest articles, upcoming events, cards on one topic and so on. While editing you see a link; its text is the list's heading. The page shows the list. Several of them make a good front page. To change a list's settings, delete the link and insert a new one. In classic Hubzilla themes it stays an ordinary link.
 
 ## Maps
 

@@ -91,6 +91,9 @@ check('hashtag linkified', str_contains($row['description'] ?? '', '[zrl='), tru
 $tag = q("SELECT term.term FROM term JOIN item ON item.id = term.oid
           WHERE item.resource_id = '%s' AND item.uid = %d AND term.ttype = %d",
     dbesc($row['event_hash'] ?? ''), intval($ch['channel_id']), TERM_HASHTAG);
+$unseen = q("SELECT item_unseen FROM item WHERE resource_id = '%s' AND uid = %d",
+    dbesc($row['event_hash'] ?? ''), intval($ch['channel_id']));
+check('own event is not unread', intval($unseen[0]['item_unseen'] ?? 1), 0);
 check('hashtag term row', $tag[0]['term'] ?? null, 'caltesttag');
 
 // ── rows a calendar collects without authoring them ──────────────────────────

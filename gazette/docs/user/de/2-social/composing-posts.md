@@ -120,12 +120,23 @@ prüfe die **Vorschau**, dann **Einfügen**. In Beiträgen wird die Gleichung al
 damit sie in jedem Hubzilla-Theme und auf anderen Plattformen richtig erscheint. Schalte die
 Schaltfläche unter **Einstellungen → Funktionen → Editor** ein.
 
-<!-- embedding_cards_and_posts -->
-## Karten und Beiträge einbetten
+<!-- inserting_your_own_content -->
+## Eigene Inhalte einfügen
 
-**Karte einfügen** wählt eine deiner Karten und bettet sie als kompakte Vorschau mit Link in den
-Beitrag ein. Den Beitrag von jemand anderem bettest du genauso ein: Nutze **Teilen → Als Beitrag
-teilen** im Menü dieses Beitrags. Private Beiträge lassen sich nicht einbetten.
+**Aus deinem Kanal einfügen** findet deine eigenen Artikel, Karten, Webseiten, Wiki-Seiten, Beiträge und Fotoalben. Wähle oben eine Art aus oder tippe, um zu suchen. Du kannst im Editor auch `/` und dann *article*, *card*, *album* usw. eingeben.
+
+- **Klick auf eine Zeile**, um einen Link einzufügen. Hast du vorher Text markiert, wird dieser zum Link.
+- **Einbetten** fügt eine Kopie eines Artikels, einer Karte oder eines Beitrags ein. Bei einem Artikel wählst du, was gezeigt wird: die **Zusammenfassung**, ein **Auszug** (die ersten Zeilen) oder der **ganze Artikel**.
+- Mit der Tastatur: Pfeiltasten bewegen die Auswahl, **Enter** fügt einen Link ein, **Umschalt+Enter** bettet ein.
+- **Alben**: Öffne eines, wähle ab, was du nicht willst, und füge den Rest ein. In Beiträgen und Kommentaren stehen die Fotos untereinander. In Artikeln, Karten, Webseiten und Wiki-Seiten bilden sie ein Raster, und ein Klick vergrößert ein Foto. Später hinzugefügte Fotos erscheinen nicht von selbst.
+
+Einbetten geht in Beiträgen, Kommentaren, Artikeln, Karten, Webseiten und Blöcken. Wiki-Seiten und Notizen nehmen Links und Alben auf. Eine Einbettung ist eine Kopie: Sie ändert sich nicht, wenn du das Original bearbeitest.
+
+Ein Schloss zeigt, was nicht öffentlich ist. Bettest du etwas Eingeschränktes dort ein, wo es mehr Leute lesen, wirst du vor dem Veröffentlichen gefragt. **Stattdessen verlinken** lässt es eingeschränkt, denn der Link öffnet sich nur für Leute, die schon Zugriff haben. **Trotzdem einbetten** zeigt eine Kopie allen, die deine Veröffentlichung lesen können. Eingeschränkte Fotos bleiben eingeschränkt: Wer keinen Zugriff hat, sieht sie nicht.
+
+Den Beitrag von jemand anderem bettest du über **Teilen → Als Beitrag teilen** im Menü dieses Beitrags ein. Private Beiträge anderer lassen sich nicht einbetten.
+
+**Eine Liste, die sich selbst aktualisiert (nur Webseiten).** Wähle im Fenster **Inhaltsliste** oder tippe `/list`, um deine neuesten Artikel, bevorstehende Termine, Karten zu einem Thema und so weiter einzufügen. Beim Bearbeiten siehst du einen Link, dessen Text die Überschrift der Liste ist. Die Seite zeigt die Liste. Mehrere davon ergeben eine gute Startseite. Um die Einstellungen zu ändern, lösche den Link und füge einen neuen ein. In klassischen Hubzilla-Themes bleibt es ein gewöhnlicher Link.
 
 <!-- maps -->
 ## Landkarten

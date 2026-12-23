@@ -34,6 +34,12 @@ $refs = Links::extractRefs($body, 'me', null);
 // A [[target]] ref's last candidate is its plain-title key.
 $flat = array_map(fn($r) => is_array($r) ? end($r['cands']) : $r, $refs);
 
+$files = ['aaaa-1' => ['display_path' => 'my pics/a.jpg'], 'bbbb-2' => ['display_path' => 'b.pdf'], 'cccc-3' => ['display_path' => '']];
+check('file by hash',            Links::filesIn("[zmg]$z/photo/aaaa-1-2.jpg[/zmg]", $files, 'me') === ['aaaa-1']);
+check('file by encoded path',    Links::filesIn("see $z/cloud/me/my%20pics/a.jpg.", $files, 'me') === ['aaaa-1']);
+check('longer name is no match', Links::filesIn("$z/cloud/me/b.pdf.sig", $files, 'me') === []);
+check("another channel's cloud", Links::filesIn("$z/cloud/you/b.pdf", $files, 'me') === []);
+
 check('wikilink keeps page, drops label', in_array('t:home page', $flat, true));
 check('plain wikilink', in_array('t:other', $flat, true));
 check('absolute article link', in_array('a:my-slug', $flat, true));
@@ -56,6 +62,10 @@ check('card: case-insensitive prefix', $p('Card: Garlic Bread') === ['c:Garlic B
 check('article: display title drops the prefix', Links::parseTarget('article:My Post', null)['title'] === 'My Post');
 check('missing id is the whole target', Links::parseTarget('article:Nope', null)['missing'] === 'missing:article:nope');
 check('debris rejected', Links::parseTarget('/i', null) === null && Links::parseTarget('i', null) === null);
+
+$keeps = fn(string $path) => Links::keepsGraph(explode('/', $path));
+check('live token, seen and like keep the graph', $keeps('spa/live/token') && $keeps('spa/item/abc/seen') && $keeps('spa/item/abc/like'));
+check('a post, edit, comment or article drops it', !$keeps('spa/item') && !$keeps('spa/item/abc/edit') && !$keeps('spa/item/abc/comment') && !$keeps('spa/articles/me'));
 
 check('bbcode list debris is not a wikilink', Links::extractRefs("[[i]] one\n[[/i]] two", 'me', null) === []);
 

@@ -1,6 +1,9 @@
 <?php
 namespace Utsukta\SpaCore\Api\Handlers;
 
+use Utsukta\SpaCore\Api\Auth;
+use Utsukta\SpaCore\Api\Concerns\StreamOrdering;
+use Utsukta\SpaCore\Api\EmbedAudience;
 use Utsukta\SpaCore\Api\Response;
 use Zotlabs\Lib\Cache;
 
@@ -10,6 +13,10 @@ use Zotlabs\Lib\Cache;
  *   GET /spa/links/graph?nick=          → { nodes, edges }   (404 when the owner has Graph off)
  *   GET /spa/links/backlinks?path=      → { node, from[] }  (path = an SPA url; empty when off)
  *   GET /spa/links/resolve?nick=&title= → { url|null }      ([[Title]] outside wikis)
+ *   GET /spa/links/usage?hash=          → { total, files[], items[] }  (where your own file is used;
+ *   POST /spa/links/usage {hashes[]}      same, for a selection — folders count what's in them)
+ *
+ *   POST /spa/links/audience {body, audience} → { embeds[], photos }  (EmbedAudience: who would newly see it)
  *
  * Nodes are the owner's articles, cards, webpages, notes and wiki pages, their most
  * recent top-level posts, and any older post that links or is linked. Edges come from [[wikilinks]]
@@ -36,14 +43,26 @@ class Links
     /** Node types that exist only because some item points at them. */
     private const SOURCED = ['missing', 'tag', 'category'];
 
-    /** Router drops this on every SPA write by the channel, so own edits show at once. */
+    /** Router drops this on the channel's SPA writes (keepsGraph() lists the exceptions), so own edits show at once. */
     public static function cacheKey(int $uid): string
     {
         // Bumped whenever the node set changes shape (v2: `draft` flag; v3:
         // collection `Add` activities excluded; v4: unlinked recent posts; v5:
         // wn:/at:/ct: target keys; v7: webpages; v8: no drafts; v9: owner-only
-        // draft nodes; v10: tag/category nodes), so stale graphs drop at once.
-        return 'spa:links:v10:' . $uid;
+        // draft nodes; v10: tag/category nodes; v11: which open /topic), so stale graphs drop at once.
+        return 'spa:links:v11:' . $uid;
+    }
+
+    /**
+     * Writes that can't change what the channel's content links to, by url
+     * segments after /spa: the frequent ones, sent without anyone editing
+     * anything. A denylist, so a new write endpoint drops the graph by default.
+     */
+    public static function keepsGraph(array $argv): bool
+    {
+        return in_array($argv[1] ?? '', ['live', 'notifications', 'chat', 'chatfed', 'jellyfin-nowplaying', 'push-subscription'], true)
+            || (($argv[1] ?? '') === 'item'
+                && in_array($argv[3] ?? '', ['seen', 'like', 'dislike', 'star', 'vote', 'follow', 'unfollow'], true));
     }
 
     /**
@@ -92,12 +111,158 @@ class Links
             case 'backlinks':
                 $this->backlinks((string) ($_GET['path'] ?? ''));
 
+            case 'usage':
+                Auth::requireLocalGet();
+                $this->usage([(string) ($_GET['hash'] ?? '')]);
+
             case 'resolve':
                 $channel = $this->channelByNick((string) ($_GET['nick'] ?? ''));
                 $node = self::resolveFor($channel, (string) ($_GET['title'] ?? ''));
                 Response::send(['url' => $node['url'] ?? null]);
         }
         Response::error(404, 'Unknown links endpoint');
+    }
+
+    public function post(): void
+    {
+        $what = \App::$argv[2] ?? '';
+        if (!in_array($what, ['usage', 'audience'], true)) {
+            Response::error(404, 'Unknown links endpoint');
+        }
+        Auth::requireLocalJson();
+        if ($what === 'audience') {
+            Response::send(EmbedAudience::check(\App::get_channel(),
+                (string) (Auth::$parsedBody['body'] ?? ''), (array) (Auth::$parsedBody['audience'] ?? [])));
+        }
+        $this->usage(array_filter((array) (Auth::$parsedBody['hashes'] ?? []), 'is_string'));
+    }
+
+    /**
+     * Where the logged-in channel's own files are used: its articles, cards,
+     * webpages, blocks, wiki pages, notes, posts, comments and drafts whose
+     * text or attachments name the file. Not tied to the Graph switch, and it
+     * reads every item rather than the graph's recent posts.
+     *
+     * ponytail: a scan over the channel's own items, no index of file refs.
+     * Keep one in iconfig, written on save, if this ever gets slow.
+     */
+    private function usage(array $hashes): never
+    {
+        $channel = \App::get_channel();
+        $uid     = intval($channel['channel_id']);
+        $nick    = $channel['channel_address'];
+        $in      = fn(array $h) => "'" . implode("','", array_map('dbesc', $h)) . "'";
+
+        $files = [];
+        $next  = array_filter(array_unique($hashes), 'strlen');
+        $where = 'hash';
+        while ($next) {
+            $dirs = [];
+            foreach (dbq("SELECT hash, filename, is_dir, display_path FROM attach
+                    WHERE uid = $uid AND $where IN (" . $in($next) . ')') ?: [] as $f) {
+                if (isset($files[$f['hash']])) continue;
+                $files[$f['hash']] = $f;
+                if (intval($f['is_dir'])) $dirs[] = $f['hash'];
+            }
+            $next  = $dirs;
+            $where = 'folder';
+        }
+        if (!$files) {
+            Response::error(404, 'File not found');
+        }
+
+        // A few files: ask the database for just their items. Many: read
+        // everything that could hold a file link and match here.
+        if (count($files) <= 20) {
+            $like = [];
+            foreach ($files as $f) {
+                $like[] = "body LIKE '%" . dbesc($f['hash']) . "%' OR attach LIKE '%" . dbesc($f['hash']) . "%'";
+                foreach (self::cloudPaths($nick, (string) $f['display_path']) as $p) {
+                    $like[] = "body LIKE '%" . dbesc($p) . "%'";
+                }
+            }
+            $match = implode(' OR ', $like);
+        } else {
+            $match = "body LIKE '%/photo%' OR body LIKE '%/attach/%' OR body LIKE '%/cloud/%'
+                OR body LIKE '%[attachment]%' OR attach LIKE '%/attach/%'";
+        }
+        $rows = dbq("SELECT id, uuid, title, body, attach, item_type, resource_type, resource_id, edited FROM item
+            WHERE uid = $uid AND item_deleted = 0 AND verb != 'Add'
+              AND (item_type != " . ITEM_TYPE_POST . " OR author_xchan = '" . dbesc($channel['channel_hash']) . "')
+              AND ($match)
+            ORDER BY edited DESC") ?: [];
+
+        $nodes = $rows ? array_column($this->graph($channel)['nodes'], null, 'id') : [];
+        $count = [];
+        $items = [];
+        foreach ($rows as $r) {
+            $node = $this->usageNode($r, $nodes[$r['uuid']] ?? null, $nick);
+            if (!$node) continue;
+            foreach (self::filesIn($r['body'] . ' ' . $r['attach'], $files, $nick) as $h) {
+                // The item a photo itself is stored as goes when the photo does.
+                if ($r['resource_type'] === 'photo' && $r['resource_id'] === $h) continue;
+                $count[$h] = ($count[$h] ?? 0) + 1;
+                $items[$r['uuid']] = $node;
+            }
+        }
+        arsort($count);
+        Response::send([
+            'total' => count($files),
+            'files' => array_map(fn($h) => ['hash' => (string) $h, 'name' => $files[$h]['filename'], 'count' => $count[$h]],
+                array_keys($count)),
+            'items' => array_values($items),
+        ]);
+    }
+
+    /** Row for the "Used in" list; null for what has no page (an old wiki revision, a DM draft). */
+    private function usageNode(array $r, ?array $node, string $nick): ?array
+    {
+        if ($node) {
+            $out = ['type' => $node['type'], 'title' => $node['title'], 'url' => $node['url'], 'draft' => !empty($node['draft'])];
+        } elseif (in_array($r['resource_type'], ['nwiki', 'nwikipage', 'draft'], true)) {
+            return null;
+        } else {
+            [$type, $url] = match (intval($r['item_type'])) {
+                ITEM_TYPE_POST    => ['post', '/display/' . $r['uuid']],
+                ITEM_TYPE_ARTICLE => ['article', "/articles/$nick/" . $r['uuid']],
+                ITEM_TYPE_CARD    => ['card', "/cards/$nick/" . $r['uuid']],
+                ITEM_TYPE_BLOCK   => ['block', "/webpages/$nick/blocks/edit/" . intval($r['id'])],
+                ITEM_TYPE_WEBPAGE => ['webpage', "/webpages/$nick/edit/" . intval($r['id'])],
+                default           => [null, null],
+            };
+            if (!$type) return null;
+            $out = ['type' => $type, 'title' => self::title($r), 'url' => $url, 'draft' => false];
+        }
+        return ['id' => $r['uuid'], 'edited' => $r['edited']] + $out;
+    }
+
+    /** The ways a body may spell a file's cloud path. */
+    private static function cloudPaths(string $nick, string $path): array
+    {
+        if ($path === '') return [];
+        return array_unique(["/cloud/$nick/$path",
+            "/cloud/$nick/" . implode('/', array_map('rawurlencode', explode('/', $path)))]);
+    }
+
+    /** Which of $files (hash => attach row) a text names, by hash or cloud path. Pure. */
+    public static function filesIn(string $text, array $files, string $nick): array
+    {
+        $hit = [];
+        foreach ($files as $h => $f) {
+            $h = (string) $h;
+            if (str_contains($text, $h)) {
+                $hit[] = $h;
+                continue;
+            }
+            foreach (self::cloudPaths($nick, (string) $f['display_path']) as $p) {
+                // Whole name only: not a.jpg inside a.jpg.txt.
+                if (str_contains($text, $p) && preg_match('#' . preg_quote($p, '#') . '(?!\.?[\w%-])#', $text)) {
+                    $hit[] = $h;
+                    break;
+                }
+            }
+        }
+        return $hit;
     }
 
     private function channelByNick(string $nick): array
@@ -400,7 +565,7 @@ class Links
             AND resource_type NOT IN ('nwiki', 'nwikipage') AND item_unpublished = 0";
         // ^ wikis and their page revisions are item_type 0 too; drafts
         //   (resource_type 'draft', any kind) are unpublished and never show.
-        foreach (dbq("SELECT id, uuid, title, body FROM item WHERE $postSql ORDER BY created DESC LIMIT " . self::RECENT_POSTS) ?: [] as $p) {
+        foreach (dbq("SELECT id, uuid, title, body FROM item WHERE $postSql ORDER BY created DESC" . StreamOrdering::tiebreak() . " LIMIT " . self::RECENT_POSTS) ?: [] as $p) {
             $post($p);
         }
         foreach (dbq("SELECT id, uuid, title, body FROM item WHERE $postSql AND (body LIKE '%[[%'
@@ -485,7 +650,7 @@ class Links
                 $tgt = ($cat ? 'cat:' : 'tag:') . mb_strtolower($name);
                 $nodes[$tgt] ??= ['id' => $tgt, 'iid' => 0, 'type' => $cat ? 'category' : 'tag',
                     'title' => $cat ? $name : '#' . $name,
-                    'url' => "/channel/$nick?" . ($cat ? 'cat=' : 'tag=') . rawurlencode($name),
+                    'url' => Topics::path($nick, $name),
                     'body' => '', 'wiki' => null];
                 $edges["$src $tgt"] = ['source' => $src, 'target' => $tgt, 'kind' => 'tag'];
             }

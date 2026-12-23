@@ -29,7 +29,16 @@ Als Kanalbesitzer klickst du auf **Neue Seite**, um eine anzulegen. Gib ihr:
 - **Inhalt** (BBCode)
 - eine **Privatsphäre-Einstellung**
 
+Neue Seiten bekommen eine Adresse aus dem Titel, die darunter steht. Klick auf den Stift, um eine andere zu wählen. Ist die Adresse vergeben, wird eine Zahl angehängt.
+
 ![Webseiten-Editor mit Feldern für Titel, Kürzel und Inhalt](../../en/3-your-content/webpages/editor.png)
+
+Unter dem Titel stehen optionale Felder: eine Zusammenfassung, **Kategorien** (ein Klick auf eine Kategorie zeigt alle Seiten damit), ein Seitenlayout und **Kommentare**. Kommentare sind aus, bis du sie auf einer Seite erlaubst; wer schreiben darf, richtet sich nach der Kommentar-Berechtigung deines Kanals.
+
+<!-- choosing_a_front_page -->
+## Eine Startseite wählen
+
+Öffne in der Übersicht das ⋯-Menü einer Seite und wähle **Als Startseite verwenden**. Wer die Adresse deines Kanals öffnet, landet dann auf dieser Seite und erreicht deine Beiträge weiterhin über den Reiter **Kanal**. Für dich selbst ändert sich nichts. Wer die Seite nicht sehen darf, bekommt wie bisher deine Beiträge. **Nicht mehr als Startseite verwenden** im selben Menü macht es rückgängig.
 
 <!-- editing_and_deleting -->
 ## Bearbeiten und Löschen

@@ -92,6 +92,8 @@ class Router
         'moderate'       => Handlers\Moderate::class,
         'links'          => Handlers\Links::class,
         'find'           => Handlers\Find::class,
+        'topics'         => Handlers\Topics::class,
+        'contentlist'    => Handlers\ContentList::class,
         'live'           => Handlers\Live::class,
     ];
 
@@ -151,7 +153,7 @@ class Router
         });
 
         // Any SPA write by a channel may change what its content links to.
-        if ($method !== 'get' && local_channel()) {
+        if ($method !== 'get' && local_channel() && !Handlers\Links::keepsGraph(\App::$argv)) {
             \Zotlabs\Lib\Cache::set(Handlers\Links::cacheKey(local_channel()), '');
         }
 

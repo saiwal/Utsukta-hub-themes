@@ -31,7 +31,7 @@ source tab text
 ```
 
 A Markdown body still carries bbcode — the attachment bar inserts `[img]`/
-`[zmg]`, the card picker inserts `[card=<id>]`, the submit path appends
+`[zmg]`, the Insert picker inserts `[card=<id>]`/`[share=<id>]`, the submit path appends
 `[attachment]` — so `markdownProtect.ts` lifts every such tag out before
 `marked` sees it and re-emits it as a non-editable embed carrying its own
 source. Anything bbcode passes through `markdown_to_bb()` untouched, which is

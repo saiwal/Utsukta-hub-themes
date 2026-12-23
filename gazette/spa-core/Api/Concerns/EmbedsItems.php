@@ -47,8 +47,13 @@ trait EmbedsItems
      *                           card, [share] refuses item_private outright.
      *                           Without this, [share=<card id>] would inherit
      *                           the looser rule and widen a card's audience.
+     * @param string $view       'summary' or 'excerpt' embeds an article or
+     *                           card as a teaser with a link; '' = all of it.
+     * @param bool $consented    The author confirmed copying their own
+     *                           restricted item (the `own` word in the token).
      */
-    protected function buildEmbedBlock(array $item, bool $forDisplay = false, bool $ownPrivateOk = false): string
+    protected function buildEmbedBlock(array $item, bool $forDisplay = false, bool $ownPrivateOk = false,
+        string $view = '', bool $consented = false): string
     {
         $body = self::embedBody($item);
         if ($body === null) {
@@ -69,14 +74,12 @@ trait EmbedsItems
         // passing the card path a post id.
         $ownPrivateOk = $ownPrivateOk && $isCard;
 
-        // ponytail: owner-only gate on private cards — looser than [share],
-        // which refuses item_private outright. A private card embedded into a
-        // more widely addressed post puts its content in front of a larger
-        // audience than the card's own ACL, and travels on with any reshare.
-        // Upgrade path: compare the host post's ACL against the card's here
-        // and refuse on widening. Item::collapseShareTags applies the same
-        // rule, so the two directions agree about what is embeddable.
+        // A copy reaches everyone the host reaches. The composer compares the
+        // two audiences and asks before widening one (EmbedAudience); this is
+        // the backstop: a [card] needs its owner, a [share] of a restricted
+        // item needs its author's explicit `own`.
         if (intval($item['item_private']) && !$forDisplay
+            && !($consented && self::isOwnWriting($item))
             && !($ownPrivateOk && intval($item['uid']) === intval(local_channel()))) {
             return '';
         }
@@ -117,6 +120,11 @@ trait EmbedsItems
         if ($quote) {
             $bb .= "\t$quote\n";
         }
+        $view = $appLink && in_array($view, ['summary', 'excerpt'], true) ? $view : '';
+        if ($view) {
+            $bb .= "\tview='$view'\n";
+            $body = self::teaser($item, $body, $view, $appLink);
+        }
         $bb .= ']';
 
         if ($item['title']) {
@@ -127,6 +135,37 @@ trait EmbedsItems
         $bb .= '[/share]';
 
         return $bb;
+    }
+
+    /** Written by the local channel on its own channel; never a DM. */
+    private static function isOwnWriting(array $item): bool
+    {
+        $me = \App::get_channel()['channel_hash'] ?? '';
+        return $me !== '' && intval($item['uid']) === intval(local_channel())
+            && $item['owner_xchan'] === $me && intval($item['item_private']) !== 2
+            && (self::isAppItem($item) || $item['author_xchan'] === $me);
+    }
+
+    /** First image, the summary (or opening lines) and a link to the rest. $body is bbcode. */
+    private static function teaser(array $item, string $body, string $view, string $link): string
+    {
+        $img = preg_match('/\[([zi]mg)(?![^\]]*bb-latex)[^\]]*\][^\[]*\[\/\1\]/i', $body, $m)
+            ? str_replace('#grid', '', $m[0]) . "\r\n" : '';
+        $text = $view === 'summary' ? trim((string) ($item['summary'] ?? '')) : '';
+        if ($text === '') {
+            $text = escape_tags(\Utsukta\SpaCore\Api\Handlers\Find::teaser($body, 400));
+        }
+        if (str_contains($text, '[')) {
+            $text = '[nobb]' . $text . '[/nobb]';
+        }
+        return $img . $text . "\r\n[url=$link]" . t('Read more') . '[/url]';
+    }
+
+    /** The words inside a compact token, [share=12]summary own[/share] → [view, consented]. */
+    private static function tokenOptions(string $inner): array
+    {
+        $w = preg_split('/\W+/', strtolower($inner));
+        return [array_values(array_intersect(['summary', 'excerpt'], $w))[0] ?? '', in_array('own', $w, true)];
     }
 
     /**
@@ -288,7 +327,8 @@ trait EmbedsItems
     /**
      * Expand compact [share=<item id>][/share] tags into the canonical
      * [share author=…]…[/share] block before storing — same mechanism as core
-     * Item::post. Any content inside the compact tag is discarded, as core does.
+     * Item::post. Core discards what's inside the compact tag; here it may hold
+     * options (tokenOptions).
      */
     protected function expandShareTags(string $body): string
     {
@@ -312,7 +352,8 @@ trait EmbedsItems
             // already contains [/share] (nested reshares). Build the block
             // ourselves, with the same visibility rules Lib\Share applies.
             if (!$bb && $item) {
-                $bb = $this->buildEmbedBlock($item);
+                [$view, $own] = self::tokenOptions($match[3][$i]);
+                $bb = $this->buildEmbedBlock($item, view: $view, consented: $own);
             }
 
             if (!$bb) {
@@ -350,6 +391,29 @@ trait EmbedsItems
         }
 
         return $body;
+    }
+
+    /**
+     * Expand the composer's compact embed tokens at save time.
+     *
+     * Every POST that stores a body itself needs this, not just the handler that grew it
+     * first: an unexpanded [card=<id>] / [share=<id>] is stored verbatim and
+     * only ever renders as the fallback chip, and it carries no message_id, so
+     * nothing downstream (backlinks included) can see the embed at all.
+     *
+     * Only bbcode carries these tokens. Non-bbcode bodies need no sanitizing
+     * here: this saves through item_store() / item_store_update(), both of
+     * which run z_input_filter() on the body themselves (include/items.php:1702,
+     * :2192), and filtering again would htmlspecialchars-escape a text/markdown
+     * body twice.
+     */
+    protected function expandEmbedTokens(string $mimetype, string $body): string
+    {
+        if ($mimetype !== 'text/bbcode') {
+            return $body;
+        }
+
+        return $this->expandCardTags($this->expandShareTags($body));
     }
 
     /**

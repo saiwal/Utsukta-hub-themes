@@ -113,6 +113,18 @@ Die beiden können ähnlich aussehen, sind aber verschiedene Dinge.
 
 Enthält zum Beispiel ein Artikelentwurf *Brau-Notizen* `[[Gärung]]` und du hast nichts namens *Gärung*, zeigt der Graph ein hohles Quadrat (den Entwurf) mit einer Linie zu einem gestrichelten grauen Ring (*Gärung*, noch nicht geschrieben). Ein Eintrag *Noch nicht geschrieben* kann auch aus veröffentlichten Texten kommen, nicht nur aus Entwürfen.
 
+<!-- topic_pages -->
+## Themenseiten
+
+Eine Themenseite sammelt alles, was du unter einem Namen geschrieben hast: Artikel, Webseiten, Karten, Termine und Beiträge, jeweils in einem eigenen Abschnitt. Ein Hashtag und eine Kategorie mit demselben Namen teilen sich eine Seite.
+
+- **Öffnen** kannst du sie vom Graphen aus: Wähle einen Hashtag oder eine Kategorie und klick auf **Öffnen**. Auch das Widget **Themen** verlinkt sie, und `/topic/<dein Kanalname>` listet alle auf.
+- **Eingrenzen** kannst du mit den Schaltflächen oben oder mit **Alle zeigen** neben einem Abschnitt.
+- **Einleitung hinzufügen**: **⋯ → Einleitungsseite wählen** setzt eine deiner Webseiten an den Anfang. Wer diese Seite nicht sehen darf, sieht die Einleitung nicht.
+- Das Feed-Symbol liefert einen Feed der öffentlichen Inhalte, und das Graph-Symbol zeigt das Thema auf der Karte.
+
+Besucher sehen nur, worauf sie ohnehin Zugriff haben. Deine Notizen zum Thema stehen in einem letzten Abschnitt, den nur du siehst. Themenseiten gehören zum Graphen: Schaltest du ihn aus, verschwinden sie.
+
 <!-- what_visitors_see -->
 ## Was Besucher sehen
 

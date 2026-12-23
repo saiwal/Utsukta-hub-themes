@@ -26,7 +26,15 @@ If you are the channel owner, click **New page** to create one. Give it:
 - **Content** (BBCode)
 - **Privacy setting**
 
+New pages get an address made from the title, shown under it. Click the pencil to choose another. If the address is taken, a number is added.
+
 ![Webpage editor with title, slug, and content fields](webpages/editor.png)
+
+Optional fields sit below the title: a summary, **categories** (click one on a page or in the listing to see the pages that share it), a page layout, and **Comments**. Comments are off until you allow them on a page; who may write one follows your channel's permission for commenting.
+
+## Choosing a Front Page
+
+In the listing, open a page's ⋯ menu and choose **Use as front page**. Visitors who open your channel's address then land on that page, and still reach your posts through the **Channel** tab. Your own view doesn't change. Someone who isn't allowed to see the page gets your posts as before. **Stop using as front page** in the same menu undoes it.
 
 ## Editing and Deleting
 

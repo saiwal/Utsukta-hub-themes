@@ -104,7 +104,7 @@ Lists the categories used across this channel's articles. Click one to filter th
 
 ## Tags Widget
 
-A tag cloud of hashtags used across this channel's articles, sized by frequency. Click a tag to filter the listing.
+Write `#tags` in the text and they are collected when you save. A tag cloud of hashtags used across this channel's articles, sized by frequency. Click a tag to filter the listing.
 
 ## Teaser Widget
 

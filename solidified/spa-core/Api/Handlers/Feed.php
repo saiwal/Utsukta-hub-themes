@@ -5,6 +5,7 @@ use Utsukta\SpaCore\Api\Response;
 
 /**
  * GET /spa/feed/:nick?type=posts|articles|webpages&tag=<tag>&cat=<slug>
+ * GET /spa/feed/:nick?topic=<name>   everything public under one name (Topics.php)
  *
  * RSS 2.0 feed generator behind every row of the SPA's feed modal
  * (src/shared/views/FeedModal.tsx). It replaces core's /feed module for the
@@ -37,6 +38,13 @@ class Feed
         $channel = channelx_by_nick($nick);
         if (!$channel || $channel['channel_removed']) {
             Response::error(404, 'Channel not found');
+        }
+
+        if (($topic = trim((string) ($_GET['topic'] ?? ''))) !== '') {
+            $rows = Topics::feedRows($channel, $topic, self::MAX_ITEMS);
+            header('Content-Type: application/rss+xml; charset=utf-8');
+            echo $this->render($channel, $rows, 'posts');
+            killme();
         }
 
         $type = $_GET['type'] ?? '';
@@ -124,6 +132,7 @@ class Feed
             'type' => $type !== 'posts' ? $type : '',
             'cat'  => trim((string)($_GET['cat'] ?? '')),
             'tag'  => trim((string)($_GET['tag'] ?? '')),
+            'topic' => trim((string)($_GET['topic'] ?? '')),
         ], fn($v) => $v !== '');
         $self_link = self::xml(z_root() . '/spa/feed/' . $channel['channel_address']
             . ($self_params ? '?' . http_build_query($self_params) : ''));
@@ -186,7 +195,7 @@ class Feed
 
     private function itemLink(array $row, array $channel, string $type): string
     {
-        if ($type === 'webpages' && !empty($row['pagelink'])) {
+        if (!empty($row['pagelink'])) {
             $pagelink = urldecode(str_replace('%2f', '/', $row['pagelink']));
             return z_root() . '/page/' . $channel['channel_address'] . '/' . $pagelink;
         }

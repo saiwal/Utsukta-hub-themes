@@ -375,7 +375,7 @@ class Cards
             if ($slug) {
                 $this->setSlugIconfig($datarray, $slug);
             }
-            $this->setGroupIconfig($datarray, $deck, $deckOrder);
+            $this->setGroupIconfig($datarray, $uid, $deck, $deckOrder);
             \Zotlabs\Lib\IConfig::Set($datarray, 'card', 'template', $template);
 
             $result = item_store_update($datarray);
@@ -430,7 +430,7 @@ class Cards
             'deny_gid'        => $deny_gid,
             'public_policy'   => $public_policy,
             'plink'           => $mid,
-            'term'            => $post_tags,
+            'term'            => array_merge($post_tags, $this->hashtagTerms($uid, $mimetype, $body)),
             'attach'          => $attachments,
             'item_unseen'     => 0,
             // item_store() falls back to the literal 'contacts' when this is
@@ -443,10 +443,10 @@ class Cards
         $datarray += self::conversationTarget($uid, $channel['channel_hash'], $mid);
 
         if ($slug) {
-            $this->setSlugIconfig($datarray, $slug);
+            $this->setSlugIconfig($datarray, \Utsukta\SpaCore\Api\Slugs::free($uid, self::COLL_ITEM_TYPE, $slug));
         }
         if ($deck) {
-            $this->setGroupIconfig($datarray, $deck, $deckOrder);
+            $this->setGroupIconfig($datarray, $uid, $deck, $deckOrder);
         }
         \Zotlabs\Lib\IConfig::Set($datarray, 'card', 'template', $template);
         $this->setEmbedIconfig($datarray, $body);
@@ -492,7 +492,7 @@ class Cards
         }
 
         $iid = intval($r[0]['id']);
-        $this->setGroupIconfig($iid, $deck, $order);
+        $this->setGroupIconfig($iid, $uid, $deck, $order);
 
         Response::send(['uuid' => $uuid, 'deck' => $deck, 'order' => $order]);
     }

@@ -38,6 +38,8 @@ require_once $autoload;
 const SLUG_A = 'itemcollection-test-article';
 const SLUG_C = 'itemcollection-test-card';
 const TITLE_A = 'ItemCollection probe article';
+const SLUG_B = 'itemcollection-test-article-two';
+const TITLE_B = 'ItemCollection probe article two';
 const TITLE_C = 'ItemCollection probe card';
 
 // ---------------------------------------------------------------------------
@@ -121,7 +123,7 @@ function step(string $cls, string $nick, string $verb, string $a3, array $payloa
  */
 function cleanup(): void
 {
-    $r = q("SELECT id FROM item WHERE title IN ('%s', '%s', '%s', '%s')",
+    $r = q("SELECT id FROM item WHERE title IN ('%s', '%s', '%s', '%s', '%s')", dbesc(TITLE_B),
         dbesc(TITLE_A), dbesc(TITLE_A . ' edited'),
         dbesc(TITLE_C), dbesc(TITLE_C . ' edited'));
 
@@ -138,7 +140,10 @@ cleanup();
 // ── Articles ────────────────────────────────────────────────────────────────
 
 $created = step('Articles', $nick, 'post', '', [
-    'body'         => 'A body.',
+    // Only the bare tag counts: not a heading, code, a colour, a number, a
+    // link's #fragment, or a tag inside someone else's embedded post.
+    'body'         => "A body (#itemcollectiontag). #ItemCollectionTag [code]#nocode[/code] [color=#fff]x[/color] #12 "
+        . "https://example.org/a#frag [share author='x']#theirs[/share]",
     'title'        => TITLE_A,
     'slug'         => SLUG_A,
     'lang'         => 'en',
@@ -151,21 +156,17 @@ check('article created', isset($created['data']['iid']));
 $iid = intval($created['data']['iid'] ?? 0);
 if (!$iid) { echo json_encode($created) . "\n"; cleanup(); exit(1); }
 
-// A hashtag term, inserted directly: neither handler parses bare "#word" out
-// of a body (real ones arrive from the composer as bbcode zrl tags), and what
-// matters here is only that a later edit does not delete a term row it didn't
-// create. item_store_update() deletes every term row for the item and
-// re-inserts the datarray's, so this is the row buildEditDatarray() has to
-// carry forward.
-$owner = q("SELECT uid FROM item WHERE id = %d LIMIT 1", $iid);
-q("INSERT INTO term (uid, oid, otype, ttype, term, url) VALUES (%d, %d, %d, %d, '%s', '')",
-    intval($owner[0]['uid']), $iid, intval(TERM_OBJ_POST),
-    intval(TERM_HASHTAG), dbesc('itemcollectiontag'));
-
 $got = step('Articles', $nick, 'get', SLUG_A)['data']['article'] ?? [];
 check('article slug',       $got['slug']            ?? null, SLUG_A);
+// Addresses: a second one of the same name gets a number, per type and channel.
+$free = fn(string $s, int $t = ITEM_TYPE_ARTICLE) => Utsukta\SpaCore\Api\Slugs::free(intval($got['uid'] ?? 0) ?: intval(q('SELECT uid FROM item WHERE id = %d', $iid)[0]['uid']), $t, $s);
+check('slug: taken',         $free(SLUG_A), SLUG_A . '-2');
+check('slug: free',          $free(SLUG_A . '-x'), SLUG_A . '-x');
+check('slug: a card may share it', $free(SLUG_A, ITEM_TYPE_CARD), SLUG_A);
+check('slug: a route word',  $free('series'), 'series-2');
 check('article series',     $got['series']          ?? null, ['name' => 'probe series', 'order' => 3]);
 check('article categories', $got['categories']      ?? null, ['probe-one', 'probe-two']);
+check('article hashtags',   $got['tags']            ?? null, ['itemcollectiontag']);
 check('article lang',       $got['lang']            ?? null, 'en');
 check('article view_url',   $got['view_url']        ?? null, z_root() . '/articles/' . $nick . '/' . SLUG_A);
 check('article not private', $got['item_private']   ?? null, 0);
@@ -173,7 +174,7 @@ check('article not private', $got['item_private']   ?? null, 0);
 // Edit with NO 'category' key: categories must survive untouched, and so must
 // the slug, the series and the hashtag that item_store_update() would drop.
 step('Articles', $nick, 'post', '', [
-    'body'     => 'A body.',
+    'body'     => 'A body #itemcollectiontag',
     'title'    => TITLE_A . ' edited',
     'lang'     => 'de',
     'mimetype' => 'text/bbcode',
@@ -186,23 +187,37 @@ $got = step('Articles', $nick, 'get', SLUG_A)['data']['article'] ?? [];
 check('edit kept slug',       $got['slug']       ?? null, SLUG_A);
 check('edit kept series',     $got['series']     ?? null, ['name' => 'probe series', 'order' => 3]);
 check('edit kept categories', $got['categories'] ?? null, ['probe-one', 'probe-two']);
-check('edit kept tags',       $got['tags']       ?? null, ['itemcollectiontag']);
+check('edit re-read tags',       $got['tags']       ?? null, ['itemcollectiontag']);
 check('edit applied title',   $got['title']      ?? null, TITLE_A . ' edited');
 check('edit applied lang',    $got['lang']       ?? null, 'de');
 
+// No order: the same group keeps its place, a group joined later is appended to.
+step('Articles', $nick, 'post', '', [
+    'body' => 'A body.', 'title' => TITLE_A . ' edited', 'lang' => 'de', 'mimetype' => 'text/bbcode',
+    'post_id' => $iid, 'series' => 'probe series', 'slug' => SLUG_A,
+]);
+$got = step('Articles', $nick, 'get', SLUG_A)['data']['article'] ?? [];
+check('no order keeps the place', $got['series'] ?? null, ['name' => 'probe series', 'order' => 3]);
+step('Articles', $nick, 'post', '', [
+    'body' => 'A body.', 'title' => TITLE_B, 'lang' => 'en', 'mimetype' => 'text/bbcode',
+    'series' => 'probe series', 'slug' => SLUG_B,
+]);
+$got = step('Articles', $nick, 'get', SLUG_B)['data']['article'] ?? [];
+check('no order appends to the series', $got['series'] ?? null, ['name' => 'probe series', 'order' => 4]);
+
 // Edit with category='': categories cleared, hashtags still not collateral.
 step('Articles', $nick, 'post', '', [
-    'body'     => 'A body.',
+    'mimetype' => 'text/markdown',
+    'body'     => "# Heading\n\n#mdtag and [x](#frag) `#nope`\n\n```\n#nope2\n```",
     'title'    => TITLE_A . ' edited',
     'lang'     => 'de',
-    'mimetype' => 'text/bbcode',
     'post_id'  => $iid,
     'category' => '',
     'slug'     => SLUG_A,
 ]);
 $got = step('Articles', $nick, 'get', SLUG_A)['data']['article'] ?? [];
 check('empty category clears categories', $got['categories'] ?? null, []);
-check('empty category keeps tags',        $got['tags']       ?? null, ['itemcollectiontag']);
+check('tags follow the text',             $got['tags']       ?? null, ['mdtag']);
 check('dropping series clears it',        $got['series']     ?? null, null);
 
 // ── Cards ───────────────────────────────────────────────────────────────────

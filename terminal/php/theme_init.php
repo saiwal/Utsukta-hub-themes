@@ -33,3 +33,31 @@ unset($terminal_hdr);
 \Zotlabs\Extend\Hook::insert('content_security_policy', function (&$csp) {
 	$csp['frame-src'][] = 'blob:';
 });
+
+// Core still runs the classic page behind the SPA shell, and its notices
+// ("No entries (some entries may be hidden).") describe a page nobody sees;
+// they would pop up later, wherever the SPA polls next. Drop the ones this
+// request added. Older ones stay: "Settings saved" before a redirect here is
+// real, and a request that redirects never gets to this file.
+if (isset(App::$data['spa_notices'])) {
+	$terminal_now = $terminal_keep = terminal_notices();
+	// Only these two kinds: the same row also carries core's live SSE results.
+	foreach (['notice', 'info'] as $terminal_kind) {
+		if (empty($terminal_now[$terminal_kind]['notifications'])) {
+			continue;
+		}
+		$terminal_old = array_values(array_intersect(
+			$terminal_now[$terminal_kind]['notifications'],
+			App::$data['spa_notices'][$terminal_kind]['notifications'] ?? []
+		));
+		if ($terminal_old) {
+			$terminal_keep[$terminal_kind]['notifications'] = $terminal_old;
+		} else {
+			unset($terminal_keep[$terminal_kind]);
+		}
+	}
+	if ($terminal_keep !== $terminal_now) {
+		set_xconfig(terminal_notice_hash(), 'sse', 'notifications', $terminal_keep);
+	}
+	unset($terminal_now, $terminal_keep, $terminal_kind, $terminal_old);
+}

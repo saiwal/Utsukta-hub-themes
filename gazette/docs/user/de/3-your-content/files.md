@@ -39,6 +39,13 @@ Jede Datei hat einen teilbaren Link. Wer den Link öffnen kann, hängt von der P
 - **Nur Verbindungen** – nur deine Verbindungen haben Zugriff
 - **Privat** – nur du
 
+<!-- seeing_where_a_file_is_used -->
+## Sehen, wo eine Datei verwendet wird
+
+Wähle eine Datei aus und dann **Verwendet in…**, um deine Artikel, Karten, Webseiten, Blöcke, Wiki-Seiten, Notizen und Beiträge aufzulisten, die sie zeigen oder verlinken. Auf der Seite eines Fotos steht dieselbe Liste. Nur du siehst sie.
+
+Löschst du etwas, das verwendet wird, sagt dir der Dialog vorher, wo. Geprüft wird nur dieser Kanal: Chatnachrichten, Kalendertermine, Profilbilder und Widget-Einstellungen werden nicht durchsucht, andere Hubs auch nicht.
+
 <!-- visiting_someone_elses_files -->
 ## Die Dateien von jemand anderem ansehen
 

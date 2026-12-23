@@ -43,7 +43,7 @@ final class ReactionCounts
             (SELECT COUNT(DISTINCT r.author_xchan) FROM item r WHERE r.uid = item.uid AND r.thr_parent = item.mid AND r.item_thread_top = 0 AND r.obj_type != 'Answer' AND r.verb = 'Dislike' AND $normal) AS dislike_count,
             (SELECT COUNT(DISTINCT r.author_xchan) FROM item r WHERE r.uid = item.uid AND r.thr_parent = item.mid AND r.item_thread_top = 0 AND r.obj_type != 'Answer' AND r.verb = '" . ACTIVITY_SHARE . "' AND $normal) AS announce_count,
             " . self::commentCountSubquery() . " AS comment_count,
-            (SELECT GROUP_CONCAT(verb, ':', author_xchan SEPARATOR '|')
+            (SELECT " . db_concat("CONCAT(r.verb, ':', r.author_xchan)", '|') . "
              FROM item r
              WHERE r.parent = item.parent
                AND r.thr_parent = item.mid

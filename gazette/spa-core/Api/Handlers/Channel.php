@@ -312,7 +312,7 @@ class Channel
               AND item.item_thread_top = 1 AND item.mid = item.parent_mid
               AND item.item_private IN (0, 1) AND item.coord != ''
               $item_normal $sql_extra
-            ORDER BY item.created DESC
+            ORDER BY item.created DESC" . StreamOrdering::tiebreak() . "
             LIMIT 500") ?: [];
 
         $out = [];

@@ -52,20 +52,22 @@ When a module declares an `appUrlSlug` (or a `frontendFeature`), its routes are 
 ```typescript
 const ModuleGuard: ParentComponent<{ moduleId: string }> = (props) => {
   const installedApps = useInstalledApps();
-  const navigate = useNavigate();
   const active = createMemo(() =>
     isModuleActive(props.moduleId, installedApps(), disabledFrontendModules()),
   );
 
-  createEffect(active, (on) => {
-    if (!on) navigate("/", { replace: true });
-  });
-
-  return <Show when={active()}>{props.children}</Show>;
+  return (
+    <Show
+      when={active()}
+      fallback={<Show when={frontendModulesLoaded()}><ModuleOff moduleId={props.moduleId} /></Show>}
+    >
+      {props.children}
+    </Show>
+  );
 };
 ```
 
-If the required app is not installed, the user is redirected to `/` (which redirects to `/hq`).
+If the module is off, the page says so (`src/shared/views/ModuleOff.tsx`): the owner gets a button to Settings → Integrations, everyone else a plain "not available on this channel". Nothing shows until the user's module toggles have loaded, so a default-off module that is switched on never flashes the message.
 
 ## Default Redirect
 

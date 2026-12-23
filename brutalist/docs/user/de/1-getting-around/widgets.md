@@ -365,6 +365,16 @@ Im Bearbeitungsmodus klickst du auf das ⚙ (**Konfigurieren**) des Widgets, um 
 ### Verlinkt von
 
 Listet die Wiki-Seiten, Artikel, Karten, Notizen und Beiträge, die per `[[Titel]]` oder eingefügtem Link auf den gerade gelesenen verweisen. Auf Seiten, auf die nichts verweist, ist es ausgeblendet, und Besucher sehen nur Einträge, die sie sehen dürfen. Der Link **Graph** unten öffnet die Karte des ganzen Kanals. Siehe [Links und Graph](links-and-graph).
+<!-- content_list -->
+
+### Inhaltsliste
+
+Zeigt deine eigenen Artikel, Webseiten, Karten, Termine und Beiträge nach einer Regel, die du im Bearbeitungsmodus festlegst: welche Arten, ein Hashtag, eine Kategorie oder alles, die Reihenfolge, wie viele und das Aussehen (Liste, Vorschaubilder oder Kacheln). Sie aktualisiert sich selbst, und Besucher sehen nur, worauf sie ohnehin Zugriff haben. Eine leere Liste ist für Besucher ausgeblendet. Du kannst mehrere platzieren, auf jeder Seite. Eine Liste in einer Webseite: siehe [Eigene Inhalte einfügen](composing-posts#inserting-your-own-content).
+<!-- topics -->
+
+### Themen
+
+Listet die Hashtags und Kategorien, die du am meisten verwendest. Jeder Eintrag öffnet seine [Themenseite](links-and-graph#topic-pages), und **Alle Themen** zeigt die ganze Liste. Im Bearbeitungsmodus wählst du, wie viele erscheinen und ob als Liste oder Wolke. Du kannst es auf jeder Seite platzieren. Auf einer Themenseite listet **Verwandte Themen** die Namen auf, die bei denselben Inhalten vorkommen.
 <!-- graph_filters -->
 
 ### Graph-Filter

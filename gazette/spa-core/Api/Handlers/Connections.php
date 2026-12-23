@@ -851,7 +851,7 @@ class Connections
                 AND abook.abook_xchan NOT IN (SELECT author_xchan FROM item WHERE uid = " . intval($uid) . " AND created > $half_year)
                 AND abook.abook_xchan NOT IN (SELECT owner_xchan FROM item WHERE uid = " . intval($uid) . " AND created > $half_year)",
             'active'  => $active,
-            'recent'  => "$active AND xchan.xchan_updated > UTC_TIMESTAMP() - INTERVAL 7 DAY",
+            'recent'  => "$active AND xchan.xchan_updated > " . db_utcnow() . ' - INTERVAL ' . db_quoteinterval('7 DAY'),
             'pending' => 'AND abook.abook_pending = 1 AND abook.abook_ignored = 0',
             'blocked' => 'AND abook.abook_blocked = 1',
             'ignored' => 'AND abook.abook_ignored = 1',

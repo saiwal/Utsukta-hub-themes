@@ -5,6 +5,7 @@ use Utsukta\SpaCore\Api\Auth;
 use Utsukta\SpaCore\Api\Concerns\SetsConversationTarget;
 use Utsukta\SpaCore\Api\Response;
 use Utsukta\SpaCore\Api\ContentTypes;
+use Utsukta\SpaCore\Api\Concerns\EmbedsItems;
 use Utsukta\SpaCore\Api\Concerns\ResolvesAcl;
 
 require_once 'include/items.php';
@@ -14,6 +15,7 @@ class Blocks
     use SetsConversationTarget;
 
     use ResolvesAcl;
+    use EmbedsItems;
     // GET /spa/blocks/:nick            → list blocks   (owner only: write_pages)
     // GET /spa/blocks/:nick?name=…    → fetch block    (ACL-gated: item_permissions_sql)
     // GET /spa/blocks/:nick?iid=…     → fetch block    (owner only: write_pages, for SPA editor)
@@ -252,7 +254,7 @@ class Blocks
             'item_type'       => ITEM_TYPE_BLOCK,
             'mimetype'        => $mimetype,
             'title'           => $title,
-            'body'            => $content,
+            'body'            => $this->expandEmbedTokens($mimetype, $content),
             'allow_cid'       => $allow_cid,
             'allow_gid'       => $allow_gid,
             'deny_cid'        => $deny_cid,
@@ -324,7 +326,7 @@ class Blocks
         // Same z_input_filter() sanitization Webpages.php applies before a
         // direct-to-row update — see that class for the full rationale.
         require_once('include/text.php');
-        $content = z_input_filter($content, $mimetype, channel_codeallowed($uid));
+        $content = z_input_filter($this->expandEmbedTokens($mimetype, $content), $mimetype, channel_codeallowed($uid));
 
         if ($scope !== null) {
             [$allow_cid, $allow_gid, $deny_cid, $deny_gid, $item_private, $public_policy] =

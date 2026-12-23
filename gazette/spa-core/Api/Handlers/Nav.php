@@ -245,6 +245,7 @@ class Nav
         $system_apps  = array_map($app_shape, $sys_raw);
 
         $channel_tabs = [];
+        $front_page = '';
         $subject_card = null;
 
         if ($subject_nick !== '') {
@@ -276,6 +277,13 @@ class Nav
                     $u = trim(explode(',', (string) ($li['app_url'] ?? ''))[0]);
                     $u = str_replace(['$baseurl', z_root()], '', $u);
                     $owner_nav[explode('/', ltrim($u, '/'))[0]] = true;
+                }
+
+                // The webpage the owner picked as front page; visitors of
+                // /channel/<nick> are taken there.
+                if (!$is_owner && !empty($p['view_pages'])
+                    && \Zotlabs\Lib\Apps::system_app_installed($puid, 'Webpages')) {
+                    $front_page = Webpages::frontPagePath($puid, $subject_nick, $ob_hash);
                 }
 
                 $channel_tabs[] = [
@@ -352,7 +360,7 @@ class Nav
                 if (\Zotlabs\Lib\Apps::system_app_installed($puid, 'Webpages'))
                     $channel_tabs[] = [
                         'id' => 'webpages',
-                        'url' => z_root() . '/page/' . $subject_nick . '/home',
+                        'url' => z_root() . ($front_page ?: '/page/' . $subject_nick . '/home'),
                         'icon' => 'webpages',
                     ];
 
@@ -405,15 +413,17 @@ class Nav
             ? intval($subject['channel_id'])
             : ($is_local ? $uid : 0);
         if ($apps_channel_id) {
-            $all = \Zotlabs\Lib\Apps::app_list($apps_channel_id, false) ?: [];
+            // Not Apps::app_list(): it runs one term query per app, and only
+            // the url is needed.
+            $all = q("SELECT app_url FROM app WHERE app_channel = %d AND app_deleted = 0 ORDER BY app_name ASC",
+                $apps_channel_id) ?: [];
             foreach ($all as $app) {
-                $enc = \Zotlabs\Lib\Apps::app_encode($app);
                 // Match by url, not name: app_name can be a translated string
                 // frozen at install time on old/non-English channels and never
                 // reconciled (only base apps self-heal on re-import); app_url
                 // is never translated, so it stays a stable match target.
-                if (!empty($enc['url']))
-                    $installed_apps[] = $enc['url'];
+                if (!empty($app['app_url']))
+                    $installed_apps[] = $app['app_url'];
             }
         }
 
@@ -483,6 +493,7 @@ class Nav
             'featured'         => $featured,
             'system_apps'      => $system_apps,
             'channel_tabs'     => $channel_tabs,
+            'front_page'       => $front_page,
             'subject'          => $subject_card,
             'has_public_stream' => (bool) can_view_public_stream(),
             // Admin landing pages (admin/site): 'frontpage' for visitors,

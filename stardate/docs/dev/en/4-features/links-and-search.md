@@ -23,9 +23,10 @@ One build pass over a channel's **own** writing produces the whole graph:
   `/cards/<nick>/<slug|uuid>`, `/page/<nick>/<page link>`, `/wiki/<nick>/<wiki>/<page>` (absolute, or
   relative after `=`, `(`, a quote or a space). Links into another channel's
   content are ignored. Reshares count, since a share block carries a link.
-- **Hashtags and categories**: one `term` query over the node items adds a
+- **Hashtags and categories** (an article's or card's `#tags` become terms when it
+  is saved, `ItemCollection::hashtagTerms()`; older ones on their next save): one `term` query over the node items adds a
   hub node per term (`tag:<lower>` type `tag`, `cat:<lower>` type `category`,
-  url = the channel stream filtered by it) and an item → term edge with
+  url = its topic page) and an item → term edge with
   `kind: "tag"` per use. Hubs, not pairwise item ↔ item edges: a tag on 100
   posts is 100 edges, not 4,950. Terms are never indexed (no `[[Title]]` or
   backlink reaches one); like missing titles they exist only through a
@@ -47,8 +48,9 @@ One build pass over a channel's **own** writing produces the whole graph:
   are never linked from a post. `resolve` and the `/link/*title` route (a splat,
   for `Wiki/Page`) use the same parser.
 - Every endpoint slices the same cached graph (`Zotlabs\Lib\Cache`, 15 min, key
-  `spa:links:<uid>`). `Router::dispatch` drops the key on any non-GET by a local
-  channel, so SPA edits show up right away; edits made in the classic UI can lag
+  `spa:links:<uid>`). `Router::dispatch` drops the key on a local channel's
+  non-GETs, except the frequent ones that can't change a link
+  (`Links::keepsGraph()`: live tokens, notifications, chat, reactions), so SPA edits show up right away; edits made in the classic UI can lag
   by up to 15 minutes.
 - **Visitors**: notes are dropped; other types need `view_stream` /
   `view_pages` (articles, cards, webpages) / `view_wiki` and must pass `item_permissions_sql`. An edge
@@ -93,7 +95,47 @@ GET /spa/links/resolve?nick=&title= → { url | null }
   `/spa/links/graph` (404) and `backlinks` (empty). `resolve` is never gated,
   and `/link/:title` lives in the always-on `wikilink` module.
 - `graph.backlinks` widget ("Linked from"): shown by default on wiki, articles,
-  cards and post pages; renders nothing off a single-item page.
+  cards, webpages, notepad and post pages; renders nothing off a single-item page.
+- **Topic pages** (`Handlers/Topics.php`, `src/modules/graph/topics/`):
+  `/topic/<nick>/<name>` shows everything under one name, a hashtag and a
+  category alike, read from the `term` table rather than the graph (which holds
+  only recent posts). Part of the graph module, so its switch gates both the
+  route and the API. Each type needs its own permission plus the item ACLs;
+  notes are the owner's alone. The intro is a webpage's uuid in pconfig
+  `spa/topic_intros`. `/graph/<nick>?topic=<name>` selects a topic's dot
+  whatever the filters hide. Check: `Handlers/Topics.test.php`.
+- **Content lists** (`Handlers/ContentList.php`, `src/shared/views/content-list/`):
+  the `channel.content_list` widget, and lists inside webpages. It extends
+  `Topics`, so rows and permissions are the same, but ignores the Graph
+  switch. In a webpage a list is an ordinary link with its settings in the
+  fragment (`#hz-list&types=…`, `config.ts`) and its heading as the text:
+  nothing to expand on save, every format keeps it, and classic themes show a
+  working link. `PageView` swaps it for the list (`ContentLists.tsx`); other
+  views leave the link. Check: `config.test.ts`, `Handlers/Topics.test.php`.
+- **Used in** (`/spa/links/usage`, owner only, not tied to the Graph switch):
+  which of the channel's items name a file, by its hash (`/photo/`, `/attach/`,
+  `[attachment]`, the `attach` column) or its cloud path. It scans the items
+  themselves, since the graph skips old unlinked posts; a folder stands for
+  everything in it. UI: `src/shared/views/UsedIn.tsx` — `UsedInSection` on a
+  photo's page, `openUsedIn()` from Cloud's `usedIn` action, and
+  `confirmFileDelete()`, which every file, photo and album delete goes through.
+- **Insert picker** (`src/shared/editor/insert/`): the toolbar button and `/`
+  entries, over `/spa/find?mine=1`. A capability level per composer
+  (`insertPicker: "embed" | "link" | false`, `photoGrid`) decides what it
+  offers: "embed" only where the save path expands tokens. Tokens are
+  `[share=<id>]options[/share]` and `[card=<id>][/card]`, options being the view
+  (`summary` | `excerpt`) and `own`. Webpages, blocks, articles and cards store
+  the expanded block, so an embed is a copy.
+- **Embeds and permissions** (`Api/EmbedAudience.php`): before publishing,
+  `createComposerStore`'s `audience` option posts the body to
+  `/spa/links/audience`. If an own restricted item would reach more people,
+  `EmbedGuardHost` asks; going ahead puts `own` in the token of the submitted
+  body. `buildEmbedBlock` refuses a restricted item without `own`, and always
+  refuses DMs and other people's restricted items. If the check itself fails
+  with an embed in the body, the publish fails.
+- **Albums** are plain images whose URL ends in `#grid`; `lib/photoGrid.ts` wraps
+  each run in `.hz-photo-grid` at render time, and other themes and hubs show
+  ordinary photos.
 - `[[Title]]` in rendered bodies: `lib/wikilinks.ts` (called from
   `renderBody`/`bbcodeDisplay`) turns it into `<a class="wikilink"
   href="/link/Title">`. A capture-phase click listener in `wikilink/index.ts` adds
@@ -170,4 +212,5 @@ search bar's "Full search" (`openPageSearch(term)`) and the `s` key
 put them first and seed the term with the active filter, selected.
 
 Checks: `Handlers/Links.test.php` (`npm run test:php -- Links`),
+`Api/EmbedAudience.test.php`, `photoGrid.test.ts`, `embedTokens.test.ts`,
 `node --experimental-strip-types packages/spa-core/src/lib/wikilinks.test.ts`.

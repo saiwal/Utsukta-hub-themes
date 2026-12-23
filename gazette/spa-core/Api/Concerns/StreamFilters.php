@@ -318,9 +318,12 @@ class StreamFilters
                 $sql_nets .= ' OR abook.abook_closeness IS NULL ) ';
         }
 
-        // Network / protocol filter
+        // Network / protocol filter. COALESCE keeps the LEFT JOIN a left join: a
+        // bare `xchan_network = …` lets MySQL turn it around and start from
+        // every known xchan on that network (117k rows read for a page of 10,
+        // against 1k) instead of walking the stream and stopping at LIMIT.
         $net_query = $net ? " left join xchan on xchan_hash = $a.author_xchan " : '';
-        $net_query2 = $net ? " and xchan_network = '" . protect_sprintf(dbesc($net)) . "' " : '';
+        $net_query2 = $net ? " and COALESCE(xchan_network, '') = '" . protect_sprintf(dbesc($net)) . "' " : '';
 
         return [
             'extra' => $sql_extra,

@@ -153,7 +153,8 @@ class Cal
                            AND ( event.dtend >= '%s' OR event.nofinish = 1 )
                            AND event.dtstart <= '%s' ))
                    AND ( event.nofinish = 0
-                         OR event.dtstart >= (CASE WHEN event.adjust = 1 THEN '%s' ELSE '%s' END) )
+                         OR ( event.adjust = 1 AND event.dtstart >= '%s' )
+                         OR ( event.adjust = 0 AND event.dtstart >= '%s' ) )
                    AND event.etype != 'task'
                  $sql_extra $cat_extra",
                 intval($channel_id),
@@ -391,6 +392,10 @@ class Cal
         $post = event_store_item($datarray, $event);
 
         if (!empty($post['item_id'])) {
+            // event_store_item() has no way to pass item_unseen, so item_store()
+            // files your own new event as unread.
+            q("UPDATE item SET item_unseen = 0 WHERE id = %d AND uid = %d",
+                intval($post['item_id']), intval($uid));
             \Zotlabs\Daemon\Master::Summon(['Notifier', 'event', $post['item_id']]);
         }
         if (!empty($post['approval_id'])) {

@@ -106,6 +106,17 @@ These two can look alike, but they are different things.
 
 For example, if a draft article *Brewing notes* contains `[[Fermentation]]` and you have nothing called *Fermentation*, the graph shows a hollow square (the draft) with a line to a dashed grey ring (*Fermentation*, not yet written). A *Not yet written* item can come from published writing too, not just drafts.
 
+## Topic pages
+
+A topic page gathers everything you've written under one name: articles, webpages, cards, events and posts, each in its own section. A hashtag and a category with the same name share a page.
+
+- **Open one** from the graph: select a hashtag or category and click **Open**. The **Topics** widget links to them too, and `/topic/<your channel name>` lists them all.
+- **Narrow it down** with the buttons at the top, or **Show all** beside a section.
+- **Add an intro**: **⋯ → Choose intro page** puts one of your webpages at the top. People who can't see that page don't see the intro.
+- The feed icon gives a feed of the topic's public items, and the graph icon shows the topic on the map.
+
+Visitors see only what they already have access to. Your tagged notes appear in a last section that only you see. Topic pages are part of the Graph, so switching the Graph off removes them.
+
 ## What visitors see
 
 While the Graph is switched on, other people can open it from the tab on your channel (or at `/graph/<your channel name>`) and see the *Linked from* widget on your pages, but only for things they're already allowed to see:

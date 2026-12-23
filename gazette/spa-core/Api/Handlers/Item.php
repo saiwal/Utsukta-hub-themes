@@ -1069,13 +1069,15 @@ class Item
             json_return_and_die(['error' => 'Failed to post comment']);
         }
 
-        $row = q('SELECT mid, uuid FROM item WHERE id = %d LIMIT 1', intval($iid));
+        $row = q('SELECT mid, uuid, body FROM item WHERE id = %d LIMIT 1', intval($iid));
 
         json_return_and_die([
             'success' => true,
             'iid'     => $iid,
             'mid'     => $row[0]['mid']  ?? '',
             'uuid'    => $row[0]['uuid'] ?? '',
+            // What was stored: markdown converted, embeds expanded.
+            'body'    => $row[0]['body'] ?? '',
         ]);
     }
 
@@ -2485,7 +2487,7 @@ class Item
         Auth::requireLocalGet();
 
         $item = $this->permittedItemById(intval($id));
-        $bb   = $item ? $this->buildEmbedBlock($item, forDisplay: true) : '';
+        $bb   = $item ? $this->buildEmbedBlock($item, forDisplay: true, view: (string) ($_GET['as'] ?? '')) : '';
 
         if (!$bb) {
             json_return_and_die(['error' => 'Item not found or permission denied']);
@@ -2558,9 +2560,11 @@ class Item
                     // the two directions agree about what is embeddable.
                     $embeddable = !intval($target['item_private'])
                         || ($isCard && intval($target['uid']) === intval(local_channel()));
-                    $token = $isCard
+                    $view  = preg_match("/^\[share\s[^\]]*\sview='(summary|excerpt)'/is", $block, $vm) ? strtolower($vm[1]) : '';
+                    // A card shown as a teaser came from [share]; [card] has no views.
+                    $token = $isCard && !$view
                         ? '[card=' . intval($target['id']) . '][/card]'
-                        : '[share=' . intval($target['id']) . '][/share]';
+                        : '[share=' . intval($target['id']) . ']' . $view . '[/share]';
                     // resolveItem() and the save-time expander look the id up
                     // differently; collapse only what save can re-expand.
                     if ($embeddable && $this->embedTokensResolve($token)) {

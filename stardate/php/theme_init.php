@@ -33,3 +33,31 @@ unset($stardate_hdr);
 \Zotlabs\Extend\Hook::insert('content_security_policy', function (&$csp) {
 	$csp['frame-src'][] = 'blob:';
 });
+
+// Core still runs the classic page behind the SPA shell, and its notices
+// ("No entries (some entries may be hidden).") describe a page nobody sees;
+// they would pop up later, wherever the SPA polls next. Drop the ones this
+// request added. Older ones stay: "Settings saved" before a redirect here is
+// real, and a request that redirects never gets to this file.
+if (isset(App::$data['spa_notices'])) {
+	$stardate_now = $stardate_keep = stardate_notices();
+	// Only these two kinds: the same row also carries core's live SSE results.
+	foreach (['notice', 'info'] as $stardate_kind) {
+		if (empty($stardate_now[$stardate_kind]['notifications'])) {
+			continue;
+		}
+		$stardate_old = array_values(array_intersect(
+			$stardate_now[$stardate_kind]['notifications'],
+			App::$data['spa_notices'][$stardate_kind]['notifications'] ?? []
+		));
+		if ($stardate_old) {
+			$stardate_keep[$stardate_kind]['notifications'] = $stardate_old;
+		} else {
+			unset($stardate_keep[$stardate_kind]);
+		}
+	}
+	if ($stardate_keep !== $stardate_now) {
+		set_xconfig(stardate_notice_hash(), 'sse', 'notifications', $stardate_keep);
+	}
+	unset($stardate_now, $stardate_keep, $stardate_kind, $stardate_old);
+}

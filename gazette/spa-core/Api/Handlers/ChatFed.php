@@ -382,7 +382,7 @@ class ChatFed
     {
         $r = q("SELECT mi.mitem_link, mi.mitem_desc FROM menu_item mi
                 JOIN menu m ON m.menu_id = mi.mitem_menu_id
-                WHERE mi.mitem_channel_id = %d AND (m.menu_flags & %d) AND (mi.mitem_flags & %d)",
+                WHERE mi.mitem_channel_id = %d AND (m.menu_flags & %d) > 0 AND (mi.mitem_flags & %d) > 0",
             $uid, MENU_BOOKMARK, MENU_ITEM_CHATROOM);
         foreach ($r ?: [] as $row) {
             $b = self::parseRoomUrl(htmlspecialchars_decode($row['mitem_link'], ENT_QUOTES));

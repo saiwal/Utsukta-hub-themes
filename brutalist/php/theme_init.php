@@ -33,3 +33,31 @@ unset($brutalist_hdr);
 \Zotlabs\Extend\Hook::insert('content_security_policy', function (&$csp) {
 	$csp['frame-src'][] = 'blob:';
 });
+
+// Core still runs the classic page behind the SPA shell, and its notices
+// ("No entries (some entries may be hidden).") describe a page nobody sees;
+// they would pop up later, wherever the SPA polls next. Drop the ones this
+// request added. Older ones stay: "Settings saved" before a redirect here is
+// real, and a request that redirects never gets to this file.
+if (isset(App::$data['spa_notices'])) {
+	$brutalist_now = $brutalist_keep = brutalist_notices();
+	// Only these two kinds: the same row also carries core's live SSE results.
+	foreach (['notice', 'info'] as $brutalist_kind) {
+		if (empty($brutalist_now[$brutalist_kind]['notifications'])) {
+			continue;
+		}
+		$brutalist_old = array_values(array_intersect(
+			$brutalist_now[$brutalist_kind]['notifications'],
+			App::$data['spa_notices'][$brutalist_kind]['notifications'] ?? []
+		));
+		if ($brutalist_old) {
+			$brutalist_keep[$brutalist_kind]['notifications'] = $brutalist_old;
+		} else {
+			unset($brutalist_keep[$brutalist_kind]);
+		}
+	}
+	if ($brutalist_keep !== $brutalist_now) {
+		set_xconfig(brutalist_notice_hash(), 'sse', 'notifications', $brutalist_keep);
+	}
+	unset($brutalist_now, $brutalist_keep, $brutalist_kind, $brutalist_old);
+}

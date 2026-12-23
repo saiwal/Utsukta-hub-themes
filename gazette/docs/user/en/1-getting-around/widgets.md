@@ -354,6 +354,16 @@ In edit mode, click the widget's ⚙ (**Configure**) to change it: give it an op
 ### Linked From
 
 Lists the wiki pages, articles, cards, notes and posts that link to the one you're reading, through a `[[Title]]` or a pasted link. It's hidden on pages nothing links to, and visitors only see entries they're allowed to see. The **Graph** link at the bottom opens the map of the whole channel. See [Links and graph](links-and-graph).
+<!-- content_list -->
+
+### Content List
+
+Shows your own articles, webpages, cards, events and posts by a rule you set in edit mode: which kinds, one hashtag or category or everything, the order, how many, and how it looks (list, thumbnails or tiles). It updates itself, and visitors see only what they already have access to. A list with nothing in it is hidden from visitors. You can place several, on any page. To put a list inside a webpage, see [Inserting your own content](composing-posts#inserting-your-own-content).
+<!-- topics -->
+
+### Topics
+
+Lists the hashtags and categories you use most. Each one opens its [topic page](links-and-graph#topic-pages), and **All topics** lists every one. In edit mode you choose how many to show, and a list or a cloud. You can place it on any page. On a topic page, **Related topics** lists the names used on the same items.
 <!-- graph_filters -->
 
 ### Graph Filters

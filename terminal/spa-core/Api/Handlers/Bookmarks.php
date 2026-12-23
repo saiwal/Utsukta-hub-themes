@@ -112,8 +112,8 @@ class Bookmarks
              FROM menu_item mi
              JOIN menu m ON m.menu_id = mi.mitem_menu_id
              WHERE mi.mitem_channel_id = %d
-               AND (m.menu_flags  & %d)
-               AND (mi.mitem_flags & %d)
+               AND (m.menu_flags  & %d) > 0
+               AND (mi.mitem_flags & %d) > 0
              ORDER BY mi.mitem_desc ASC",
             intval($uid),
             MENU_BOOKMARK,
@@ -151,7 +151,7 @@ class Bookmarks
         $menus = q(
             "SELECT menu_id, menu_name, menu_desc, menu_flags
              FROM menu
-             WHERE menu_channel_id = %d AND (menu_flags & %d)
+             WHERE menu_channel_id = %d AND (menu_flags & %d) > 0
              ORDER BY menu_name ASC",
             intval($uid),
             MENU_BOOKMARK
@@ -251,7 +251,7 @@ class Bookmarks
         $r = q("SELECT mi.mitem_link FROM menu_item mi
                 JOIN menu m ON m.menu_id = mi.mitem_menu_id
                 WHERE mi.mitem_id = %d AND mi.mitem_channel_id = %d
-                  AND (m.menu_flags & %d) AND (mi.mitem_flags & %d) LIMIT 1",
+                  AND (m.menu_flags & %d) > 0 AND (mi.mitem_flags & %d) > 0 LIMIT 1",
             intval($data['id'] ?? 0), $uid, MENU_BOOKMARK, MENU_ITEM_CHATROOM);
         if (!$r)
             Response::error(404, 'Chat bookmark not found');
@@ -600,7 +600,7 @@ class Bookmarks
     /** A menu of this channel that is actually a bookmark folder. */
     private function requireBookmarkMenu(int $uid, int $menu_id): array
     {
-        $r = q("SELECT * FROM menu WHERE menu_id = %d AND menu_channel_id = %d AND (menu_flags & %d) LIMIT 1",
+        $r = q("SELECT * FROM menu WHERE menu_id = %d AND menu_channel_id = %d AND (menu_flags & %d) > 0 LIMIT 1",
             intval($menu_id), intval($uid), MENU_BOOKMARK);
 
         if (!$r)
@@ -618,7 +618,7 @@ class Bookmarks
     {
         $r = q("SELECT mi.* FROM menu_item mi
                 JOIN menu m ON m.menu_id = mi.mitem_menu_id
-                WHERE mi.mitem_id = %d AND mi.mitem_channel_id = %d AND (m.menu_flags & %d)
+                WHERE mi.mitem_id = %d AND mi.mitem_channel_id = %d AND (m.menu_flags & %d) > 0
                 LIMIT 1",
             intval($mitem_id), intval($uid), MENU_BOOKMARK);
 
@@ -656,7 +656,7 @@ class Bookmarks
     {
         $sql = "SELECT mitem_id FROM menu_item mi
                 JOIN menu m ON m.menu_id = mi.mitem_menu_id
-                WHERE mi.mitem_link = '%s' AND mi.mitem_channel_id = %d AND (m.menu_flags & %d)";
+                WHERE mi.mitem_link = '%s' AND mi.mitem_channel_id = %d AND (m.menu_flags & %d) > 0";
         $args = [dbesc(escape_tags($url)), intval($uid), MENU_BOOKMARK];
 
         if ($opts['menu_id']) {

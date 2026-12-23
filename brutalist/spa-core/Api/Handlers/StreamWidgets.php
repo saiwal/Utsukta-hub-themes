@@ -386,10 +386,11 @@ class StreamWidgets
         // datetime_convert usage far better than no conversion at all.
         $offset = (new \DateTimeZone(date_default_timezone_get()))
             ->getOffset(new \DateTime('now', new \DateTimeZone('UTC')));
-        $localCreated = "DATE_ADD(item.created, INTERVAL $offset SECOND)";
+        // Standard SQL on purpose: MySQL and Postgres both take it.
+        $localCreated = "(item.created + INTERVAL '$offset' SECOND)";
 
         $rows = dbq(
-            "SELECT YEAR($localCreated) AS yr, MONTH($localCreated) AS mo, COUNT(*) AS total
+            "SELECT EXTRACT(YEAR FROM $localCreated) AS yr, EXTRACT(MONTH FROM $localCreated) AS mo, COUNT(*) AS total
              FROM item
              WHERE item.uid             = " . intval($uid) . "
                AND item.item_thread_top = 1
@@ -511,7 +512,7 @@ class StreamWidgets
     private function itemType(): string
     {
         $type = $_GET['type'] ?? '';
-        return in_array($type, ['articles', 'cards', 'notes'], true) ? $type : 'posts';
+        return in_array($type, ['articles', 'cards', 'notes', 'webpages'], true) ? $type : 'posts';
     }
 
     /**
@@ -534,6 +535,7 @@ class StreamWidgets
             'articles' => ITEM_TYPE_ARTICLE,
             'cards'    => ITEM_TYPE_CARD,
             'notes'    => ITEM_TYPE_CUSTOM,
+            'webpages' => ITEM_TYPE_WEBPAGE,
             default    => ITEM_TYPE_POST,
         };
     }

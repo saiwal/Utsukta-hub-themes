@@ -228,7 +228,7 @@ class Articles
             if ($slug) {
                 $this->setSlugIconfig($datarray, $slug);
             }
-            $this->setGroupIconfig($datarray, $series, $seriesOrder);
+            $this->setGroupIconfig($datarray, $uid, $series, $seriesOrder);
             $this->setEditors($datarray, $input, $channel['channel_hash'], intval($channel['channel_id']));
 
             $result = item_store_update($datarray);
@@ -285,7 +285,7 @@ class Articles
             'title'           => $title,
             'summary'         => $summary,
             'body'            => $body,
-            'term'            => $post_tags,
+            'term'            => array_merge($post_tags, $this->hashtagTerms($uid, $mimetype, $body)),
             'attach'          => $attachments,
         ]);
 
@@ -304,10 +304,10 @@ class Articles
         }
 
         if ($slug) {
-            $this->setSlugIconfig($datarray, $slug);
+            $this->setSlugIconfig($datarray, \Utsukta\SpaCore\Api\Slugs::free($uid, self::COLL_ITEM_TYPE, $slug));
         }
         if ($series) {
-            $this->setGroupIconfig($datarray, $series, $seriesOrder);
+            $this->setGroupIconfig($datarray, $uid, $series, $seriesOrder);
         }
         if ($translationGroup) {
             \Zotlabs\Lib\IConfig::Set($datarray, 'article', 'translation_group', $translationGroup);
@@ -418,6 +418,7 @@ class Articles
             'summary'      => escape_tags(trim($input['summary'] ?? '')),
             'body'         => $this->expandEmbedTokens($mimetype, $body),
         ]);
+        $datarray['term'] = $this->hashtagTerms($uid, $mimetype, $datarray['body']);
         $this->setEmbedIconfig($datarray, $datarray['body']);
 
         // item_store() skips the collection Add for a moderated item, and

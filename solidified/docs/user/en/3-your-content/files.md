@@ -35,6 +35,12 @@ Each file has a shareable link. The link's visibility depends on the file's priv
 - **Connections only** — only your connections can access it
 - **Private** — only you
 
+## Seeing Where a File Is Used
+
+Select a file and choose **Used in…** to list your articles, cards, webpages, blocks, wiki pages, notes and posts that show or link to it. A photo's own page shows the same list. Only you can see it.
+
+When you delete something that is in use, the dialog tells you where first. The check covers this channel only: chat messages, calendar events, profile pictures and widget settings are not searched, and neither are other hubs.
+
 ## Visiting Someone Else's Files
 
 Navigate to `/files/<their-nick>` or click the Cloud tab on their channel to see files they have made public.

@@ -15,6 +15,9 @@ use Utsukta\SpaCore\Api\Response;
  *                &tag=&dbegin=YYYY-MM-DD&dend=YYYY-MM-DD&limit=&channel=
  *   → { results: [{ type, id, title, snippet, url, created, external? }] }
  *
+ * `mine=1` (the editor's Insert picker): only what you wrote, newest first
+ * even without a term, and each item also carries { iid, private, embeddable, has_summary }.
+ *
  * (`term`, not `q`: Hubzilla routes on $_GET['q'].) Up to `limit` hits per
  * type, newest first. A tag filter matches hashtags and categories and so
  * skips files and bookmarks; a date filter skips bookmarks (they have none).
@@ -61,7 +64,8 @@ class Find
             $types = array_values(array_filter($types, fn($t) => isset($need[$t]) && !empty($perms[$need[$t]])));
         }
 
-        if (mb_strlen($term) < 2 && $tag === '') {
+        $mine = $owner && !empty($_GET['mine']);
+        if (mb_strlen($term) < 2 && $tag === '' && !$mine) {
             Response::send(['results' => []]);
         }
 
@@ -77,11 +81,15 @@ class Find
         // A channel's item rows include everything ever delivered to it; a
         // visitor searches only what it published on its own wall.
         $wall = $owner ? '' : ' AND item.item_wall = 1';
+        if ($mine) {
+            // Not DMs: neither a link nor a copy of one belongs anywhere else.
+            $wall = " AND item.item_wall = 1 AND item.item_private != 2 AND item.author_xchan = '" . dbesc($channel['channel_hash']) . "'";
+        }
 
         $out = [];
         foreach ($types as $type) {
             $rows = match ($type) {
-                'post'    => $this->items($uid, ITEM_TYPE_POST, $itemSql . $wall, $limit, false),
+                'post'    => $this->items($uid, ITEM_TYPE_POST, $itemSql . $wall, $limit, $mine),
                 'article' => $this->items($uid, ITEM_TYPE_ARTICLE, $itemSql, $limit, true),
                 'card'    => $this->items($uid, ITEM_TYPE_CARD, $itemSql, $limit, true),
                 'webpage' => $this->items($uid, ITEM_TYPE_WEBPAGE, $itemSql, $limit, true),
@@ -91,7 +99,14 @@ class Find
                 'bookmark'=> $tag === '' && $like !== null && !$dbegin && !$dend ? $this->bookmarks($uid, $like, $limit) : [],
             };
             foreach ($rows as $r) {
-                $out[] = $this->format($type, $r, $nick, $term);
+                $out[] = $this->format($type, $r, $nick, $term) + ($mine && isset($r['mimetype']) ? [
+                    'iid'        => intval($r['id']),
+                    'has_summary' => trim((string) $r['summary']) !== '',
+                    'private'    => (bool) intval($r['private']),
+                    // What EmbedsItems can build a block from.
+                    'embeddable' => in_array($type, ['post', 'article', 'card'], true) && $r['obj_type'] !== 'Question'
+                        && in_array($r['mimetype'], ['', 'text/bbcode', 'text/markdown', 'text/html', 'text/plain'], true),
+                ] : []);
             }
         }
 
@@ -110,7 +125,8 @@ class Find
         // Not `Add`: every article/card create or edit also stores an empty
         // collection-sync activity flagged thread-top (conversation target).
         // A webpage opens only by its page link (iconfig system/WEBPAGE).
-        return dbq("SELECT item.id, item.uuid, item.title, item.body, item.created, slug.v AS slug FROM item
+        return dbq("SELECT item.id, item.uuid, item.title, item.body, item.created, slug.v AS slug,
+                item.summary, item.item_private AS private, item.mimetype, item.obj_type FROM item
             LEFT JOIN iconfig slug ON slug.iid = item.id AND slug.cat = 'system' AND slug.k = 'WEBPAGE'
             WHERE item.uid = $uid $top AND item.verb != 'Add' " . item_normal($uid, 'item', $type) . " $sql
             ORDER BY item.created DESC LIMIT $limit") ?: [];
@@ -119,7 +135,8 @@ class Find
     private function wikiPages(int $uid, string $sql, int $limit): array
     {
         if (!Links::wikiLoaded()) return [];
-        $rows = dbq("SELECT item.id, item.uuid, item.title, item.body, item.created, iconfig.v AS wiki
+        $rows = dbq("SELECT item.id, item.uuid, item.title, item.body, item.created, iconfig.v AS wiki,
+                item.summary, w.item_private AS private, item.mimetype, item.obj_type
             FROM item
             INNER JOIN item w ON w.uid = item.uid AND w.resource_type = 'nwiki'
                 AND w.resource_id = item.resource_id AND w.item_deleted = 0
@@ -171,7 +188,7 @@ class Find
     {
         return dbq("SELECT mi.mitem_id, mi.mitem_link, mi.mitem_desc FROM menu_item mi
             INNER JOIN menu m ON m.menu_id = mi.mitem_menu_id
-            WHERE mi.mitem_channel_id = $uid AND (m.menu_flags & " . intval(MENU_BOOKMARK) . ")
+            WHERE mi.mitem_channel_id = $uid AND (m.menu_flags & " . intval(MENU_BOOKMARK) . ") > 0
               AND (LOWER(mi.mitem_desc) LIKE '$like' OR LOWER(mi.mitem_link) LIKE '$like')
             ORDER BY mi.mitem_desc ASC LIMIT $limit") ?: [];
     }
@@ -196,8 +213,15 @@ class Find
                 'created' => null, 'external' => !$local];
         }
 
-        $url = match ($type) {
-            'post'    => '/display/' . $r['uuid'],
+        return ['type' => $type, 'id' => $r['uuid'], 'title' => Links::title($r),
+            'snippet' => self::excerpt((string) $r['body'], $term), 'url' => self::itemUrl($type, $r, $nick), 'created' => $r['created']];
+    }
+
+    /** SPA path of an item row; `slug` for a webpage, `wiki` for a wiki page. */
+    public static function itemUrl(string $type, array $r, string $nick): string
+    {
+        return match ($type) {
+            'post', 'event' => '/display/' . $r['uuid'],
             'article' => "/articles/$nick/" . $r['uuid'],
             'card'    => "/cards/$nick/" . $r['uuid'],
             'webpage' => "/page/$nick/" . implode('/', array_map('rawurlencode',
@@ -205,12 +229,17 @@ class Find
             'note'    => '/notepad?note=' . $r['uuid'],
             'wiki'    => "/wiki/$nick/" . \NativeWiki::name_encode($r['wiki']) . '/' . \NativeWiki::name_encode($r['title']),
         };
-        return ['type' => $type, 'id' => $r['uuid'], 'title' => Links::title($r),
-            'snippet' => self::excerpt((string) $r['body'], $term), 'url' => $url, 'created' => $r['created']];
     }
 
-    /** ~140 chars of plain text around the first hit (or the start). */
-    public static function excerpt(string $body, string $term): string
+    /** The opening ~$len characters of a body's words: no media, code or quoted shares. */
+    public static function teaser(string $body, int $len): string
+    {
+        return self::excerpt(preg_replace(
+            ['/\[(zmg|img|zvideo|video|zaudio|audio|attachment|code|share)\b[^\]]*\].*?\[\/\1\]/is', '/!\[[^\]]*\]\([^)]*\)/'], ' ', $body), '', $len);
+    }
+
+    /** ~$len chars of plain text around the first hit (or the start). */
+    public static function excerpt(string $body, string $term, int $len = 140): string
     {
         $s = preg_replace([
             '/\[\[(?:[^\]|]*\|)?([^\]]*)\]\]/',                        // [[Title]] / [[target|label]] → its text
@@ -220,7 +249,7 @@ class Find
         $s = trim(html_entity_decode(strip_tags($s), ENT_QUOTES, 'UTF-8'));
         $at = $term !== '' ? mb_stripos($s, $term) : false;
         $start = $at === false ? 0 : max(0, $at - 50);
-        $cut = mb_substr($s, $start, 140);
-        return ($start > 0 ? '…' : '') . $cut . (mb_strlen($s) > $start + 140 ? '…' : '');
+        $cut = mb_substr($s, $start, $len);
+        return ($start > 0 ? '…' : '') . $cut . (mb_strlen($s) > $start + $len ? '…' : '');
     }
 }

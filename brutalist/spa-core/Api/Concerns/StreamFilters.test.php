@@ -55,6 +55,9 @@ check('dm + star keeps DMs only', str_contains($x, 'i.item_private = 2'), $x);
 $x = $extra(['dm' => '1', 'verb' => '.Event']);
 check('dm + type keeps DMs only', str_contains($x, 'i.item_private = 2'), $x);
 
+$x = StreamFilters::build(['net' => 'zot6'], 1, ['alias' => 'i'])['net_query2'];
+check('net filter leaves the xchan join a left join', str_contains($x, "COALESCE(xchan_network, '') = 'zot6'"), $x);
+
 $x = $extra([]);
 check('default fence hides DMs', str_contains($x, 'i.item_private IN (0, 1)'), $x);
 
