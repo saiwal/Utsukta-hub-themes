@@ -214,7 +214,7 @@ own way. Tabs are navigation, not actions — they stay in the header.
   filled.
 - **Mobile** (`useMobileActions()`: below `lg` with the nav bar): every mounted
   instance registers its actions and renders nothing inline.
-  - **Floating column** (`FloatingActions.tsx`, mounted in `Layout.tsx`): a
+  - **Floating column** (`FloatingActions.tsx`, mounted in `AppShell.tsx`): a
     "more" button (`MdFillMore_vert`), always, plus
     scroll-to-top once the page is scrolled. "More" fans out a column of labelled
     round buttons above it, over a scrim (tap outside / Escape / picking one
@@ -252,7 +252,7 @@ own way. Tabs are navigation, not actions — they stay in the header.
   the form) renders nothing visible: on mobile it is a `primary` action (the
   floating button), elsewhere `useFloatingAction()` puts it in the same
   floating slot. Either way it calls `form.requestSubmit()`.
-- `Layout.tsx` calls `setMobileNavAvailable(!hidesNavChrome())`: chrome modes
+- `AppShell.tsx` calls `setMobileNavAvailable(!hidesNavChrome())`: chrome modes
   that hide the nav (`focus`, `compact`) keep the desktop rendering.
 - All registries write in `onSettled` (`useRegistration`), which returns the
   removal as its cleanup: the router renders the next page inside a

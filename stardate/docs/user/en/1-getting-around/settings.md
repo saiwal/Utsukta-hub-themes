@@ -222,7 +222,7 @@ that work where you are. The main ones:
   **g C** Calendar, **g h** HQ… After **g** a box lists the letters.
 - **u** then a letter changes the view: **u t** next colour scheme, **u v**
   next stream view, **u s** next sort order, **u e** edit the widget layout.
-- On a focused post: **r** reply, **l** like, **d** dislike, **b** boost,
+- On a focused post: **r** reply, **l** like, **d** dislike, **b** repeat,
   **\*** star, **o** more actions, **v** show more. On a focused row:
   **e** edit, **d** delete, **o** more actions.
 - While something plays: **p** play/pause, **,** / **.** seek, **<** / **>**

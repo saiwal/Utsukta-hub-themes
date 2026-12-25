@@ -32,10 +32,10 @@ Solidified was the first theme of its kind, and the other themes below are built
 | Theme | Look |
 |-------|------|
 | **Solidified** | The original: a left menu, a right sidebar of widgets and your choice of colour scheme. |
-| **Stardate** | LCARS-style panels in orange and lavender, with elbow frames, chirping controls and a live stardate. |
-| **Brutalist** | Thick ink borders, hard offset shadows, square corners and all-caps menus, in any colour scheme. |
-| **Terminal** | A phosphor screen: monospace type, a prompt-line menu with numbered tabs and a status line of keyboard hints, in green, amber or white. |
-| **Gazette** | A daily newspaper: a serif masthead, section menu, column rules and a lead story with a drop cap, in any colour scheme. |
+| **Stardate** | A starship console in orange and lavender: page controls built into the frame, posts as log entries, chirping keys and a live stardate. |
+| **Brutalist** | One slab cut into cells by thick ink lines, with headlines that fill their space, square corners and menus in capitals, in any colour scheme. |
+| **Terminal** | A phosphor screen: monospace type, a menu like a command line, buttons as words, and a line at the bottom with the keys that work right now, in green, amber, white or blue. |
+| **Gazette** | A daily newspaper: a masthead, a front page set in columns with a lead story, and a print edition, in any colour scheme. |
 
 To switch, pick one under **Settings → Display → Theme**. You will only see the themes your hub's administrator has made available.
 

@@ -75,7 +75,6 @@ The HQ widget is the cross-type view; a module can also show *just its own* draf
   deleteTitle={t("webpages.delete_draft")}
   untitledText={t("webpages.untitled")}
   emptyDraftText={t("webpages.empty_draft")}
-  badgeClassName="bg-violet-500/10 text-violet-600 dark:text-violet-400 border-violet-500/25"
   badgeLabel={(scope) => /* "New" / "Edit" from the scope's action segment */}
   isLoadable={(scope) => /* per-type resumability rule, e.g. webpage:new only */}
   onLoad={(entry) => /* open a modal, or navigate() to a routed editor */}

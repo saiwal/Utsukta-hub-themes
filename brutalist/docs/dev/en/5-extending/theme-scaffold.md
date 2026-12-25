@@ -73,7 +73,8 @@ copy of solidified's full UI. Concretely:
   runs without them — they're just not built out yet. Read solidified's own
   versions of these three files as the reference for the full pattern, and
   `slot-system.md` for the complete `WidgetDef`/layout-override reference.
-  Solidified's `Layout.tsx` keeps only the shell; its nav surfaces live in
+  Solidified's `Layout.tsx` only fills the openings of
+  `shared/views/layout/AppShell.tsx`, which is the shell; its nav surfaces live in
   `src/shared/views/layout/` — `DesktopMenu.tsx` (rail, action-items
   overlay, channel switcher) and `MobileMenu.tsx` ("more" drawer + bottom
   tab bar), both fed the one `useLayoutChrome()` result as a prop.
@@ -81,7 +82,7 @@ copy of solidified's full UI. Concretely:
   `ToastContainer`, `ConnectionRequestModalHost`, `FeedModalHost`,
   `RemoteAuthBanner`, the mobile "more" overflow drawer, the desktop
   action-items overlay, the channel switcher. Add them back (copying from
-  solidified's `Layout.tsx`/`shared/views/`, menus in `shared/views/layout/`) once you need those features —
+  solidified's `shared/views/`, the shell and menus in `shared/views/layout/`) once you need those features —
   their absence doesn't break anything else, those specific UI surfaces
   just have nowhere to render yet.
 - **`src/index.css`, `src/styles/theme.css`** — copied from solidified's
@@ -190,18 +191,36 @@ THEME=<slug> vite build && THEME=<slug> node build-sw.mjs   # e.g. npm run build
   `themes/<slug>/src/ui/`.
 - Overlay files import base code through `@/…`, never `./…`, so `tsc`
   (which includes `themes/*/src`) resolves them the same way.
-- The right-panel toggle is shared (`shared/views/layout/PanelToggle.tsx`:
+- **The frame is shared**: `src/shared/views/layout/AppShell.tsx` holds the
+  alerts, dialogs' hosts, `<main>` with its slots, the right sidebar, the
+  phone's bottom bar and the floating buttons. A theme's `Layout.tsx` only fills
+  its openings, each a function of the one `useLayoutChrome()` result:
+
+  | Opening | Where | Used by |
+  |---|---|---|
+  | `top` | across the window, above the content | the top-bar themes, gazette's masthead |
+  | `left` | left of `<main>`; without one the `leftBottom` widgets lead the right sidebar | solidified, stardate |
+  | `aboveMain`, `belowMain` | in `<main>`'s column, outside what scrolls | stardate's bars |
+  | `bottom` | across the window, below the content | terminal's key line |
+
+  Style it through `hz-app-root`, `hz-shell`, `hz-shell-row`, `hz-main-col`,
+  `#main-content` and `#right-sidebar`. The root says what is going on:
+  `data-module="<id>"` (the module on screen), `data-offline`, `data-editing`
+  (the widgets are being arranged). Two variables: `--hz-frame` is the height
+  your own bars take from the window (default `0px`; pages that fill the window,
+  like Messenger, subtract it, so set it with your bar's breakpoint), and
+  `--hz-panel-strip` is what stays visible of the folded side panel (16px).
+- The right-panel toggle is shared too (`shared/views/layout/PanelToggle.tsx`:
   behaviour, a11y, badge). Its look is a separate file, `panel-toggle-look.tsx`
-  (`button`/`inner`/`content`), so a theme shadows that file alone.
-  A Layout renders `<PanelToggle chrome={chrome} />` in a `relative` content
-  row and passes `useLayoutChrome({ collapsiblePanel: true })`. The aside
-  then slides on `panelShown()` (`transition-[translate,margin]`, plus
-  `xl:-mr-[272px]` when hidden), and a collapsed docked panel is `inert`,
-  which CSS can match. A look keeps one shape in both states and moves with
-  the panel: whatever distance its `right-*` travels to reach `right-0`, the
-  aside's margin/translate must match (272px here, 267px in stardate).
+  (`button`/`inner`/`content`), so a theme shadows that file alone. A folded
+  docked panel is `inert`, which CSS can match. A look keeps one shape in both
+  states and moves with the panel: whatever distance its `right-*` travels to
+  reach `right-0` must match the panel's, 288px less `--hz-panel-strip`.
 - An overlay `index.css` `@import`s `../../../src/index.css` as its first
   statement and adds rules after it.
+- Look at an overlay in Firefox too. Known trap: it paints nothing for a
+  `repeating-*-gradient()` with a `color-mix()` stop (seen in 162). Draw one tile
+  with a plain gradient and repeat it with `background-size`.
 - `themes/<slug>/php/` is copied next to `src/php`'s files in the deployed
   theme. `php/fixed_settings.php` (returning an array of keys) drops those
   hub defaults from the theme's `/admin/themes` page. To hide one in
@@ -214,55 +233,103 @@ THEME=<slug> vite build && THEME=<slug> node build-sw.mjs   # e.g. npm run build
   (like the other Utsukta themes) and `composer install` in the deployed
   theme folder.
 
-`stardate` is the reference. It overrides `Layout.tsx` (an elbow
-frame around solidified's `DesktopMenu`) and `index.css`, which carries the
-theme's whole palette and its font (bundled from `themes/stardate/src/fonts`).
-Nothing about it lives in solidified's `src/`, `public/` or spa-core: keep an
-overlay's look inside its own folder.
+`stardate` is the reference. Its `Layout.tsx` fills three openings: an elbow
+column around solidified's `DesktopMenu`, and a bar above and below `<main>`.
+`index.css` carries the whole palette and the fonts (Antonio for the console,
+Saira for long text; bundled from `themes/stardate/src/fonts`). Nothing about it
+lives in solidified's `src/`, `public/` or spa-core: keep an overlay's look
+inside its own folder. What it does beyond a recolour:
 
-`brutalist` is mostly CSS: `index.css` (fonts, zeroed `--radius-*` tokens,
-rules keyed off solidified's `hz-*` hook classes) and `ui/WidgetShell.tsx`,
-plus a `Layout.tsx` copy whose only change is a top bar in place of the left
-rail. That bar, `src/shared/views/layout/TopBar.tsx`, lives in solidified's
-tree (which never imports it) so brutalist and terminal share one copy; each
-restyles it through its `hz-topbar-*` hook classes. A file that exists only in
-an overlay (like terminal's `scheme-lock.ts`) is imported relatively: srcShadow
-only swaps files that exist in `src/`, so an `@/` path to it doesn't resolve. Router 2 marks every `<a>` whose href matches
-the current page with `aria-current`/`data-active`, so two links to one URL
-both highlight. It keeps the user's colour scheme by drawing every
-border and shadow in `--color-txt`. Two traps it hit: a rule that must beat a
+- **Docked controls.** Page tabs, the stream bar and page actions move up into
+  the top bar with CSS anchor positioning (`index.css`, "Docking"); a browser
+  without it shows them where solidified does.
+- **Readouts that are true.** The numbers on the nav blocks are the keys that
+  open them, shown only while those keys work; the bottom bar has the unread
+  count and a gauge of how far down the page you are; the clock in the lower
+  elbow is the switch for the sounds (`sounds.ts`: key chirps, and one when a
+  message arrives while the window is in the background).
+- **Conditions.** The frame turns yellow while offline (`data-offline`) and red
+  on a page that failed; it never flashes.
+- **Log entries.** A post's bar is coloured by its audience (`data-audience`),
+  and the shadowed `PostDate.tsx` prints the stardate before the real date.
+
+`brutalist` (`npm run build:brutalist`) is one slab cut into cells, nearly all
+of it in `index.css`; it keeps the user's colour scheme by drawing every rule in
+`--color-txt`. Its grammar, which new rules should follow:
+
+- Two panels touch and share one 3px rule: each draws a ring (`box-shadow`)
+  instead of a border and stands 3px from the next. Rows and cells get 2px.
+- An ink field is the current one, an accent field is new or "act here", and
+  hatching (`--hatch`) means nothing is here; it never lies under text. Only what
+  floats, and a button that stands alone, has the hard shadow.
+- One poster word per page, sized to its own cell with `fitVars()`
+  (`src/shared/lib/fit-vars.ts`), which gives CSS the text's length (`--chars`)
+  and its longest word (`--word`), so a German compound is never cut.
+- `Layout.tsx` puts the hub's name beside the sign-in forms and takes
+  `data-glass`, `data-tint` and `data-widget-shell` off `<html>`: panels that
+  share a rule can't be see-through. `ui/WidgetShell.tsx` is the one widget
+  frame, and the side panel's switch is the last cell of the bar
+  (`panel-toggle-look.tsx`).
+
+Brutalist, terminal and gazette have a top bar in place of the left rail. That
+bar, `src/shared/views/layout/TopBar.tsx`, lives in solidified's tree (which
+never imports it) so the three share one copy; each restyles it through its
+`hz-topbar-*` hook classes. A file that exists only in an overlay (like
+terminal's `scheme-lock.ts`) is imported relatively: srcShadow only swaps files
+that exist in `src/`, so an `@/` path to it doesn't resolve. Router 2 marks every
+`<a>` whose href matches the current page with `aria-current`/`data-active`, so
+two links to one URL both highlight. Two more traps: a rule that must beat a
 Tailwind `!` utility has to sit in `@layer utilities` (a layered `!important`
 beats an unlayered one), and a first deploy also needs the slug added to the
 hub's `allowed_themes` (enable it on `/admin/themes`), else Hubzilla silently
 falls back to the site theme.
 
-`terminal` (`npm run build:terminal`) is brutalist's recipe with a palette lock:
-`scheme-lock.ts` allows only `matrix`, `phosphor-amber`, `phosphor-white` and
-`phosphor-blue` (the last three are ordinary presets in `theme.css`, so solidified and the TUI
-get them too) and pins anything else to matrix; a shadowed `ThemeToggle.tsx`
-offers the four in a menu and saves the pick, so Settings hides its scheme field.
-`ui/WidgetShell.tsx` is the default `legend` look with square corners.
-It has no key-hint line of its own (the `?` sheet lists them). The keys are the
-app-wide keymap (`packages/spa-core/src/keymap.json`, bound in every theme by
-`shared/views/layout/KeyShortcuts.tsx`, each view's `useShortcuts` and the `data-key` controls, with
-the user's own keys from Settings → Keyboard laid over it by `bindings()`). j/k/enter, g g/G, c (new post), n (the page's main
-action), s (find on page), [ ] (page tabs), ? (the shortcuts list) and the
-g …/u … sequences work in every module. 1–9 open the nth visible link of `nav[data-tour="nav.primary"]` (the
-top bar's tabs here, the rail's links in solidified).
+`terminal` (`npm run build:terminal`) is a text screen: one font in one size on a
+24px line, names in a frame's top rule and what you can do in its bottom rule,
+reverse video for "here". What CSS alone can't do is in four small files:
+
+- `scheme-lock.ts` allows only `matrix`, `phosphor-amber`, `phosphor-white` and
+  `phosphor-blue` (the last three are ordinary presets in `theme.css`, so
+  solidified and the TUI get them too) and pins anything else to matrix, with
+  solid surfaces and the one widget frame. A shadowed `ThemeToggle.tsx` offers
+  the four in a menu and saves the pick, so Settings hides its scheme field.
+- `key-vars.ts` writes the words (i18n) and the live keys (the user's own
+  included) on `<html>` as CSS strings: `--w-like`, `--key-post-like`. The
+  stylesheet prints them as a post's actions, and the key beside each word while
+  the cursor is on that post. A language whose words don't fit a post gets signs
+  (▲ ▼ ↪) instead.
+- `StatusLine.tsx` is the key line at the bottom (from `lg` up). It lists
+  `liveHints()` minus the keys that have nothing to do on the page.
+- `term-path.ts` turns the URL into the prompt's path (`~/files/Garden plans`),
+  checked by `themes/terminal/term-path.test.ts`.
+
+The keys themselves are the app-wide keymap (`packages/spa-core/src/keymap.json`,
+bound in every theme by `shared/views/layout/KeyShortcuts.tsx`, each view's
+`useShortcuts` and the `data-key` controls, with the user's own keys from
+Settings → Keyboard laid over it by `bindings()`), so no theme names a key. 1–9
+open the nth visible link of `nav[data-tour="nav.primary"]`: the top bar's tabs,
+or the rail's links in solidified and stardate.
 
 `gazette` (`npm run build:gazette`) is brutalist's recipe in newsprint: it keeps
-the user's colour scheme, bundles Playfair Display, Source Serif 4 and Libre
-Franklin, and its `Layout.tsx` adds `Masthead.tsx` (a dateline and the site
-name as the paper's title, shrinking to one line once you scroll; smaller and
-alone below `lg`) above the shared `TopBar`, which its CSS turns into a
-centred, text-only section nav.
-`ui/WidgetShell.tsx` is an open column item: a small-caps kicker over a heavy
-ink rule. The first post of a card stream is the lead story, done entirely in
-CSS on the `hz-feed` (FeedView), `hz-post-title` and `hz-post-body` (PostCard)
-hooks: a big headline and, when it has a title, a drop cap and (body shown in
-full) two columns. Selected segmented tabs are underlined, not filled.
-The composer is restyled through `hz-composer*` plus `hz-composer-title` (every
-composer's title input) and `hz-composer-summary` (`SummaryField`).
+the user's colour scheme and bundles Playfair Display, Source Serif 4 and Libre
+Franklin. Its `Layout.tsx` puts `Masthead.tsx` above the shared `TopBar`, which
+the CSS sets as the section nav. HQ, Network and the sign-in pages carry the
+full nameplate; every other page has a running head of one line, whose page
+number is the key (1–9) that opens the page. `--hz-frame` follows both heads.
+
+- **The front page.** `feedviews/FeedView.tsx` is a copy of the base's with the
+  posts cut into pages of twelve; the CSS sets each page in ruled columns with a
+  lead story. A post keeps the page it once got (`paginate.ts`, checked by
+  `themes/gazette/paginate.test.ts`), so nothing you have read is set again, and
+  `--hz-hold-new` keeps new posts behind the "stop press" line. Repeat a change
+  to the base's `FeedView` here.
+- **One ballot box** (`--gz-cross`) draws every checkbox, switch and filter.
+- **The print edition** (`@media print`): a masthead, columns and page numbers
+  for articles, webpages, wiki, help and the front page, without the controls.
+- `ui/WidgetShell.tsx` is an open column item: a kicker over a thin ink rule.
+  The composer is restyled through `hz-composer*` plus `hz-composer-title` (every
+  composer's title input) and `hz-composer-summary` (`SummaryField`).
+- Pictures keep their colours.
 
 ### Restyling a widget or component in an overlay
 
@@ -290,6 +357,24 @@ Pick the lightest of three ways:
 
 Widget ids, slots and labels live in the module's `index.ts`. Don't shadow
 it: saved layouts and the TUI's `gen-widgets.py` key off those ids.
+
+Some hooks carry a fact rather than a part, so a theme can use it in its own
+way: `data-audience` (`public`, `restricted`, `direct`) on every form of a post
+and on the composer's audience button, `data-short` on the text of a post of one
+line, `data-type` on a toast, `data-status` on a chat member's dot (`hz-presence`),
+`aria-pressed` on a poll's answers, `data-armed` on a repeat button that waits
+for its second tap, `data-time` on the month's events, `data-name` on a photo's tile, `--chars` and `--word` (the length of the
+text and of its longest word, `shared/lib/fit-vars.ts`) on names, prices and the
+calendar's heading, for type that fills its box. `--hz-hold-new: 1` in CSS on a
+feed's cards goes the other way: it tells the stream to keep new posts behind the
+"new posts" button. The date of a post is `stream/components/PostDate.tsx`, a
+file small enough to shadow. A bar of your own can show the keys that work right
+now (`liveHints()` in `@utsukta/spa-core/lib/shortcuts`) and open the list of all
+of them (`openKeysSheet()` in `shared/views/layout/KeyShortcuts.tsx`).
+
+`npm run check:hooks` fails when a theme's stylesheet names a `hz-*` class, a
+widget or a module that nothing emits. Run it after renaming any of these in the
+base, and after writing overlay CSS.
 
 The mobile nav (below `lg`) has hooks too, and all three overlays restyle it:
 `hz-mobilebar` / `hz-mobilebar-btn` (the bottom bar; open = `aria-expanded`),

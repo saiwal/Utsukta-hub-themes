@@ -35,10 +35,10 @@ Solidified war das erste Theme dieser Art, und die anderen Themes unten bauen da
 | Theme | Aussehen |
 |-------|----------|
 | **Solidified** | Das Original: links das Menü, rechts eine Seitenleiste mit Widgets, dazu ein Farbschema deiner Wahl. |
-| **Stardate** | Paneele im LCARS-Stil in Orange und Lavendel, mit Winkelrahmen, zirpenden Bedienelementen und einem laufenden Sternzeit-Datum. |
-| **Brutalist** | Dicke Tintenränder, harte versetzte Schatten, eckige Ecken und Menüs in Großbuchstaben, in jedem Farbschema. |
-| **Terminal** | Ein Phosphor-Bildschirm: Festbreitenschrift, ein Menü wie eine Eingabezeile mit nummerierten Tabs und eine Statuszeile mit Tastenhinweisen, in Grün, Bernstein oder Weiß. |
-| **Gazette** | Eine Tageszeitung: ein Zeitungskopf in Serifenschrift, ein Rubrikenmenü, Spaltenlinien und ein Aufmacher mit Initiale, in jedem Farbschema. |
+| **Stardate** | Eine Raumschiff-Konsole in Orange und Lavendel: Bedienelemente im Rahmen, Beiträge als Logbucheinträge, zirpende Tasten und eine laufende Sternzeit. |
+| **Brutalist** | Eine Platte, von dicken Tintenlinien in Felder geteilt, mit Überschriften, die ihren Platz füllen, eckigen Ecken und Menüs in Großbuchstaben, in jedem Farbschema. |
+| **Terminal** | Ein Phosphor-Bildschirm: Festbreitenschrift, ein Menü wie eine Eingabezeile, Schaltflächen als Wörter und unten eine Zeile mit den Tasten, die gerade gelten, in Grün, Bernstein, Weiß oder Blau. |
+| **Gazette** | Eine Tageszeitung: ein Zeitungskopf, eine Titelseite in Spalten mit Aufmacher und eine Druckausgabe, in jedem Farbschema. |
 
 Zum Wechseln wähle eines unter **Einstellungen → Anzeige → Theme**. Du siehst nur die Themes, die die Administration deines Hubs freigegeben hat.
 

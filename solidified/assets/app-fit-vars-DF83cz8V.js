@@ -1,0 +1,1 @@
+function e(e){let t=e=>[...e].length;return{"--chars":String(t(e)),"--word":String(Math.max(1,...e.split(/\s+/).map(t)))}}export{e as t};

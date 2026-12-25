@@ -27,7 +27,7 @@
 ```
 src/
 ├── App.tsx             # Root: loads modules via import.meta.glob, builds routes
-├── Layout.tsx          # Shell: alerts, main content, right sidebar (nav in shared/views/layout/)
+├── Layout.tsx          # Fills the shared frame, shared/views/layout/AppShell.tsx (alerts, main content, right sidebar)
 ├── index.tsx           # Entry point: PWA init, theme, font setup
 ├── router.tsx          # Re-exports getRoutes() signal
 ├── index.css           # Global CSS (Tailwind imports, custom properties)

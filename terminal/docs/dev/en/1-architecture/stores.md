@@ -32,7 +32,7 @@ On load the store also reads `spa` preferences from the pconfig response and app
 
 Fetches `/spa/nav` (optionally with `?channel_nick=<nick>`) whenever the subject channel changes. Returns viewer identity, pinned/featured apps, channel tabs, installed app names, and system apps.
 
-The nick signal `navNick` is initialised from the URL at startup and updated by `Layout.tsx` on every navigation.
+The nick signal `navNick` is initialised from the URL at startup and updated by `useLayoutChrome()` on every navigation.
 
 **Usage:**
 ```typescript

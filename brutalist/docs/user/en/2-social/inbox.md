@@ -18,6 +18,12 @@ Sections run down the left on desktop, and appear as a list you tap into on mobi
 
 Messages are grouped by age (Just now, Today, Yesterday, This week, Older), and unread ones are highlighted with a count of unread replies. Click any message to open the full thread. Scrolling to the bottom loads more.
 
+With the keyboard: **j** / **k** move through the list and **Enter** opens. On the
+message you are on, **s** stars it, **e** moves it to the trash, **U** marks it read or
+unread, **x** selects it, and **Escape** clears the selection or closes the
+message. The line under the list shows the keys that work right now. Like all
+shortcuts, you can change them in **Settings → Keyboard**.
+
 To filter, use the **Inbox filters** panel in the right sidebar (the panel button on mobile). It works like the network's: *Show* flags (Unread, Mentions me, Following, Has attachment) each narrow the list, *Post type* matches any of Events and Polls, *From* is one connection, group or forum at a time, and *Narrow down* adds tag, language and dates. Its search box also takes typed operators — `from:alice`, `is:liked`, `in:"folder 1"`, `after:2026-01-01`. Filtering needs a connection — it runs on the server, not on your saved copy.
 
 ## Message Rules

@@ -234,7 +234,7 @@ gerade gelten. Die wichtigsten:
   Farbschema, **u v** nächste Stream-Ansicht, **u s** nächste Sortierung,
   **u e** Widget-Layout bearbeiten.
 - Auf einem ausgewählten Beitrag: **r** antworten, **l** gefällt mir,
-  **d** gefällt mir nicht, **b** teilen, **\*** markieren, **o** weitere
+  **d** gefällt mir nicht, **b** wiederholen, **\*** markieren, **o** weitere
   Aktionen, **v** mehr zeigen. Auf einer ausgewählten Zeile: **e** bearbeiten,
   **d** löschen, **o** weitere Aktionen.
 - Während etwas läuft: **p** Wiedergabe/Pause, **,** / **.** spulen,

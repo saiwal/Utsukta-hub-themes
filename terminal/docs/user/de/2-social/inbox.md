@@ -19,6 +19,13 @@ Am Desktop stehen die Bereiche links untereinander, am Handy als Liste, die du a
 
 Nachrichten sind nach Alter gruppiert (Gerade eben, Heute, Gestern, Diese Woche, Älter), und ungelesene sind hervorgehoben, mit der Zahl ungelesener Antworten. Klick eine Nachricht an, um den ganzen Thread zu öffnen. Scrollen ans Ende lädt mehr.
 
+Mit der Tastatur: **j** / **k** gehen durch die Liste, **Enter** öffnet. Auf der
+aktuellen Nachricht markiert **s** sie, **e** legt sie in den Papierkorb, **U** setzt
+sie auf gelesen oder ungelesen, **x** wählt sie aus, und **Escape** hebt die Auswahl
+auf oder schließt die Nachricht. Die Zeile unter der Liste zeigt, welche Tasten
+gerade wirken. Wie alle Tastenkürzel kannst du sie unter **Einstellungen →
+Tastatur** ändern.
+
 Zum Filtern nutzt du das Feld **Posteingangsfilter** in der rechten Seitenleiste (am Handy die Panel-Schaltfläche). Es funktioniert wie das im Netzwerk: Die Schalter unter *Anzeigen* (Ungelesen, Erwähnt mich, Folge ich, Anhang) grenzen die Liste jeweils weiter ein, *Beitragsart* trifft eine von Termine und Umfragen, *Von* ist jeweils eine Verbindung, Gruppe oder ein Forum, und *Eingrenzen* fügt Tag, Sprache und Daten hinzu. Sein Suchfeld nimmt auch getippte Operatoren – `from:alice`, `is:liked`, `in:"ordner 1"`, `after:2026-01-01`. Filtern braucht eine Verbindung – es läuft auf dem Server, nicht auf deiner gespeicherten Kopie.
 
 <!-- message_rules -->

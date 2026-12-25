@@ -46,6 +46,7 @@ interface ModuleDef {
   id: string;                        // unique module identifier
   routes: RouteDef[];                // SPA routes (lazy-loaded)
   navItem?: NavItemDef;              // navigation entry (optional — some modules are widget-only, e.g. "blocks")
+  title?: string | (() => string);   // page name when there is no navItem: browser tab, screen readers, a theme's bar
   widgets?: WidgetDef[];             // widget contributions — see slot-system.md
   /** @deprecated Ignored by the registry; migrate to `widgets`. */
   slots?: SlotsDef;

@@ -2,7 +2,7 @@
 
 /**
  *   * Name: Brutalist
- *   * Description: Raw and loud. Thick ink borders, hard offset shadows, square corners and all-caps chrome, in whichever colour scheme you pick.
+ *   * Description: Raw and loud. One slab cut into cells by thick ink rules, headlines that fill their space, square corners and menus in capitals, in whichever colour scheme you pick.
  *   * Version: 1.0 RC2
  *   * MinVersion: 11.0
  *   * MaxVersion: 15.0

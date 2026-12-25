@@ -1,1 +1,0 @@
-export{G as decodePngMetadata,U as encodePngMetadata}from"./app-ExcalidrawCanvas-zTS4h3wQ.js";

@@ -1,6 +1,6 @@
 # Slot & Widget System
 
-Modules inject UI widgets into named **slots** — predefined layout regions that the shell (`Layout.tsx`) renders. This keeps feature code decoupled from the layout.
+Modules inject UI widgets into named **slots** — predefined layout regions that the shell (`AppShell.tsx`) renders. This keeps feature code decoupled from the layout.
 
 Every widget is registered with a **stable id** in a central widget registry (`module-registry.ts`). Ids are the addressable unit for user-configurable widget layouts, so they must never be renamed once shipped.
 
@@ -157,7 +157,7 @@ Two small hooks wire an item's template assignment into `Slot`:
   module-level layout. Widget *eligibility* (`isModuleActive`,
   `resolveModuleSlot`, `widgetAllowedIn`) still uses the real `moduleId`.
 
-`Layout.tsx` wires this together generically, with no per-module special
+`AppShell.tsx` wires this together generically, with no per-module special
 casing — one `pageTemplateId` applied to every editable slot:
 
 ```typescript
@@ -180,9 +180,9 @@ as it loads/unloads.
 ### Multi-region templates
 
 A template isn't confined to the sidebar — it can place widgets in every
-slot `Layout.tsx` already treats as `editable`: `right`, `header`,
+slot `AppShell.tsx` already treats as `editable`: `right`, `header`,
 `contentTop`, `footer` (`leftBottom`/`rightVisitor` are left out — nav-sidebar
-and visitor-only content, not part of an item's own "layout"). `Layout.tsx`
+and visitor-only content, not part of an item's own "layout"). `AppShell.tsx`
 computes one `pageTemplateId` from `ModuleDef.pageTemplate` and passes it to
 all five `<Slot>`s — a template groups per-slot lists under one named entity
 (`WidgetTemplate.slots: Partial<Record<WidgetSlotName, LayoutEntry[]>>`), so
@@ -199,7 +199,7 @@ covered next.
 Placing widgets in a template works exactly like placing widgets anywhere
 else in this app — there is deliberately no separate template-editing
 screen or panel. Visit any page that has the template assigned, toggle the
-same "Edit layout" pencil any owner already has (`Layout.tsx`'s right
+same "Edit layout" pencil any owner already has (`AppShell.tsx`'s right
 sidebar header), and arrange widgets directly in the real rendered
 header/top-banner/sidebar/footer, same as editing `channel`'s or `hq`'s
 module-level layout. This was an earlier design's whole complication — a
@@ -219,7 +219,7 @@ needed only two changes to support this:
   (`isCustomised()` returns `false` when `props.templateId` is set) — there's
   no "module default" to revert to once a slot belongs to an explicit
   template; removing widgets one at a time already covers "make it empty."
-- Because edits can affect other pages silently, `Layout.tsx` shows a small
+- Because edits can affect other pages silently, `AppShell.tsx` shows a small
   notice above the header slot (`showsTemplateNotice()`) whenever the assigned
   template is used by more than one page (`templateUsageCount(id) > 1`), naming the template and
   how many pages share it (`widgets.template_shared_notice`). This needs
@@ -253,7 +253,7 @@ same `currentPageTemplateId` signal `PageView.tsx` drives while viewing the
 live page (`src/modules/webpages/store.ts`). Since `webpages/index.ts`
 registers `pageTemplate: () => currentPageTemplateId() ?? undefined`
 generically — it doesn't know or care which view set the signal — and
-`Layout.tsx` already re-derives `pageTemplateId` and re-renders every
+`AppShell.tsx` already re-derives `pageTemplateId` and re-renders every
 `editable` `<Slot>` whenever it changes, the composer gets the real
 header/top-banner/sidebar/footer regions, in their real positions, showing
 the *currently selected* template's widgets, live, entirely for free:
@@ -275,7 +275,7 @@ just a preview, they're immediately editable too, at the same time as the
 page's title/body, using the exact same `<Slot editable>` mechanism as any
 other module (see "Editing a templated slot" above). The composer also puts
 a pencil/checkmark button of its own next to the "Page layout" select —
-identical in behavior to `Layout.tsx`'s sidebar toggle (same
+identical in behavior to `AppShell.tsx`'s sidebar toggle (same
 `editingWidgets`/`setEditingWidgets`, `widgets.edit_layout`/`done_editing`
 labels), just placed where the author is already looking instead of making
 them go find the sidebar header.

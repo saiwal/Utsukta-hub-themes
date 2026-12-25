@@ -148,7 +148,10 @@ sets its own contrast-checked values. Raw palette colours remain for
 
 Use opacity modifiers for softness instead of new colours: `bg-elevated/40`
 (grouping), `bg-elevated/60` (selected row), `bg-surface/85` with
-`backdrop-blur-xl` (floating), `text-muted/60` (de-emphasised), `ring-rim/40`.
+`backdrop-blur-xl` (floating), `ring-rim/40`. Don't fade text: `muted` is as
+quiet as small print may get. Every preset keeps it at 4.5:1 or more on `base`
+and `surface`, and `text-muted/60` throws that away (fine on an idle icon).
+A post's or comment's own words are `txt`, not `muted`.
 
 Text in the accent colour uses `text-accent-txt`, never `text-accent`: the plain
 accent is tuned for fills and can be unreadable as text in some schemes. The
@@ -277,6 +280,16 @@ Reference: `SkeletonGrid`, `SkeletonRows`, `SkeletonShelf` in `jellyfin/ui.tsx`.
 - Empty states say what to do ("No favourites yet — tap ♥ on a track…").
 - Errors say what happened and offer the fix ("Your session expired" plus
   "Sign in again").
+- A list that failed to load must not look empty. A stream shows `LoadFailed`
+  (`shared/stream/components/`) with Retry in place of its posts or under the
+  ones it has, never "All caught up", and endless scroll waits for the press.
+  A page that isn't there or crashed is `shared/views/ErrorPage.tsx`.
+
+## Paper
+
+`@media print` in `src/index.css` lets the page run over as many sheets as it
+needs and leaves the bars, sidebars and buttons behind. A control inside a page's
+own content that paper can't use gets `print:hidden`.
 
 ## Motion
 
