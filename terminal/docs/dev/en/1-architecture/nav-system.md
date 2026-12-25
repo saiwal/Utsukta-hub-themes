@@ -95,7 +95,8 @@ in `@ui/Collapsible` categories from `groupNavItems()` — the same
 `app-categories.ts` grouping the mobile drawer uses. Groups open independently;
 the open set is a per-browser convenience in localStorage `hz-nav-groups`.
 Navigating into an app opens its group; a closed group shows a dot when one of
-its items has a badge. Visiting a channel the rail stays the flat tab list (a
+its items has a badge (`anyUnread()`), as do the top bar's Apps menu and the
+phone bar's Apps button. The app drawer's tiles show the number. Visiting a channel the rail stays the flat tab list (a
 channel's sections aren't apps to categorise). In edit-layout mode the groups
 stay and the favorites get drag handles — `nav_order` only sorts pinned apps
 server-side anyway (`commitNavOrder` with the favorites as the subset).

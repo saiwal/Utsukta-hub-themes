@@ -69,6 +69,20 @@ Bookmarked rooms on another hub get an unread dot too, and count toward the Chat
 
 For such a room you can also get a **push notification**: click the bell on its row in the Bookmarked Rooms widget. The first time, your browser asks for notification permission. Push is off by default, set per room, and follows the same 5-minute limit. Tapping the notification opens the room on its hub, logged in as you.
 
+## Matrix in Messenger
+
+Messenger can also hold your [Matrix](https://matrix.org) conversations. Turn on **Matrix** in **Settings → Integrations**, open the **Matrix** tab in Messenger and sign in with your Matrix account. The account stays in this browser: the hub never sees your password or your messages.
+
+- **Emoji** — the smiley button opens the same picker as in posts, with the same recently used ones, and `:` plus a few letters suggests some while you type. The hub's own emoji are left out, because other Matrix apps couldn't show them.
+- **Reactions** — hover a message (on a phone the buttons are always there) and choose one of the quick reactions, or **More emoji** for all of them.
+- **Sending files** — from your device, from Files and Photos, or straight from the camera; you can also paste or drop them. The other side gets a **copy**: your own file stays as private as it was, but deleting it later doesn't take the copy back.
+- **Save to Files** — the **⋯** next to a received attachment saves it into a folder called `matrix` in your Files, which only you can open. If you share that folder, saving there stops until it's private again. An encrypted attachment is stored *unencrypted*, so whoever runs this hub could read it; **Download** keeps it off the hub.
+- **Send in Matrix** — while you're signed in, **Share** on a post, photo or file has this entry. A post goes as a link, a photo or file as a copy — or as a link too, if you picked a guest link first.
+- **Unread** — the number on Messenger in the menu counts the conversations with something new, chatrooms and Matrix together. An unanswered invitation counts too.
+- **Alerts** — the bell above the list works like a chatroom's (sound, push or silent, which is the default), for all of Matrix. The bell inside a conversation mutes just that one, in all your Matrix apps; what you muted in Element is quiet here as well. Browsers play the sound only once you've clicked somewhere on the page.
+- **Staying connected** — Matrix connects when you open it, and stays connected until you close or reload the page. To have it connect by itself, choose **Connect when the hub opens** in the **⋯** menu. Alerts need an open hub tab.
+- **One tab at a time** — open Matrix in a second tab and it moves there. **Use it here** brings it back.
+
 ## Bookmarked Rooms Widget
 
 Lists chatrooms you've bookmarked, with a quick link to jump back into any of them. Rooms show an unread dot (on another hub, only if it also runs this interface); rooms on other hubs open there in a new tab. Only visible to you, not visitors.

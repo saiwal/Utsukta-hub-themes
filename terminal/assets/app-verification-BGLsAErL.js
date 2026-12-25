@@ -1,0 +1,1 @@
+var e=function(e){return e.Change=`change`,e}({}),t=function(e){return e[e.Unsent=1]=`Unsent`,e[e.Requested=2]=`Requested`,e[e.Ready=3]=`Ready`,e[e.Started=4]=`Started`,e[e.Cancelled=5]=`Cancelled`,e[e.Done=6]=`Done`,e}({}),n=function(e){return e.Cancel=`cancel`,e.ShowSas=`show_sas`,e.ShowReciprocateQr=`show_reciprocate_qr`,e}({});export{e as n,n as r,t};

@@ -77,6 +77,21 @@ Gemerkte Räume auf einem anderen Hub bekommen ebenfalls einen Ungelesen-Punkt u
 
 Für so einen Raum kannst du auch eine **Push-Benachrichtigung** bekommen: Klick auf die Glocke in seiner Zeile im Widget Räume mit Lesezeichen. Beim ersten Mal fragt dein Browser nach der Erlaubnis für Benachrichtigungen. Push ist standardmäßig aus, wird pro Raum eingestellt und folgt derselben 5-Minuten-Grenze. Ein Tipp auf die Benachrichtigung öffnet den Raum auf seinem Hub, angemeldet als du.
 
+<!-- matrix_in_messenger -->
+## Matrix im Messenger
+
+Der Messenger kann auch deine [Matrix](https://matrix.org)-Unterhaltungen aufnehmen. Schalte **Matrix** unter **Einstellungen → Integrationen** ein, öffne im Messenger den Tab **Matrix** und melde dich mit deinem Matrix-Konto an. Das Konto bleibt in diesem Browser: Der Hub sieht weder dein Passwort noch deine Nachrichten.
+
+- **Emojis** – der Smiley-Knopf öffnet dieselbe Auswahl wie bei Beiträgen, mit denselben zuletzt benutzten, und `:` plus ein paar Buchstaben schlägt beim Tippen welche vor. Die eigenen Emojis des Hubs fehlen, weil andere Matrix-Apps sie nicht anzeigen könnten.
+- **Reaktionen** – fahre mit der Maus über eine Nachricht (am Handy sind die Knöpfe immer da) und wähle eine der schnellen Reaktionen oder **Weitere Emojis** für alle.
+- **Dateien senden** – von deinem Gerät, aus Dateien und Fotos oder direkt von der Kamera; Einfügen und Hineinziehen geht auch. Die andere Seite bekommt eine **Kopie**: Deine eigene Datei bleibt so privat, wie sie war, aber wenn du sie später löschst, holt das die Kopie nicht zurück.
+- **In Dateien speichern** – das **⋯** neben einem empfangenen Anhang speichert ihn in deinen Dateien im Ordner `matrix`, den nur du öffnen kannst. Gibst du diesen Ordner frei, wird dort nichts mehr gespeichert, bis er wieder privat ist. Ein verschlüsselter Anhang liegt dort *unverschlüsselt*, wer diesen Hub betreibt, könnte ihn also lesen; mit **Herunterladen** kommt er nicht auf den Hub.
+- **In Matrix senden** – solange du angemeldet bist, gibt es diesen Eintrag unter **Teilen** bei Beiträgen, Fotos und Dateien. Ein Beitrag geht als Link, ein Foto oder eine Datei als Kopie – oder ebenfalls als Link, wenn du vorher einen Gast-Link gewählt hast.
+- **Ungelesen** – die Zahl am Messenger im Menü zählt die Unterhaltungen mit etwas Neuem, Chaträume und Matrix zusammen. Eine unbeantwortete Einladung zählt mit.
+- **Hinweise** – die Glocke über der Liste funktioniert wie die eines Chatraums (Ton, Push oder stumm, das ist der Standard), und zwar für ganz Matrix. Die Glocke in einer Unterhaltung schaltet nur diese stumm, in allen deinen Matrix-Apps; was du in Element stummgeschaltet hast, bleibt auch hier still. Den Ton spielen Browser erst ab, wenn du einmal auf die Seite geklickt hast.
+- **Verbunden bleiben** – Matrix verbindet sich, wenn du es öffnest, und bleibt verbunden, bis du die Seite schließt oder neu lädst. Soll es sich von selbst verbinden, wähle im **⋯**-Menü **Beim Öffnen des Hubs verbinden**. Für Hinweise muss ein Tab des Hubs offen sein.
+- **Ein Tab zur Zeit** – öffnest du Matrix in einem zweiten Tab, wechselt es dorthin. **Hier verwenden** holt es zurück.
+
 <!-- bookmarked_rooms_widget -->
 ## Widget Räume mit Lesezeichen
 
