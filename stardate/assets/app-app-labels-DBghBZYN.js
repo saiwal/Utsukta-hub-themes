@@ -1,1 +1,0 @@
-import{c as e}from"./app-i18n-DDyGdcJR.js";function t(e){return e.trim().toLowerCase().replace(/[^a-z0-9]+/g,`_`).replace(/^_+|_+$/g,``)}function n(e,n){if(!e)return e;let r=`apps.${t(e)}`,i=n(r);return i===r?e:i}function r(t,n){let r=e(t);return r===t?n:r}var i=(e,n)=>r(`hub.app_${t(e)}`,n);export{n,r,i as t};

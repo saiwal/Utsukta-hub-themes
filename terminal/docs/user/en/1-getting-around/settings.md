@@ -221,7 +221,8 @@ that work where you are. The main ones:
 - **g** then a letter goes to a page: **g n** Network, **g m** Messenger,
   **g C** Calendar, **g h** HQ… After **g** a box lists the letters.
 - **u** then a letter changes the view: **u t** next colour scheme, **u v**
-  next stream view, **u s** next sort order, **u e** edit the widget layout.
+  next stream view, **u s** next sort order, **u e** edit the widget layout,
+  **u p** pin this app to your favorites or unpin it.
 - On a focused post: **r** reply, **l** like, **d** dislike, **b** repeat,
   **\*** star, **o** more actions, **v** show more. On a focused row:
   **e** edit, **d** delete, **o** more actions.

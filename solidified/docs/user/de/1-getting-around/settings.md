@@ -232,7 +232,8 @@ gerade gelten. Die wichtigsten:
   Kästchen die Buchstaben.
 - **u** und dann ein Buchstabe ändert die Ansicht: **u t** nächstes
   Farbschema, **u v** nächste Stream-Ansicht, **u s** nächste Sortierung,
-  **u e** Widget-Layout bearbeiten.
+  **u e** Widget-Layout bearbeiten, **u p** diese App an die Favoriten
+  anheften oder lösen.
 - Auf einem ausgewählten Beitrag: **r** antworten, **l** gefällt mir,
   **d** gefällt mir nicht, **b** wiederholen, **\*** markieren, **o** weitere
   Aktionen, **v** mehr zeigen. Auf einer ausgewählten Zeile: **e** bearbeiten,

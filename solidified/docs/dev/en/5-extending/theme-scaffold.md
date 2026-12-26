@@ -290,7 +290,8 @@ hub's `allowed_themes` (enable it on `/admin/themes`), else Hubzilla silently
 falls back to the site theme.
 
 `terminal` (`npm run build:terminal`) is a text screen: one font in one size on a
-24px line, names in a frame's top rule and what you can do in its bottom rule,
+24px line, names in a frame's top rule and what you can do in its bottom rule
+(a post's last row),
 reverse video for "here". What CSS alone can't do is in four small files:
 
 - `scheme-lock.ts` allows only `matrix`, `phosphor-amber`, `phosphor-white` and
