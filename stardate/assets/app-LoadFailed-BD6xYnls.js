@@ -1,1 +1,0 @@
-import{c as e}from"./app-solid-CJEpsO8D.js";import{l as t}from"./app-i18n-jJg5fNZc.js";import{lt as n}from"./app-BvHiE9kx.js";function r(r){let{t:i}=t();return e(n,{get message(){return i(`ui.load_failed`)},get retry(){return r.retry},get retryLabel(){return i(`ui.retry`)}})}export{r as t};

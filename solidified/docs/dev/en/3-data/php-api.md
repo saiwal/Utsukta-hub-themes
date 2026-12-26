@@ -78,6 +78,10 @@ Response::error(404, 'Not found');
 
 All methods call `exit` — no further code runs after a response is sent.
 
+Write error messages in English. The SPA shows them in the reader's language from
+`packages/spa-core/src/lib/server-text.ts`, keyed by the exact text: add a line
+there for a message a person can meet, and change it when you reword one.
+
 ### Pagination Meta Fields
 
 | Field | Meaning |

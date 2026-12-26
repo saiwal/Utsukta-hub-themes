@@ -1586,6 +1586,7 @@ class Settings
                     'label'       => $item[1] ?? $name,
                     'description' => $item[2] ?? '',
                     'group'       => $group_label,
+                    'group_key'   => $group_key,
                     'enabled'     => SpaFeatures::enabled($uid, $name),
                     // An admin lock (Config feature_lock, item[4]) overrides the
                     // member's own setting in feature_enabled(); core hides these,

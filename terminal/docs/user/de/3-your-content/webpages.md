@@ -11,6 +11,8 @@ Geh zu `/webpages/<nick>`, um die Seiten eines Kanals zu sehen.
 
 Die Hauptansicht von Webseiten zeigt alle veröffentlichten Seiten. Klick einen Seitentitel an, um die Seite zu lesen.
 
+In deinem eigenen Kanal wechselst du mit den Reitern neben dem Titel zwischen deinen **Seiten**, **Menüs**, **Layouts** und **Blöcken**. Die **+**-Schaltfläche legt etwas Neues von der Art an, die du gerade ansiehst.
+
 ![Webseiten-Liste mit Seitentiteln und Beschreibungen](../../en/3-your-content/webpages/list.png)
 
 <!-- reading_a_page -->

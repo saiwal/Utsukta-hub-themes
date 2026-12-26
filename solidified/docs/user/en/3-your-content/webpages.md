@@ -10,6 +10,8 @@ Navigate to `/webpages/<nick>` to see a channel's pages.
 
 The main Webpages view shows all published pages. Click a page title to read it.
 
+On your own channel, tabs beside the title switch between your **Pages**, **Menus**, **Layouts** and **Blocks**. The **+** button makes a new one of the kind you are looking at.
+
 ![Webpages list with page titles and descriptions](webpages/list.png)
 
 ## Reading a Page

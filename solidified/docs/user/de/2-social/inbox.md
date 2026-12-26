@@ -19,10 +19,11 @@ Am Desktop stehen die Bereiche links untereinander, am Handy als Liste, die du a
 
 Nachrichten sind nach Alter gruppiert (Gerade eben, Heute, Gestern, Diese Woche, Älter), und ungelesene sind hervorgehoben, mit der Zahl ungelesener Antworten. Klick eine Nachricht an, um den ganzen Thread zu öffnen. Scrollen ans Ende lädt mehr.
 
-Mit der Tastatur: **j** / **k** gehen durch die Liste, **Enter** öffnet. Auf der
-aktuellen Nachricht markiert **s** sie, **e** legt sie in den Papierkorb, **U** setzt
-sie auf gelesen oder ungelesen, **x** wählt sie aus, und **Escape** hebt die Auswahl
-auf oder schließt die Nachricht. Die Zeile unter der Liste zeigt, welche Tasten
+Mit der Tastatur: **j** / **k** gehen durch die Liste oder von einer geöffneten
+Nachricht zur nächsten, **Enter** öffnet. **s** markiert eine Nachricht, **e** legt sie
+in den Papierkorb, **U** setzt sie auf gelesen oder ungelesen: die, die du gerade
+liest, oder in der Liste alle ausgewählten oder die aktuelle. **x** wählt sie aus,
+und **Escape** hebt die Auswahl auf oder schließt die Nachricht. Die Zeile unter der Liste zeigt, welche Tasten
 gerade wirken. Wie alle Tastenkürzel kannst du sie unter **Einstellungen →
 Tastatur** ändern.
 

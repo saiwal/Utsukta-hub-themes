@@ -204,7 +204,8 @@ THEME=<slug> vite build && THEME=<slug> node build-sw.mjs   # e.g. npm run build
   | `bottom` | across the window, below the content | terminal's key line |
 
   Style it through `hz-app-root`, `hz-shell`, `hz-shell-row`, `hz-main-col`,
-  `#main-content` and `#right-sidebar`. The root says what is going on:
+  `#main-content` and `#right-sidebar`; each widget region is an `hz-slot`. The
+  root says what is going on:
   `data-module="<id>"` (the module on screen), `data-offline`, `data-editing`
   (the widgets are being arranged). Two variables: `--hz-frame` is the height
   your own bars take from the window (default `0px`; pages that fill the window,
@@ -220,7 +221,10 @@ THEME=<slug> vite build && THEME=<slug> node build-sw.mjs   # e.g. npm run build
   statement and adds rules after it.
 - Look at an overlay in Firefox too. Known trap: it paints nothing for a
   `repeating-*-gradient()` with a `color-mix()` stop (seen in 162). Draw one tile
-  with a plain gradient and repeat it with `background-size`.
+  with a plain gradient and repeat it with `background-size`. Another: a scroll-driven
+  animation (`animation-timeline`) of `transform` that reaches `scaleX(0)` stops
+  touchpad scrolling at the page's top. Animate `width` or a variable instead,
+  and test with a touchpad, since the arrow keys still work.
 - `themes/<slug>/php/` is copied next to `src/php`'s files in the deployed
   theme. `php/fixed_settings.php` (returning an array of keys) drops those
   hub defaults from the theme's `/admin/themes` page. To hide one in
@@ -258,7 +262,8 @@ of it in `index.css`; it keeps the user's colour scheme by drawing every rule in
 `--color-txt`. Its grammar, which new rules should follow:
 
 - Two panels touch and share one 3px rule: each draws a ring (`box-shadow`)
-  instead of a border and stands 3px from the next. Rows and cells get 2px.
+  instead of a border and stands 3px from the next. Rows and cells get 2px, and
+  the page's column ends in a rule whatever its last panel is.
 - An ink field is the current one, an accent field is new or "act here", and
   hatching (`--hatch`) means nothing is here; it never lies under text. Only what
   floats, and a button that stands alone, has the hard shadow.
@@ -343,7 +348,9 @@ Pick the lightest of three ways:
    like letters (`hz-comment-inner`/`-head`/`-body`/`-actions`, reordered with
    flex `order`). The same goes for messages (`hz-msg-*`), the profile name
    and bio (`hz-profile-*`), event dates (`hz-date-badge*`, `hz-ev-*`,
-   `hz-event-when`), heatmap cells (`hz-heat-cell[data-level]`), empty states
+   `hz-event-when`), the event form (`hz-event-form`, `hz-event-title`), a hub's
+   window (`hz-hub-info`/`-nums`/`-facts`), the message filter (`hz-msg-filter`),
+   heatmap cells (`hz-heat-cell[data-level]`), empty states
    (`hz-empty`) and loading lines (`hz-skeleton-line`). Don't shadow
    `PostCard.tsx` (thousands of lines): a copy drifts from every later fix.
 2. **Shadow a small file whole.** When the markup changes and the file is
@@ -361,13 +368,15 @@ it: saved layouts and the TUI's `gen-widgets.py` key off those ids.
 Some hooks carry a fact rather than a part, so a theme can use it in its own
 way: `data-audience` (`public`, `restricted`, `direct`) on every form of a post
 and on the composer's audience button, `data-short` on the text of a post of one
-line, `data-type` on a toast, `data-status` on a chat member's dot (`hz-presence`),
+line, `data-lead` on one that opens with a picture or a player (CSS can't tell), `data-type` on a toast, `data-status` on a chat member's dot (`hz-presence`),
 `aria-pressed` on a poll's answers, `data-armed` on a repeat button that waits
 for its second tap, `data-time` on the month's events, `data-name` on a photo's tile, `--chars` and `--word` (the length of the
 text and of its longest word, `shared/lib/fit-vars.ts`) on names, prices and the
 calendar's heading, for type that fills its box. `--hz-hold-new: 1` in CSS on a
 feed's cards goes the other way: it tells the stream to keep new posts behind the
-"new posts" button. The date of a post is `stream/components/PostDate.tsx`, a
+"new posts" button. `--help-mark` and `--help-here` on `:root` are the two outlines
+of [help mode](../2-interface/help-mode.md): everything that has help, and the one
+under the pointer. Give them your theme's own line, one that shows on its fills. The date of a post is `stream/components/PostDate.tsx`, a
 file small enough to shadow. A bar of your own can show the keys that work right
 now (`liveHints()` in `@utsukta/spa-core/lib/shortcuts`) and open the list of all
 of them (`openKeysSheet()` in `shared/views/layout/KeyShortcuts.tsx`).

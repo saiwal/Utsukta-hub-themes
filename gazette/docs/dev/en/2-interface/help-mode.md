@@ -29,10 +29,15 @@ export function useHelpMode() {
 ## Marking an Element Helpable
 
 The `helpable` ref factory (`packages/spa-core/src/lib/helpable.ts`) wires an element
-up to help mode: while help mode is armed, hovering the element outlines it
-and hovering shows a "help" cursor; clicking it calls `pick(target)` instead
-of the element's normal click behavior (stopped via `preventDefault` /
-`stopPropagation`).
+up to help mode: while help mode is armed, clicking the element calls
+`pick(target)` instead of its normal click behavior (stopped via
+`preventDefault` / `stopPropagation`).
+
+Everything with a target is marked as soon as help mode is on, not only what
+you point at: it carries `data-help`, and `data-help="here"` is the one a click
+would open. The look is CSS alone (`src/index.css`, "Help mode"): two outlines,
+`--help-mark` for all of them and `--help-here` for the one under the pointer.
+Each overlay theme sets its own two.
 
 ```tsx
 import { helpable } from "@utsukta/spa-core/lib/helpable";
@@ -51,8 +56,8 @@ composer buttons (`NavUtilities.tsx`, `WidgetArrangementEditor.tsx`,
 ## Nested Targets
 
 Targets nest: a widget wrapper holds a toolbar that holds a button. The
-**innermost** element with a non-empty target wins, both for the hover
-outline and for the click — `helpable` listens in the capture phase and
+**innermost** element with a non-empty target wins, both for the `here`
+mark and for the click — `helpable` listens in the capture phase and
 steps aside when a deeper target is under the pointer. An element whose
 target is empty doesn't count, so an unset optional `helpTarget` never
 shadows its parent. While armed it also swallows `mousedown`/`pointerdown`,

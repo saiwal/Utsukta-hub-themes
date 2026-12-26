@@ -527,6 +527,9 @@ it, and the picker never offers it (it is always already present), so the body
 can't go missing from a layout saved before the widget existed.
 
 A module's **header** widget — its title bar and actions — is a separate,
-usually also locked widget in the `header` slot. Multi-widget compositions that
+usually also locked widget in the `header` slot. A module with several lists
+keeps one header for all of them, with tabs and the current list's "new" button:
+`WebpagesHeaderWidget.tsx` serves Pages, Menus, Layouts and Blocks
+(`useWebpagesList()` says which one the URL shows, or `null`). Multi-widget compositions that
 were never a single body stay ordinary unlocked widgets: the channel module's
 four alternative feed layouts, siteinfo's six sections, and the HQ dashboard.
