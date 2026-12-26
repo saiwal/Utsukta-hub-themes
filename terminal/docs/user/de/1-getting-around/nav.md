@@ -17,7 +17,7 @@ Dein Stream: Beiträge von allen, mit denen du verbunden bist, mit Filtern für 
 <!-- inbox -->
 ## Posteingang
 
-Ein Mail-artiger Reader für deine Nachrichten, Direktgespräche, markierten Beiträge und abgelegten Ordner – und der einzige Ort, der eine vollständige lokale Kopie zum Offline-Lesen behält.
+Ein Mail-artiger Reader für deine Nachrichten, Direktgespräche, markierten Beiträge und abgelegten Ordner – und der einzige Ort, der Nachrichten im Voraus zum Offline-Lesen speichert.
 
 <!-- channel -->
 ## Kanal
@@ -132,7 +132,9 @@ Bei deinem Konto anmelden.
 <!-- logout -->
 ## Abmelden
 
-Von deinem Konto abmelden.
+Von deinem Konto abmelden. Dabei wird auch gelöscht, was Solidified in diesem Browser zum Offline-Lesen gespeichert hat, ebenso Beiträge, die noch auf das Senden warten, und du wirst hier von Matrix und Jellyfin abgemeldet. Entwürfe bleiben.
+
+Ohne Verbindung wird nur der Browser geleert. Sobald der Hub wieder erreichbar ist, bist du dort noch angemeldet: Melde dich dann noch einmal ab.
 
 <!-- register -->
 ## Registrieren

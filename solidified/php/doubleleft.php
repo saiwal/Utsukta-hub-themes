@@ -32,6 +32,9 @@ $solidified_touch_icon = get_config('system', 'sitelogo_192') ?: '/view/theme/so
   <?php foreach ($solidified_assets['css'] as $solidified_css): ?>
   <link rel="stylesheet" href="<?php echo $solidified_css ?>">
   <?php endforeach; ?>
+  <?php foreach ($solidified_assets['preload'] as $solidified_js): ?>
+  <link rel="modulepreload" href="<?php echo $solidified_js ?>">
+  <?php endforeach; ?>
 	<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 	<meta name="format-detection" content="telephone=no">
 	<meta name="format-detection" content="date=no">

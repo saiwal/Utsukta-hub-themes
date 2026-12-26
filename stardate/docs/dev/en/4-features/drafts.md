@@ -27,7 +27,7 @@ POST /spa/drafts/delete                     delete
 
 | Scope | Meaning |
 |---|---|
-| `post:new[:<token>]` | New top-level post. Openers pass `fresh: true` to `openComposer`, which appends a unique token (also `dm:new`, `article:new`, `card:new`, `post:wall:<nick>`), so every click opens a blank composer and several can be open at once; an unfinished one is resumed from the drafts widget, which passes the draft's scope back as `scopeKey`. Closing a fresh composer saves its server draft and drops the local snapshot. |
+| `post:new[:<token>]` | New top-level post. Openers pass `fresh: true` to `openComposer`, which appends a unique token (also `dm:new`, `article:new`, `card:new`, `post:wall:<nick>`), so every click opens a blank composer and several can be open at once; an unfinished one is resumed from the drafts widget, which passes the draft's scope back as `scopeKey`. Closing a fresh composer saves its server draft and drops the local snapshot; if the hub can't take the draft, see `unsaved:<scope>` below. |
 | `post:reply:<parentMid>` | Reply draft (not loadable from HQ — see below) |
 | `article:new` / `article:edit:<uuid>` | New / editing article `<uuid>` |
 | `webpage:new` / `webpage:edit:<uuid>` | New / editing webpage `<uuid>` |
@@ -38,11 +38,12 @@ POST /spa/drafts/delete                     delete
 
 ## The composer side: `createComposerStore`
 
-`src/shared/editor/store/createComposerStore.ts` is the shared factory behind Post/Article/Webpage/Note composers (**wiki does not use it** — see below). Given a `scope`, it wires up three independent persistence layers:
+`src/shared/editor/store/createComposerStore.ts` is the shared factory behind Post/Article/Webpage/Note composers (**wiki does not use it** — see below). Given a `scope`, it wires up four independent persistence layers:
 
 1. **Local autosave** — every keystroke is debounced into IndexedDB under `draft:<scope>`, restored on next mount. Pure client-side convenience, never touches the server.
 2. **`saveAsDraft()`** — explicit "Save as draft" button action. POSTs the current body/title/summary/slug/category/mimetype plus `scope` to `/spa/drafts`, and pushes the result into `savedDrafts()` (the composer's own in-panel drafts list, opened via a "Drafts (n)" button — see `DraftsList` component). This is the action that makes a draft visible to the HQ DraftsWidget.
 3. **`pending-draft:<scope>`** — the cross-navigation handoff. On mount, before falling back to the IDB autosave, the store checks `storageGet("pending-draft:<scope>")`; if present, it hydrates every field from it, sets `loadedDraftId` to the draft's id, and deletes the pending key immediately (so it's consumed exactly once). This is how the HQ widget hands a draft to a composer that hasn't mounted yet: write the pending key, then either open the composer (modal) or navigate to the page that renders it (webpage).
+4. **`unsaved:<scope>`** — what a `fresh` composer holds that the hub couldn't take as a draft: closed offline, or gone with the app. Its scope is never opened again, so the next blank composer of the same kind (same scope up to the token, not open in this tab) takes the text over and starts with it. Deleted once the hub has the draft, or the text is sent or cleared.
 
 `loadedDraftId` is the thread that ties a loaded draft to cleanup: `submit()` deletes it automatically — no caller-side bookkeeping needed. It deletes it *before* posting, not after: a draft is an `item` row with the same body, and core's "Suppress duplicates" matches any item of the uid with an identical body from the last 2 minutes, unpublished included, so a surviving draft cancels its own post ("operation cancelled"). If the post then fails, `loadedDraftId` is already null and the next autosave creates a fresh draft. Canceling does *not* delete the draft (the pending key was already consumed, but the server-side draft item stays put for next time).
 

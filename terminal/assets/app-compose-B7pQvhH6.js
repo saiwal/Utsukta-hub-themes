@@ -1,1 +1,0 @@
-import{l as e}from"./app-modal-host-CVQzSLjN.js";import{f as t}from"./app-store-CWjU-b0A.js";function n(n,r,i){e({kind:`note`,scope:i?`note:edit:${i.mid}`:`note:new`,fresh:!i,title:r,props:{nick:n,initial:i&&{mid:i.mid,body:i.body,mimetype:i.mimetype,categories:i.categories??[]},onSaved:()=>void t()}})}export{n as t};

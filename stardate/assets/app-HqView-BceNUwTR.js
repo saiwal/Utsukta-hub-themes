@@ -1,0 +1,1 @@
+import{u as e}from"./app-solid-CJEpsO8D.js";import{h as t,m as n}from"./app-routing-ZEgmhLrP.js";import{f as r}from"./app-modal-host-D3IkPi_4.js";function i(){let i=t(),a=n();return e(()=>i.uuid,e=>{e&&(r(e),a(`/hq`,{replace:!0}))}),null}export{i as default};

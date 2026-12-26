@@ -52,7 +52,7 @@ const actionItems = useNavActionItems(); // () => NavItemDef[]
 
 Actions rendered, in order: `admin`, `settings`, `manage`, `navhome`, `logout`, `login`, `remote_login`, `register`.
 
-Actions that have SPA routes (`/admin`, `/settings`, `/manage`) use in-app navigation; others use the URL from the API response to avoid a hard page reload.
+Actions that have SPA routes (`SPA_PATHS`: `/admin`, `/settings`, `/moderate`, `/manage`, `/login`, `/logout`) use in-app navigation, which avoids a hard page reload; others use the URL from the API response. `/logout` must: core's page of that name signs out but leaves [everything saved on the device](offline).
 
 ## Viewer Role
 

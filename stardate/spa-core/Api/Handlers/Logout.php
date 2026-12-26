@@ -15,12 +15,15 @@ class Logout
         $args = ['channel_id' => \local_channel()];
         \call_hooks('logging_out', $args);
 
-        if (!empty($_SESSION['delegate']) && !empty($_SESSION['delegate_push'])) {
+        // Someone running this channel as its delegate isn't leaving: they get
+        // the session back that they came with.
+        $returned = !empty($_SESSION['delegate']) && !empty($_SESSION['delegate_push']);
+        if ($returned) {
             $_SESSION = $_SESSION['delegate_push'];
         } else {
             \App::$session->nuke();
         }
 
-        Response::send(['success' => true]);
+        Response::send(['success' => true, 'returned' => $returned]);
     }
 }

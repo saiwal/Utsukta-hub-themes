@@ -52,7 +52,7 @@ const actionItems = useNavActionItems(); // () => NavItemDef[]
 
 क्रम में रेंडर होने वाले एक्शन: `admin`, `settings`, `manage`, `navhome`, `logout`, `login`, `remote_login`, `register`।
 
-जिन एक्शन के SPA रूट हैं (`/admin`, `/settings`, `/manage`), वे in-app नेविगेशन उपयोग करते हैं; बाकी API रिस्पॉन्स की URL उपयोग करते हैं ताकि हार्ड पेज रीलोड न हो।
+जिन एक्शन के SPA रूट हैं (`SPA_PATHS`: `/admin`, `/settings`, `/moderate`, `/manage`, `/login`, `/logout`), वे in-app नेविगेशन उपयोग करते हैं ताकि हार्ड पेज रीलोड न हो; बाकी API रिस्पॉन्स की URL उपयोग करते हैं। `/logout` के लिए यह ज़रूरी है: इसी नाम का core का पेज साइन आउट तो करता है, पर डिवाइस पर सहेजा सब कुछ छोड़ देता है।
 
 ## व्यूअर रोल
 

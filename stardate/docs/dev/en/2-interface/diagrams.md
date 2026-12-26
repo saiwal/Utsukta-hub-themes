@@ -110,8 +110,9 @@ would read false. The gate is authoring only; `hydrateMermaid` and
 
 `mermaid` is a direct dependency, deduped with the copy Excalidraw already pulls
 in. Its core and per-type chunks (`app-mermaid*`, `app-*Diagram*`,
-`app-cytoscape*`, `app-dagre*`, …) are excluded from the service-worker precache
-by `globIgnores` in `build-sw.mjs` and runtime-cached on first use. If a mermaid
+`app-cytoscape*`, `app-dagre*`, …) stay out of the service-worker precache
+(`mermaid` is one of the `HEAVY_TOOLS` in `build-sw.mjs`, matched against the
+build manifest's keys) and are runtime-cached on first use. If a mermaid
 upgrade introduces a large chunk under a new name, the `[SW]` precache-size
 assert is what catches it.
 

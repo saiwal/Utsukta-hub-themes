@@ -82,6 +82,7 @@ Messenger can also hold your [Matrix](https://matrix.org) conversations. Turn on
 - **Alerts** — the bell above the list works like a chatroom's (sound, push or silent, which is the default), for all of Matrix. The bell inside a conversation mutes just that one, in all your Matrix apps; what you muted in Element is quiet here as well. Browsers play the sound only once you've clicked somewhere on the page.
 - **Staying connected** — Matrix connects when you open it, and stays connected until you close or reload the page. To have it connect by itself, choose **Connect when the hub opens** in the **⋯** menu. Alerts need an open hub tab.
 - **One tab at a time** — open Matrix in a second tab and it moves there. **Use it here** brings it back.
+- **Signing out** — logging out of the hub signs this browser out of Matrix too and deletes its encryption keys. To read older encrypted messages after signing in again, you need the recovery key you saved in another Matrix app, or another session that is still signed in.
 
 ## Bookmarked Rooms Widget
 

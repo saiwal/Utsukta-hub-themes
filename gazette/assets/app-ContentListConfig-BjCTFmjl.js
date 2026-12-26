@@ -1,1 +1,0 @@
-import{c as e}from"./app-solid-CJEpsO8D.js";import{l as t}from"./app-i18n-CNKQYlu-.js";import{t as n}from"./app-ContentListForm-DRgqrEoZ.js";function r(r){let{t:i}=t();return e(n,{get config(){return r.config},get saveLabel(){return i(`widgets.cfg_save`)},onSave:e=>r.onSave({...e})})}export{r as default};

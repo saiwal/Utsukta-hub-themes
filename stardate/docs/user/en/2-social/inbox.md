@@ -54,8 +54,7 @@ Navigating away stops the download where it is; nothing continues in the backgro
 
 **How much is kept:**
 
-- **Starred and filed messages are kept indefinitely.** They are the ones you deliberately set aside, so they are never trimmed away to make room.
-- Other sections keep the most recent 500 messages.
+- Every section and folder keeps its newest 30 messages, the starred and filed ones too.
 - A message is only ever removed once no section or folder still lists it.
 
 Elsewhere in Solidified — HQ and your Network stream — nothing is downloaded ahead of time. Those simply remember what you already looked at: posts you scrolled past in your stream and threads you opened stay readable offline, at no extra cost, but they will not fetch anything in advance.
@@ -68,18 +67,20 @@ What you can do offline:
 
 - Browse every section and folder.
 - Open and read saved messages.
+- **Write posts, comments and direct messages.** They wait on this device and are sent once the connection is back, Solidified is open and you are signed in to the channel that wrote them.
+- **Close an unfinished new post.** The next new post starts with its text.
 
 What you cannot:
 
 - **Search** — it runs on the server.
 - **Load older messages** past what was saved. The list simply ends.
 - **Comments** — a thread opens showing the message itself; replies appear only if that thread was opened before.
-- **Post, comment, like, star or file.** Nothing is queued for later — those actions fail until you are back online.
+- **Like, star or file.** These actions fail until you are back online.
 
 The refresh button forces a fresh sync when you have a connection again.
 
 ## Storage
 
-Your saved messages live in your browser's storage for this site, alongside cached images and the app itself. Clearing site data in your browser removes them; opening Inbox again rebuilds the copy.
+Your saved messages live in your browser's storage for this site, alongside cached images and the app itself. Clearing site data in your browser removes them, and so does logging out, along with anything still waiting to be sent. Opening Inbox again rebuilds the copy.
 
 If you have the app installed to your home screen, everything above applies exactly the same — Inbox is what makes it genuinely usable on a plane or an underground train.

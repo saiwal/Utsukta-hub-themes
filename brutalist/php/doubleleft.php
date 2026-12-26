@@ -3,7 +3,7 @@
 /**
  * * Name: doubleleft
  *   * Description: Brutalist doubleleft, same as default
- *   * Version: 1.0 RC2
+ *   * Version: 1.0 RC3
  *   * Author: Saiwal
  *   * Maintainer: Saiwal
  *   * ContentRegion: aside, right_aside_wrapper
@@ -31,6 +31,9 @@ $brutalist_touch_icon = get_config('system', 'sitelogo_192') ?: '/view/theme/bru
   </script>
   <?php foreach ($brutalist_assets['css'] as $brutalist_css): ?>
   <link rel="stylesheet" href="<?php echo $brutalist_css ?>">
+  <?php endforeach; ?>
+  <?php foreach ($brutalist_assets['preload'] as $brutalist_js): ?>
+  <link rel="modulepreload" href="<?php echo $brutalist_js ?>">
   <?php endforeach; ?>
 	<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 	<meta name="format-detection" content="telephone=no">

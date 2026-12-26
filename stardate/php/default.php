@@ -3,7 +3,7 @@
 /**
  * * Name: default
  *   * Description: Stardate default
- *   * Version: 1.0 RC2
+ *   * Version: 1.0 RC3
  *   * Author: Saiwal
  *   * Maintainer: Saiwal
  *   * ContentRegion: aside, right_aside_wrapper
@@ -31,6 +31,9 @@ $stardate_touch_icon = get_config('system', 'sitelogo_192') ?: '/view/theme/star
   </script>
   <?php foreach ($stardate_assets['css'] as $stardate_css): ?>
   <link rel="stylesheet" href="<?php echo $stardate_css ?>">
+  <?php endforeach; ?>
+  <?php foreach ($stardate_assets['preload'] as $stardate_js): ?>
+  <link rel="modulepreload" href="<?php echo $stardate_js ?>">
   <?php endforeach; ?>
 	<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 	<meta name="format-detection" content="telephone=no">

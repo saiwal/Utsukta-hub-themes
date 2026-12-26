@@ -3,7 +3,8 @@
 /**
  * Resolve the hashed SPA asset filenames from Vite's build manifest.
  *
- * Returns ['js' => '/view/.../app-<hash>.js', 'css' => ['/view/.../app-<hash>.css', ...]].
+ * Returns ['js' => '/view/.../app-<hash>.js', 'css' => ['/view/.../app-<hash>.css', ...],
+ *          'preload' => ['/view/.../app-<name>-<hash>.js', ...]].
  * Falls back to the unhashed names if the manifest is missing (older build).
  */
 function gazette_assets(): array
@@ -17,6 +18,7 @@ function gazette_assets(): array
     $assets = [
         'js'  => $base . '/app.js',
         'css' => [$base . '/app.css'],
+        'preload' => [],
     ];
 
     $manifest_path = PROJECT_BASE . '/view/theme/gazette/assets/.vite/manifest.json';
@@ -29,24 +31,31 @@ function gazette_assets(): array
         return $assets;
     }
 
-    $css = [];
-    foreach ($manifest as $entry) {
-        if (empty($entry['file'])) {
+    // Only the entry's own stylesheets. The other .css entries belong to lazy
+    // chunks (Leaflet, KaTeX, PhotoSwipe); Vite loads those with their chunk.
+    foreach ($manifest as $key => $entry) {
+        if (empty($entry['isEntry']) || empty($entry['file'])) {
             continue;
         }
-        if (!empty($entry['isEntry'])) {
-            $assets['js'] = $base . '/' . $entry['file'];
-            // css bundled per-entry (cssCodeSplit: true builds)
-            foreach ($entry['css'] ?? [] as $f) {
-                $css[] = $base . '/' . $f;
-            }
-        } elseif (str_ends_with($entry['file'], '.css')) {
-            // single stylesheet emitted as its own asset (cssCodeSplit: false)
-            $css[] = $base . '/' . $entry['file'];
+        $assets['js'] = $base . '/' . $entry['file'];
+        if (!empty($entry['css'])) {
+            $assets['css'] = array_map(fn($f) => $base . '/' . $f, $entry['css']);
         }
-    }
-    if ($css) {
-        $assets['css'] = array_values(array_unique($css));
+
+        // Everything the entry imports statically, so the browser fetches it
+        // all at once instead of finding it one import level at a time.
+        $seen = [$key => true];
+        $queue = $entry['imports'] ?? [];
+        while ($queue) {
+            $k = array_shift($queue);
+            if (isset($seen[$k]) || empty($manifest[$k]['file'])) {
+                continue;
+            }
+            $seen[$k] = true;
+            $assets['preload'][] = $base . '/' . $manifest[$k]['file'];
+            array_push($queue, ...($manifest[$k]['imports'] ?? []));
+        }
+        break;
     }
 
     return $assets;

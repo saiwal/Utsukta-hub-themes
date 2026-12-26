@@ -3,7 +3,7 @@
 /**
  *   * Name: Stardate
  *   * Description: Your hub, on the bridge. Starship consoles in orange and lavender, page controls built into the frame, chirping keys and a live stardate.
- *   * Version: 1.0 RC2
+ *   * Version: 1.0 RC3
  *   * MinVersion: 11.0
  *   * MaxVersion: 15.0
  *   * Author: Saiwal sk@utsukta.org

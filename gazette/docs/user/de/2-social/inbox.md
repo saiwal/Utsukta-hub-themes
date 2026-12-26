@@ -58,8 +58,7 @@ Wenn du weggehst, stoppt der Download, wo er ist; nichts läuft im Hintergrund w
 
 **Wie viel behalten wird:**
 
-- **Markierte und abgelegte Nachrichten werden unbegrenzt behalten.** Es sind die, die du bewusst beiseitegelegt hast, also werden sie nie gekürzt, um Platz zu schaffen.
-- Andere Bereiche behalten die neuesten 500 Nachrichten.
+- Jeder Bereich und Ordner behält seine neuesten 30 Nachrichten, auch bei den markierten und abgelegten.
 - Eine Nachricht wird erst entfernt, wenn kein Bereich und kein Ordner sie mehr listet.
 
 Anderswo in Solidified – HQ und dein Netzwerk-Stream – wird nichts im Voraus heruntergeladen. Dort bleibt einfach erhalten, was du schon angesehen hast: Beiträge, an denen du in deinem Stream vorbeigescrollt bist, und Threads, die du geöffnet hast, bleiben offline lesbar, ohne Zusatzkosten, aber sie holen nichts im Voraus.
@@ -73,19 +72,21 @@ Was offline geht:
 
 - Jeden Bereich und Ordner durchstöbern.
 - Gespeicherte Nachrichten öffnen und lesen.
+- **Beiträge, Kommentare und Direktnachrichten schreiben.** Sie warten auf diesem Gerät und werden gesendet, sobald die Verbindung wieder da ist, Solidified geöffnet ist und du mit dem Kanal angemeldet bist, der sie geschrieben hat.
+- **Einen neuen Beitrag unfertig schließen.** Der nächste neue Beitrag beginnt mit seinem Text.
 
 Was nicht geht:
 
 - **Suche** – sie läuft auf dem Server.
 - **Ältere Nachrichten laden** über das Gespeicherte hinaus. Die Liste endet einfach.
 - **Kommentare** – ein Thread öffnet sich mit der Nachricht selbst; Antworten erscheinen nur, wenn dieser Thread schon einmal geöffnet war.
-- **Veröffentlichen, kommentieren, „Gefällt mir“, markieren oder ablegen.** Nichts davon wird für später vorgemerkt – diese Aktionen schlagen fehl, bis du wieder online bist.
+- **„Gefällt mir“, markieren oder ablegen.** Diese Aktionen schlagen fehl, bis du wieder online bist.
 
 Die Aktualisieren-Schaltfläche erzwingt eine frische Synchronisierung, sobald du wieder eine Verbindung hast.
 
 <!-- storage -->
 ## Speicher
 
-Deine gespeicherten Nachrichten liegen im Browser-Speicher für diese Seite, neben zwischengespeicherten Bildern und der App selbst. Das Löschen der Website-Daten im Browser entfernt sie; erneutes Öffnen des Posteingangs baut die Kopie wieder auf.
+Deine gespeicherten Nachrichten liegen im Browser-Speicher für diese Seite, neben zwischengespeicherten Bildern und der App selbst. Das Löschen der Website-Daten im Browser entfernt sie, das Abmelden ebenso, zusammen mit allem, was noch auf das Senden wartet. Erneutes Öffnen des Posteingangs baut die Kopie wieder auf.
 
 Hast du die App auf deinem Startbildschirm installiert, gilt alles oben genauso – der Posteingang macht sie im Flugzeug oder in der U-Bahn wirklich benutzbar.

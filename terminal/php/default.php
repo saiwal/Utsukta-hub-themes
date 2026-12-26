@@ -3,7 +3,7 @@
 /**
  * * Name: default
  *   * Description: Terminal default
- *   * Version: 1.0 RC2
+ *   * Version: 1.0 RC3
  *   * Author: Saiwal
  *   * Maintainer: Saiwal
  *   * ContentRegion: aside, right_aside_wrapper
@@ -31,6 +31,9 @@ $terminal_touch_icon = get_config('system', 'sitelogo_192') ?: '/view/theme/term
   </script>
   <?php foreach ($terminal_assets['css'] as $terminal_css): ?>
   <link rel="stylesheet" href="<?php echo $terminal_css ?>">
+  <?php endforeach; ?>
+  <?php foreach ($terminal_assets['preload'] as $terminal_js): ?>
+  <link rel="modulepreload" href="<?php echo $terminal_js ?>">
   <?php endforeach; ?>
 	<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 	<meta name="format-detection" content="telephone=no">

@@ -91,6 +91,7 @@ Der Messenger kann auch deine [Matrix](https://matrix.org)-Unterhaltungen aufneh
 - **Hinweise** – die Glocke über der Liste funktioniert wie die eines Chatraums (Ton, Push oder stumm, das ist der Standard), und zwar für ganz Matrix. Die Glocke in einer Unterhaltung schaltet nur diese stumm, in allen deinen Matrix-Apps; was du in Element stummgeschaltet hast, bleibt auch hier still. Den Ton spielen Browser erst ab, wenn du einmal auf die Seite geklickt hast.
 - **Verbunden bleiben** – Matrix verbindet sich, wenn du es öffnest, und bleibt verbunden, bis du die Seite schließt oder neu lädst. Soll es sich von selbst verbinden, wähle im **⋯**-Menü **Beim Öffnen des Hubs verbinden**. Für Hinweise muss ein Tab des Hubs offen sein.
 - **Ein Tab zur Zeit** – öffnest du Matrix in einem zweiten Tab, wechselt es dorthin. **Hier verwenden** holt es zurück.
+- **Abmelden** – meldest du dich vom Hub ab, wirst du in diesem Browser auch von Matrix abgemeldet, und seine Schlüssel für verschlüsselte Nachrichten werden gelöscht. Um ältere verschlüsselte Nachrichten nach einer neuen Anmeldung zu lesen, brauchst du den Wiederherstellungsschlüssel, den du in einer anderen Matrix-App gespeichert hast, oder eine andere Sitzung, die noch angemeldet ist.
 
 <!-- bookmarked_rooms_widget -->
 ## Widget Räume mit Lesezeichen

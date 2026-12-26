@@ -3,7 +3,7 @@
 /**
  * * Name: doubleleft
  *   * Description: Gazette doubleleft, same as default
- *   * Version: 1.0 RC2
+ *   * Version: 1.0 RC3
  *   * Author: Saiwal
  *   * Maintainer: Saiwal
  *   * ContentRegion: aside, right_aside_wrapper
@@ -31,6 +31,9 @@ $gazette_touch_icon = get_config('system', 'sitelogo_192') ?: '/view/theme/gazet
   </script>
   <?php foreach ($gazette_assets['css'] as $gazette_css): ?>
   <link rel="stylesheet" href="<?php echo $gazette_css ?>">
+  <?php endforeach; ?>
+  <?php foreach ($gazette_assets['preload'] as $gazette_js): ?>
+  <link rel="modulepreload" href="<?php echo $gazette_js ?>">
   <?php endforeach; ?>
 	<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 	<meta name="format-detection" content="telephone=no">

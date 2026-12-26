@@ -1,1 +1,0 @@
-import{C as e,S as t,T as n,w as r}from"./app-Drnx6Cv8.js";var i=typeof matchMedia<`u`&&matchMedia(`(prefers-reduced-motion: reduce)`).matches,a=e=>i?{...e,transition:{duration:0}}:e,o=a(t),s=a(e),c=a(r),l=a(n);export{l as i,s as n,c as r,o as t};

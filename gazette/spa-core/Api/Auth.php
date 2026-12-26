@@ -46,6 +46,13 @@ class Auth
         if (!$hash || (!local_channel() && !remote_channel())) {
             Response::error(401, 'Authentication required');
         }
+        // A post written offline names its author when it is finally sent
+        // (outbox.ts). The session may be another channel's by then, and must
+        // not publish it as them.
+        $author = (string) ($_SERVER['HTTP_X_SPA_OBSERVER'] ?? '');
+        if ($author !== '' && $author !== $hash) {
+            Response::error(401, 'Signed in as another channel');
+        }
         return $hash;
     }
 

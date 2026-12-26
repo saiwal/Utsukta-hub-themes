@@ -14,7 +14,7 @@ Your stream: posts from everyone you're connected to, with filters for stars, me
 
 ## Inbox
 
-A mail-style reader for your messages, direct conversations, starred posts and filed folders — and the one place that keeps a full local copy for reading offline.
+A mail-style reader for your messages, direct conversations, starred posts and filed folders — and the one place that saves messages ahead of time for reading offline.
 
 ## Channel
 
@@ -106,7 +106,9 @@ Sign in to your account.
 
 ## Logout
 
-Sign out of your account.
+Sign out of your account. This also clears what Solidified saved in this browser for reading offline, deletes posts still waiting to be sent, and signs you out of Matrix and Jellyfin here. Drafts stay.
+
+Without a connection only the browser is cleared. You are still signed in once the hub can be reached again, so log out once more then.
 
 ## Register
 

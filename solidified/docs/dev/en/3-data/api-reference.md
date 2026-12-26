@@ -25,7 +25,7 @@ All mutation endpoints (POST/DELETE) require CSRF protection (see `csrf` endpoin
 | **csrf** | `GET /csrf` | Issue a CSRF token for subsequent mutations | `{ token }` |
 | **login** | `GET /login` | Issue login form token | `{ token }` |
 | | `POST /login` | Authenticate with email/password (rate-limited, CSRF-checked) | `{ nick }` |
-| **logout** | `POST /logout` | End session | `{ success }` |
+| **logout** | `POST /logout` | End session. A delegate gets the session back that they came with (`returned: true`) | `{ success, returned }` |
 | **rmagic** | `POST /rmagic` `{ address, dest? }` | Resolve remote channel's home hub, return OWA magic-auth URL | `{ url }` |
 | **register** | `GET /register` | Registration policy / closed status | `{ policy, closed }` or full form data |
 | | `POST /register` | Create a new account (rate-limited, CSRF-checked) | `{ next: 'check_email'|'pending_approval', regate_url? }` |
@@ -176,5 +176,6 @@ All mutation endpoints (POST/DELETE) require CSRF protection (see `csrf` endpoin
 - **Auth model**: most `/spa/*` GET/POST calls require an active local-channel session; a handful (`csrf`, `login`, `register`, `regate`, `password-reset`, `pubsites`, `pubstream`, `announcements` GET, `directory`, `siteinfo`, `manifest`, `sw`, `rss-feed`, `weather`, `search`) are public or work for anonymous/remote visitors.
 - **Pagination**: list-heavy endpoints (`network`, `articles` comments, item comments, etc.) use `Response::paginate()`, returning `offset`, `limit`, `count`, `root_count`, and `has_more` in `meta`.
 - **CSRF**: all state-changing (`POST`/`DELETE`) endpoints validate a CSRF token obtained from `GET /spa/csrf` (or a form-specific token, e.g. `spa_login_tok`, `spa_pwreset_tok`).
+- **Naming the author** (optional): with `X-Spa-Observer: <xchan hash>`, endpoints that go through `Auth::requireLoggedIn()` (new posts and comments among them) answer `401 Signed in as another channel` unless the session belongs to that observer. For clients that send something later than it was written.
 - **Rate limiting**: `login`, `register`, `regate`, and `password-reset` enforce per-IP attempt limits before returning `429`.
 - Full route-level comments live at the top of each file in `packages/spa-core/php/Api/Handlers/`.

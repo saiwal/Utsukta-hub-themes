@@ -134,7 +134,7 @@ Notes on the implementation:
 - **Docked window.** The pop-out button in a room's header calls `openMatrix(roomId)` (`shared/views/modal-host.ts`, kind `matrix`), and `ModalHost` mounts `MatrixWindow` (in `MatrixParts.tsx`, so it is still the lazy chunk) inside `ComposerModal`. That gives it the same dock/modal/page/minimize modes as a chatroom window, and it survives navigation. Windows are in-memory only, so they close on reload. A window closes itself if Matrix is signed out.
 - **Untrusted HTML.** `formatted_body` is sanitised to the Matrix spec's HTML subset into a DOM fragment, and links are forced to open in a new tab. An `<img>` survives only with an `mxc://` source, loaded through your homeserver; any other becomes its alt text, so a message can't make your browser call a foreign server. Bare addresses become links, except in code.
 - **CSP.** Core's opt-in CSP sets no `connect-src`, and its `script-src` has `'unsafe-eval'`, which permits WebAssembly, so no hook change was needed.
-- **Hub logout.** Logging out of the hub does not sign out of Matrix. The session is keyed by channel id, so another channel never sees it.
+- **Hub logout.** Logging out of the hub signs this browser out of Matrix too, for every channel, and deletes the encryption keys (`forgetMatrix()`, called by `LogoutView`; not when a delegate hands a channel back). A homeserver that doesn't answer is given five seconds. The session is keyed by channel id, so another channel never sees it.
 
 Not built yet:
 - thumbnails for sent images/videos (viewers fall back to the full file)
