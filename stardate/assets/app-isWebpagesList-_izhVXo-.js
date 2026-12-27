@@ -1,0 +1,1 @@
+import{p as e}from"./app-routing-ZEgmhLrP.js";var t=[`menus`,`layouts`,`blocks`];function n(){let n=e();return()=>{let[e,,r,i]=n.pathname.split(`/`).filter(Boolean);return e!==`webpages`||i?null:r?t.find(e=>e===r)??null:`pages`}}export{n as t};

@@ -1,0 +1,1 @@
+var e=[`feed`,`masonry`,`list`,`timeline`,`newspaper`,`scrapbook`],t=[`feed`,`masonry`,`list`,`timeline`];function n(n){let r=n?.views,i=Array.isArray(r)?e.filter(e=>r.includes(e)):[];return i.length?i:t}function r(e,t){return t.includes(e)?e:t[0]}export{r as n,n as r,e as t};

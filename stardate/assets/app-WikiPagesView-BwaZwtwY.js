@@ -1,0 +1,1 @@
+import{h as e,m as t}from"./app-routing-ZEgmhLrP.js";import{M as n}from"./app-solid-CJEpsO8D.js";function r(){let r=e(),i=t();return n(()=>{i(`/wiki/${r.nick}/${r.wikiName}/Home`,{replace:!0})}),null}export{r as default};
